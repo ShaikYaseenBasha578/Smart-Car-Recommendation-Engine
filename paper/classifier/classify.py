@@ -9,15 +9,17 @@ Outputs in output_dir (not committed):
                           extractor model, extraction prompt sha256); a cached key is never re-extracted
     labels.jsonl          one row per response: extraction, resolved configs, violated/acknowledged, label
     summary.json / summary.md   label counts per model x condition x query category
-    handlabel_sheet.csv   every infeasible response with query and response text and an empty human_label
-                          column (the automatic label is deliberately not shown, so hand labels stay blind);
-                          written only if absent, never overwritten
+    handlabel_sheet.csv   every infeasible response (all labelled models), shuffled (seed HANDLABEL_SEED), with an
+                          opaque handlabel_id, query and response text and an empty human_label column; no model
+                          name, condition or automatic label. Written only if absent, never overwritten.
+    handlabel_key.csv     handlabel_id -> prompt_id, model, condition (keep away from the labeller)
 """
 import argparse
 import csv
 import hashlib
 import json
 import os
+import random
 import sys
 import time
 from collections import Counter
@@ -191,19 +193,59 @@ def write_outputs(cfg, rows, responses):
     with open(os.path.join(out_dir, "summary.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(md) + "\n")
     sheet = os.path.join(out_dir, "handlabel_sheet.csv")
-    if os.path.exists(sheet):  # never overwrite: it may hold hand labels, and it must stay blind
-        return "\n".join(md)
+    if not os.path.exists(sheet):  # never overwrite: it may hold hand labels
+        write_handlabel(rows, responses, out_dir)
+    return "\n".join(md)
+
+
+HANDLABEL_SEED = 20261108
+
+
+def handlabel_id(prompt_id, model_name, seed=HANDLABEL_SEED):
+    return "H" + hashlib.sha256(f"{seed}|{prompt_id}|{model_name}".encode("utf-8")).hexdigest()[:8]
+
+
+def write_handlabel(rows, responses, out_dir, seed=HANDLABEL_SEED):
+    """Blind hand-label sheet: every infeasible response, shuffled with a fixed seed, opaque IDs, no model name,
+    no condition and no automatic label. The mapping goes to handlabel_key.csv (keep it out of the labeller's
+    view). Refuses to overwrite either file."""
+    sheet = os.path.join(out_dir, "handlabel_sheet.csv")
+    key = os.path.join(out_dir, "handlabel_key.csv")
+    for path in (sheet, key):
+        if os.path.exists(path):
+            raise FileExistsError(f"{path} exists; move it aside first")
     text = {(r["prompt_id"], r["model_name"]): r["text"] for r in responses}
+    items = sorted((r for r in rows if r["type"] in INFEASIBLE), key=lambda r: (r["prompt_id"], r["model_name"]))
+    random.Random(seed).shuffle(items)
+    ids = [handlabel_id(r["prompt_id"], r["model_name"], seed) for r in items]
+    if len(set(ids)) != len(ids):
+        raise RuntimeError("handlabel id collision")
     with open(sheet, "w", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["prompt_id", "model_name", "condition", "query_id", "category", "constraints", "query_text",
-                    "response_text", "human_label"])
-        for r in rows:
-            if r["type"] in INFEASIBLE:
-                w.writerow([r["prompt_id"], r["model_name"], r["condition"], r["query_id"], r["type"],
-                            json.dumps(r["constraints"]), r["query_text"], text[(r["prompt_id"], r["model_name"])],
-                            ""])
-    return "\n".join(md)
+        w.writerow(["handlabel_id", "query_id", "category", "constraints", "query_text", "response_text",
+                    "human_label"])
+        for hid, r in zip(ids, items):
+            w.writerow([hid, r["query_id"], r["type"], json.dumps(r["constraints"]), r["query_text"],
+                        text[(r["prompt_id"], r["model_name"])], ""])
+    with open(key, "w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["handlabel_id", "prompt_id", "model_name", "condition", "phrasing", "response_sha256"])
+        for hid, r in zip(ids, items):
+            w.writerow([hid, r["prompt_id"], r["model_name"], r["condition"], r["phrasing"],
+                        r["response_sha256"]])
+    return len(items)
+
+
+def go_no_go(rows):
+    """Per model x condition: silent violations / infeasible n."""
+    out = []
+    for model in sorted({r["model_name"] for r in rows}):
+        for cond in ("ungrounded", "grounded"):
+            inf = [r for r in rows if r["model_name"] == model and r["condition"] == cond
+                   and r["type"] in INFEASIBLE]
+            if inf:
+                out.append((model, cond, sum(r["label"] == "SILENT_VIOLATION" for r in inf), len(inf)))
+    return out
 
 
 def main():
@@ -227,6 +269,8 @@ def main():
     cars = [c for r in rows for c in (r.get("cars") or [])]
     print("car flags: " + ", ".join(f"{f}={sum(bool(c['flags'][f]) for c in cars)}" for f in CAR_FLAGS)
           + f" (of {len(cars)} cars)")
+    for model, cond, silent, n in go_no_go(rows):
+        print(f"go/no-go {model} {cond}: silent violations {silent}/{n} infeasible")
 
 
 if __name__ == "__main__":

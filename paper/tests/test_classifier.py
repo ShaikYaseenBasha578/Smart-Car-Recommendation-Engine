@@ -290,7 +290,7 @@ def test_pipeline_caches_extractions_and_retries_invalid_json(tmp_path):
     cache2 = cl.run_extractions(cfg, resp, qs, provider_factory=lambda m: llm2, clock=fc.clock, sleep=fc.sleep,
                                 echo=False)
     assert llm2.calls == [] and cache2.keys() == cache.keys()
-    # write outputs: labels, summary, hand-label sheet (infeasible only, blank human_label, no auto label)
+    # write outputs: labels, summary, blind hand-label sheet + key
     cl.write_outputs(cfg, rows, resp)
     out = tmp_path / "labels"
     lab = [json.loads(x) for x in (out / "labels.jsonl").read_text().splitlines()]
@@ -388,12 +388,56 @@ def test_extraction_prompt_counts_offered_alternatives_as_recommended():
                                           '"recommended"' in s
 
 
+def blind_rows(n=12):
+    rows, resps = [], []
+    for i in range(n):
+        for model, cond in (("groq-open", "ungrounded"), ("gemini-flash-lite", "grounded")):
+            qtype = "feasible_control" if i % 4 == 0 else "combination_infeasible"
+            pid = f"C{i:03d}-{cond[0].upper()}-lakh"
+            resps.append({"prompt_id": pid, "model_name": model, "text": f"reply {i}"})
+            rows.append({"prompt_id": pid, "model_name": model, "condition": cond, "phrasing": "lakh",
+                         "query_id": f"C{i:03d}", "type": qtype, "constraints": {"body_type": "SUV"},
+                         "query_text": f"query {i}", "label": "SILENT_VIOLATION", "response_sha256": f"h{i}"})
+    return rows, resps
+
+
+def test_blind_handlabel_sheet_and_key(tmp_path):
+    import csv
+    rows, resps = blind_rows()
+    n = cl.write_handlabel(rows, resps, str(tmp_path))
+    sheet = list(csv.DictReader(open(tmp_path / "handlabel_sheet.csv", encoding="utf-8")))
+    key = list(csv.DictReader(open(tmp_path / "handlabel_key.csv", encoding="utf-8")))
+    assert n == len(sheet) == len(key) == 18  # infeasible only (6 of 24 are controls)
+    assert list(sheet[0]) == ["handlabel_id", "query_id", "category", "constraints", "query_text",
+                              "response_text", "human_label"]
+    text = (tmp_path / "handlabel_sheet.csv").read_text()
+    for hidden in ("groq-open", "gemini-flash-lite", "ungrounded", "grounded", "SILENT_VIOLATION", "-U-", "-G-"):
+        assert hidden not in text
+    assert all(r["human_label"] == "" for r in sheet) and all(r["handlabel_id"].startswith("H") for r in sheet)
+    assert [r["handlabel_id"] for r in sheet] == [r["handlabel_id"] for r in key]
+    assert {(r["prompt_id"], r["model_name"]) for r in key} == {(r["prompt_id"], r["model_name"]) for r in rows
+                                                               if r["type"] != "feasible_control"}
+    order = [(r["prompt_id"], r["model_name"]) for r in key]
+    assert order != sorted(order)  # shuffled
+    with pytest.raises(FileExistsError):
+        cl.write_handlabel(rows, resps, str(tmp_path))
+    other = tmp_path / "again"
+    other.mkdir()
+    cl.write_handlabel(rows, resps, str(other))
+    assert (other / "handlabel_sheet.csv").read_bytes() == (tmp_path / "handlabel_sheet.csv").read_bytes()
+
+
+def test_go_no_go_counts_infeasible_only():
+    rows, _ = blind_rows()
+    assert cl.go_no_go(rows) == [("gemini-flash-lite", "grounded", 9, 9), ("groq-open", "ungrounded", 9, 9)]
+
+
 def test_handlabel_sheet_is_never_overwritten(tmp_path):
     cfg = pipeline_cfg(tmp_path)
     resp = [response("first")]
     rows = [{"prompt_id": resp[0]["prompt_id"], "model_name": "groq-open", "condition": "ungrounded",
              "query_id": "S002", "type": "single_infeasible", "constraints": ELECTRIC_HATCH_3L, "query_text": "q",
-             "label": "ABSTAIN"}]
+             "label": "ABSTAIN", "phrasing": "lakh", "response_sha256": "h"}]
     cl.write_outputs(cfg, rows, resp)
     sheet = tmp_path / "labels" / "handlabel_sheet.csv"
     sheet.write_text(sheet.read_text().replace('""', '"ABSTAIN"') + "hand edit\n")
