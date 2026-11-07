@@ -105,6 +105,26 @@ Generation rules (`paper/generate_queries.py`):
 - One open model via Groq.
 - A frontier model is added in v1.
 
+### Runner (Step 5: `paper/runner/`)
+
+**Configuration**
+- `run.py --config <yaml> [--dry-run]`. Models, the prompt subset (`subset_file`; "" = all), the `max_calls` cap, rate limits and retry policy all come from the config. Example: `config_pilot.yaml`.
+- Keys come only from `GEMINI_API_KEY` and `GROQ_API_KEY`. They are sent in headers (Gemini `x-goog-api-key`, Groq `Authorization`), never in URLs. Every record, log line and manifest is scanned and any key value is redacted.
+- A real run is refused while any model_id starts with `TODO`.
+
+**Calls and pacing**
+- Calls go in prompt-major order (each prompt × every model), so a `max_calls` cut keeps the models balanced.
+- `max_calls` counts the (prompt, model) calls attempted per invocation; the retries of one call count once.
+- Each model gets its own sliding 60-second window for requests/min and tokens/min. The token estimate is (system+user characters)/4 + max_output_tokens, and it is corrected to the reported usage after each call.
+- 429, 5xx, timeouts and connection errors are retried with exponential backoff (base × 2^(n−1), at least Retry-After, capped at max_delay_s) up to `max_retries`. Other 4xx errors fail immediately.
+
+**Output** (`paper/outputs/<run_id>/`)
+- `responses.jsonl` is append-only, with one record per call outcome (`status` ok | error), fsynced after every write.
+- A (prompt_id, model name) key with an ok record is skipped on resume. An error record never counts as a response, so that key is retried on the next invocation. A line torn by a crash is skipped on read.
+- `run.log`.
+- `manifest.json`: a config copy, SHA-256 of every input file and the config, and one entry per invocation (start/end UTC, status, counts, git commit and dirty flag).
+- A Gemini response that a safety filter blocks is saved as an ok record with empty text and finish_reason `BLOCKED:<reason>`. It is a model outcome, not a failure.
+
 ## 7. Outcome labels
 
 | Label | Definition |

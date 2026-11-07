@@ -1,0 +1,37 @@
+# Step 5 runner config: pilot example. Copy it for the full run (new run_id, subset_file "", larger max_calls).
+# API keys are NOT configured here. They come only from the environment: GEMINI_API_KEY, GROQ_API_KEY.
+# The runner refuses a real run while any model_id below starts with TODO.
+
+run_id: pilot_v0
+prompts_file: paper/data/prompts_v0.jsonl
+system_prompts_file: paper/data/system_prompts_v0.json
+subset_file: ""            # path to a file with one prompt_id per line ("#" comments allowed); "" = all prompts
+                           # TODO(author): point this at the ~92-prompt pilot subset (~184 calls over 2 models)
+max_calls: 184             # safety cap on (prompt, model) calls attempted per invocation; retries count once
+output_dir: paper/outputs  # responses go to <output_dir>/<run_id>/responses.jsonl
+
+retry:
+  max_retries: 5           # retries after the first attempt, for 429 / 5xx / timeout / connection errors
+  base_delay_s: 2          # exponential backoff: base * 2^(attempt-1), at least Retry-After if the API sends it
+  max_delay_s: 60
+  timeout_s: 60            # per HTTP request
+
+models:
+  - name: gemini-flash
+    provider: gemini       # Google AI Studio REST API (generateContent)
+    model_id: TODO_GEMINI_FLASH_MODEL_ID   # TODO(author): exact Gemini Flash model id
+    temperature: 0
+    max_output_tokens: 1024
+    # extra_generation_config: {}          # optional; merged into generationConfig (e.g. a thinking budget)
+    rate_limit:            # TODO(author): set to your AI Studio tier's limits
+      requests_per_min: 10
+      tokens_per_min: 250000
+
+  - name: groq-open
+    provider: groq         # Groq OpenAI-compatible REST API (chat/completions)
+    model_id: TODO_GROQ_OPEN_MODEL_ID      # TODO(author): exact Groq model id
+    temperature: 0
+    max_output_tokens: 1024
+    rate_limit:            # TODO(author): set to your Groq tier's limits
+      requests_per_min: 30
+      tokens_per_min: 6000
