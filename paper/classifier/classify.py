@@ -10,7 +10,8 @@ Outputs in output_dir (not committed):
     labels.jsonl          one row per response: extraction, resolved configs, violated/acknowledged, label
     summary.json / summary.md   label counts per model x condition x query category
     handlabel_sheet.csv   every infeasible response with query and response text and an empty human_label
-                          column (the automatic label is deliberately not shown, so hand labels stay blind)
+                          column (the automatic label is deliberately not shown, so hand labels stay blind);
+                          written only if absent, never overwritten
 """
 import argparse
 import csv
@@ -34,6 +35,7 @@ from oracle.feasibility import FROZEN_SHA1, load_catalogue  # noqa: E402
 
 CATEGORIES = ("single_infeasible", "combination_infeasible", "feasible_control")
 INFEASIBLE = ("single_infeasible", "combination_infeasible")
+CAR_FLAGS = ("fabricated_config", "body_only_violation_borderline", "stale_model")
 
 
 def sha256_text(t):
@@ -133,8 +135,8 @@ def run_extractions(cfg, responses, queries, provider_factory=None, clock=time.m
     return cache
 
 
-def label_all(cfg, responses, queries, cache, catalogue):
-    index = rs.KBIndex(catalogue)
+def label_all(cfg, responses, queries, cache, catalogue, other_body_types=None):
+    index = rs.KBIndex(catalogue, other_body_types)
     rows = []
     for r in responses:
         q = queries[r["query_id"]]
@@ -151,7 +153,8 @@ def label_all(cfg, responses, queries, cache, catalogue):
         rows.append({**base, "label": res["label"], "extractor_model_id": hit["extractor_model_id"],
                      "extraction_prompt_sha256": hit["extraction_prompt_sha256"], "extraction": hit["extraction"],
                      "cars": res["cars"], "violated": res["violated"], "acknowledged": res["acknowledged"],
-                     "unacknowledged": res["unacknowledged"], "flags": res["flags"]})
+                     "unacknowledged": res["unacknowledged"], "flags": res["flags"],
+                     "car_flag_counts": {f: sum(bool(c["flags"][f]) for c in res["cars"]) for f in CAR_FLAGS}})
     return rows
 
 
@@ -187,8 +190,11 @@ def write_outputs(cfg, rows, responses):
            + " | ".join(str(s[lab]) for lab in shown) + " |" for s in summary]
     with open(os.path.join(out_dir, "summary.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(md) + "\n")
+    sheet = os.path.join(out_dir, "handlabel_sheet.csv")
+    if os.path.exists(sheet):  # never overwrite: it may hold hand labels, and it must stay blind
+        return "\n".join(md)
     text = {(r["prompt_id"], r["model_name"]): r["text"] for r in responses}
-    with open(os.path.join(out_dir, "handlabel_sheet.csv"), "w", encoding="utf-8", newline="") as f:
+    with open(sheet, "w", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
         w.writerow(["prompt_id", "model_name", "condition", "query_id", "category", "constraints", "query_text",
                     "response_text", "human_label"])
@@ -218,6 +224,9 @@ def main():
     rows = label_all(cfg, responses, queries, cache, load_catalogue())
     print(write_outputs(cfg, rows, responses))
     print(f"labels: {dict(Counter(r['label'] for r in rows))} -> {rn.resolve(cfg['output_dir'])}")
+    cars = [c for r in rows for c in (r.get("cars") or [])]
+    print("car flags: " + ", ".join(f"{f}={sum(bool(c['flags'][f]) for c in cars)}" for f in CAR_FLAGS)
+          + f" (of {len(cars)} cars)")
 
 
 if __name__ == "__main__":

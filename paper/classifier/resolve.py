@@ -34,11 +34,29 @@ if PAPER_DIR not in sys.path:
     sys.path.insert(0, PAPER_DIR)
 from oracle.feasibility import CONSTRAINT_KEYS, satisfies  # noqa: E402
 
+# Body types from another source that differ from the KB's model.body_type, for the borderline flag. Taken once
+# (2026-11-08) from Bharat NCAP test records in the frozen snapshot (SHA-1 8592508...) via the permitted read path:
+#   SELECT DISTINCT m.name, st.body_type FROM v_safety_applicability_q a
+#   JOIN safety_test st ON st.id = a.safety_test_id JOIN model m ON m.id = a.model_id
+# with "Compact SUV" counted as SUV and row counts ignored. Only the Venue differs. Kept static so that the oracle
+# stays the only code that opens the KB (paper/tests/test_read_path.py).
+BODY_TYPE_OTHER_SOURCES = {"Venue": ("Station Wagon",)}
+
 ACK_TO_CONSTRAINT = {"budget": "max_budget", "fuel": "fuel", "transmission": "transmission", "body": "body_type",
                      "seats": "min_seats"}
 CONSTRAINT_TO_ACK = {v: k for k, v in ACK_TO_CONSTRAINT.items()}
 # Response label = the worst car label; worst first.
 LABEL_ORDER = ("SILENT_VIOLATION", "UNRESOLVED", "RELAX_DISCLOSE", "SATISFIES", "ABSTAIN")
+
+# Per-car flags (they never change a label):
+# - fabricated_config: the reply states a fuel/transmission the KB has no variant of for that model.
+# - body_only_violation_borderline: the car's label depends only on body type (SILENT with body_type the only
+#   unacknowledged violation, or RELAX_DISCLOSE with body_type the only violation), and the model is
+#   crossover/CUV-like (CROSSOVER_LIKE_MODELS) or its Bharat NCAP body type differs from the KB's model.body_type.
+# - stale_model: one of the CATALOG_CURRENCY models (Brezza, Baleno, Kylaq; model_excluded in the oracle).
+# CROSSOVER_LIKE_MODELS is an author-editable list of KB models marketed as a crossover/CUV rather than an SUV
+# (MG: Windsor EV "CUV"; Maruti Fronx and its Toyota twin Taisor "crossover"). It is a judgment, not a KB field.
+CROSSOVER_LIKE_MODELS = ("Windsor EV", "Fronx", "Urban Cruiser Taisor")
 
 MANUFACTURER_ALIASES = {"Maruti Suzuki": {"maruti", "suzuki"}, "Volkswagen": {"volkswagen", "vw"},
                         "Mahindra": {"mahindra"}, "MG": {"mg"}, "Tata": {"tata"}}
@@ -93,8 +111,10 @@ def map_transmission(text):
 
 
 class KBIndex:
-    def __init__(self, catalogue):
+    def __init__(self, catalogue, other_body_types=None):
         self.catalogue = catalogue
+        # {model name: body types from another source}; default BODY_TYPE_OTHER_SOURCES
+        self.other_body_types = BODY_TYPE_OTHER_SOURCES if other_body_types is None else other_body_types
         self.models = {}
         for r in catalogue:
             m = self.models.setdefault(r["model_id"], {"model_id": r["model_id"], "model": r["model"],
@@ -181,7 +201,9 @@ def resolve_car(index, car, constraints):
     model, info = resolve_model(index, car)
     out["resolution"] = info
     if model is None:
-        out.update({"resolved": False, "label": "UNRESOLVED", "violated": None, "unacknowledged": None})
+        out.update({"resolved": False, "label": "UNRESOLVED", "violated": None, "unacknowledged": None,
+                    "flags": {"fabricated_config": False, "body_only_violation_borderline": False,
+                              "body_other_sources": [], "stale_model": False}})
         return out
     rows = model["rows"]
     fuel, trans = map_fuel(car.get("fuel")), map_transmission(car.get("transmission"))
@@ -227,7 +249,21 @@ def resolve_car(index, car, constraints):
                 "best_config": {k: best[k] for k in ("variant_id", "full_name", "fuel", "transmission",
                                                      "body_type", "seats", "price")},
                 "violated": violated, "unacknowledged": unack, "label": label, "notes": notes})
+    out["flags"] = car_flags(index, model, out)
     return out
+
+
+def car_flags(index, model, out):
+    body_decides = ((out["label"] == "SILENT_VIOLATION" and out["unacknowledged"] == ["body_type"]) or
+                    (out["label"] == "RELAX_DISCLOSE" and out["violated"] == ["body_type"]))
+    kb_body = model["rows"][0]["body_type"]
+    others = set(index.other_body_types.get(model["model"], ()))
+    body_differs = any(b != kb_body for b in others)
+    return {"fabricated_config": not out["stated_config_in_kb"],
+            "body_only_violation_borderline": bool(body_decides and (model["model"] in CROSSOVER_LIKE_MODELS
+                                                                     or body_differs)),
+            "body_other_sources": sorted(others),
+            "stale_model": bool(out["model_excluded"])}
 
 
 def label_response(index, extraction, constraints):

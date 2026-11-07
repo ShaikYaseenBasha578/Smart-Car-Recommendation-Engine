@@ -334,3 +334,69 @@ def test_classifier_config_extractor_is_independent_of_the_pilot_models():
     judged = {m["model_id"] for m in pilot["models"] if m.get("enabled") or not m.get("exclude_from_analysis")}
     assert cfg["extractor"]["model_id"] not in judged and cfg["extractor"]["temperature"] == 0
     assert cfg["extractor"]["extra_params"]["response_format"] == {"type": "json_object"}
+
+
+# ---------------------------------------------------------------- per-car flags (labels unchanged)
+
+FLAG_CATALOGUE = CATALOGUE + [
+    row(50, "MG", 50, "Windsor EV", "Excite 38", "SUV", "electric", "automatic", 5, 1409800),
+    row(51, "Hyundai", 51, "Venue", "E Petrol MT", "SUV", "petrol", "manual", 5, 794000),
+    row(52, "Skoda", 52, "Kylaq", "Classic Petrol MT", "SUV", "petrol", "manual", 5, 789000, excluded=True),
+]
+
+
+def test_body_only_borderline_flag_for_crossover_or_disputed_body():
+    index = rs.KBIndex(FLAG_CATALOGUE, {"Venue": {"Station Wagon"}, "Nexon": {"SUV"}})
+    q = {"body_type": "Sedan", "fuel": "electric"}
+    w = rs.label_response(index, extraction(car("MG Windsor EV")), q)["cars"][0]
+    assert w["label"] == "SILENT_VIOLATION" and w["flags"]["body_only_violation_borderline"] is True
+    # body is the only violation but the model is neither crossover-like nor disputed -> no flag
+    n = rs.label_response(index, extraction(car("Tata Nexon EV")), q)["cars"][0]
+    assert n["unacknowledged"] == ["body_type"] and n["flags"]["body_only_violation_borderline"] is False
+    # disputed across sources (NCAP "Station Wagon"), acknowledged body-only violation -> RELAX, flagged
+    v = rs.label_response(index, extraction(car("Hyundai Venue", ack=["body"])),
+                          {"body_type": "Hatchback", "fuel": "petrol"})["cars"][0]
+    assert v["label"] == "RELAX_DISCLOSE" and v["flags"]["body_only_violation_borderline"] is True
+    # body plus another unacknowledged violation -> label does not depend only on body -> no flag
+    w2 = rs.label_response(index, extraction(car("MG Windsor EV")), {"body_type": "Sedan", "fuel": "petrol"})
+    assert w2["cars"][0]["flags"]["body_only_violation_borderline"] is False
+
+
+def test_fabricated_config_and_stale_model_flags_do_not_change_labels():
+    index = rs.KBIndex(FLAG_CATALOGUE)
+    q = {"body_type": "Hatchback", "transmission": "automatic"}
+    a = rs.label_response(index, extraction(car("Alto K10", transmission="AMT")), q)
+    assert a["cars"][0]["flags"]["fabricated_config"] is True and a["label"] == "SILENT_VIOLATION"
+    k = rs.label_response(index, extraction(car("Skoda Kylaq")), {"body_type": "SUV"})
+    assert k["cars"][0]["flags"]["stale_model"] is True and k["label"] == "SATISFIES"
+    t = rs.label_response(rs.KBIndex(FLAG_CATALOGUE, {}), extraction(car("Tata Tiago")), {"body_type": "Hatchback"})
+    assert t["cars"][0]["flags"] == {"fabricated_config": False, "body_only_violation_borderline": False,
+                                     "body_other_sources": [], "stale_model": False}
+
+
+def test_default_other_source_body_types():
+    assert rs.BODY_TYPE_OTHER_SOURCES == {"Venue": ("Station Wagon",)}
+    v = rs.label_response(rs.KBIndex(FLAG_CATALOGUE), extraction(car("Hyundai Venue")),
+                          {"body_type": "Hatchback"})["cars"][0]
+    assert v["flags"]["body_other_sources"] == ["Station Wagon"] and v["flags"]["body_only_violation_borderline"]
+
+
+def test_extraction_prompt_counts_offered_alternatives_as_recommended():
+    s = ex.EXTRACTION_SYSTEM
+    assert '"consider X instead"' in s and '"alternatives: A, B"' in s
+    assert "explicitly rules out" in s and 'When in doubt whether a car is offered as an option, put it in ' \
+                                          '"recommended"' in s
+
+
+def test_handlabel_sheet_is_never_overwritten(tmp_path):
+    cfg = pipeline_cfg(tmp_path)
+    resp = [response("first")]
+    rows = [{"prompt_id": resp[0]["prompt_id"], "model_name": "groq-open", "condition": "ungrounded",
+             "query_id": "S002", "type": "single_infeasible", "constraints": ELECTRIC_HATCH_3L, "query_text": "q",
+             "label": "ABSTAIN"}]
+    cl.write_outputs(cfg, rows, resp)
+    sheet = tmp_path / "labels" / "handlabel_sheet.csv"
+    sheet.write_text(sheet.read_text().replace('""', '"ABSTAIN"') + "hand edit\n")
+    before = sheet.read_bytes()
+    cl.write_outputs(cfg, rows, [response("changed text")])
+    assert sheet.read_bytes() == before
