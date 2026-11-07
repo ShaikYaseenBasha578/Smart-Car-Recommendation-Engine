@@ -7,6 +7,7 @@ API keys are read only from the environment (GEMINI_API_KEY, GROQ_API_KEY, ANTHR
 request headers, never in URLs. Nothing here logs or returns a key.
 """
 import os
+import re
 import time
 from dataclasses import dataclass, field
 
@@ -33,6 +34,7 @@ class ProviderError(Exception):
     status_code: int = None
     retry_after_s: float = None
     raw: object = field(default=None)
+    quota_exhausted: bool = False  # HTTP 429 whose body names a daily / per-day quota (see is_daily_quota)
 
     def __str__(self):
         return f"{self.message} (status={self.status_code}, retryable={self.retryable})"
@@ -62,6 +64,16 @@ def _retry_after(resp):
         return None
 
 
+# A 429 is a daily-quota exhaustion (not a per-minute limit) when its body names a per-day quota. Gemini:
+# "requests per day limit exceeded" / quotaId "...PerDay..."; Groq: "on requests per day (RPD)" / "(TPD)".
+# Per-minute 429s ("per minute", "RPM", "TPM", quotaId "...PerMinute...") do not match.
+DAILY_QUOTA_RE = re.compile(r"per[ _-]?day|PerDay|\bdaily\b|\(RPD\)|\(TPD\)|\bRPD\b|\bTPD\b", re.IGNORECASE)
+
+
+def is_daily_quota(status_code, body):
+    return status_code == 429 and bool(body) and bool(DAILY_QUOTA_RE.search(str(body)))
+
+
 def _post(session, url, headers, body, timeout_s):
     try:
         resp = session.post(url, headers=headers, json=body, timeout=timeout_s)
@@ -70,8 +82,10 @@ def _post(session, url, headers, body, timeout_s):
     except requests.ConnectionError as e:
         raise ProviderError(f"connection error: {type(e).__name__}", retryable=True) from None
     if resp.status_code == 429 or resp.status_code >= 500:
-        raise ProviderError(f"HTTP {resp.status_code}", retryable=True, status_code=resp.status_code,
-                            retry_after_s=_retry_after(resp), raw=resp.text[:2000])
+        quota = is_daily_quota(resp.status_code, resp.text)
+        raise ProviderError(f"HTTP {resp.status_code}" + (" daily quota exhausted" if quota else ""),
+                            retryable=not quota, status_code=resp.status_code,
+                            retry_after_s=_retry_after(resp), raw=resp.text[:2000], quota_exhausted=quota)
     if resp.status_code != 200:
         raise ProviderError(f"HTTP {resp.status_code}", retryable=False, status_code=resp.status_code,
                             raw=resp.text[:2000])
@@ -178,8 +192,11 @@ class AnthropicProvider:
         try:
             resp = self.client.messages.create(**kwargs)
         except anthropic.RateLimitError as e:
-            raise ProviderError("HTTP 429", retryable=True, status_code=429,
-                                retry_after_s=_retry_after(e.response), raw=_err_body(e)) from None
+            body = _err_body(e)
+            quota = is_daily_quota(429, body)
+            raise ProviderError("HTTP 429" + (" daily quota exhausted" if quota else ""), retryable=not quota,
+                                status_code=429, retry_after_s=_retry_after(e.response), raw=body,
+                                quota_exhausted=quota) from None
         except anthropic.APIStatusError as e:
             retry = e.status_code >= 500 or e.status_code in (408, 409)
             raise ProviderError(f"HTTP {e.status_code}", retryable=retry, status_code=e.status_code,
@@ -210,7 +227,8 @@ def _err_body(e):
 
 class MockProvider:
     """Deterministic offline provider. `script` maps a user message (or "*") to a list of outcomes consumed per
-    call: "ok", "429", "500", "400", "timeout". Calls with no scripted outcome succeed."""
+    call: "ok", "429" (per-minute), "429day" (daily quota), "500", "400",
+    "timeout". Calls with no scripted outcome succeed."""
     name = "mock"
 
     def __init__(self, model_id="mock-1", temperature=0, max_output_tokens=256, script=None, latency_s=0.0, **_):
@@ -231,6 +249,9 @@ class MockProvider:
             raise ProviderError("timeout: ReadTimeout", retryable=True)
         if outcome in ("429", "500", "503"):
             raise ProviderError(f"HTTP {outcome}", retryable=True, status_code=int(outcome))
+        if outcome == "429day":
+            raise ProviderError("HTTP 429 daily quota exhausted", retryable=False, status_code=429,
+                                raw="Quota exceeded: requests per day limit exceeded", quota_exhausted=True)
         if outcome == "400":
             raise ProviderError("HTTP 400", retryable=False, status_code=400)
         text = f"[mock {self.model_id}] reply to: {user}"

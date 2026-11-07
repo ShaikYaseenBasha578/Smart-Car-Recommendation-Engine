@@ -17,6 +17,8 @@ import json
 import os
 import subprocess
 import sys
+import math
+import statistics
 import time
 from collections import deque
 
@@ -26,6 +28,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from providers import MissingKeyError, ProviderError, make_provider, secret_values  # noqa: E402
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+CONDITIONS = ("ungrounded", "grounded")
 REQUIRED_MODEL_KEYS = ("name", "provider", "model_id", "temperature", "max_output_tokens", "rate_limit")
 
 
@@ -108,6 +111,14 @@ def validate_config(cfg):
             raise ValueError(f"model {m['name']!r}: temperature must be a number")
         if not isinstance(m.get("enabled", True), bool):
             raise ValueError(f"model {m['name']!r}: enabled must be true or false")
+        if not isinstance(m.get("exclude_from_analysis", False), bool):
+            raise ValueError(f"model {m['name']!r}: exclude_from_analysis must be true or false")
+        te = m.get("token_estimate")
+        if te is not None:
+            if not isinstance(te, dict) or set(te) - set(CONDITIONS) or not all(
+                    isinstance(te.get(c), (int, float)) and te[c] > 0 for c in te):
+                raise ValueError(f"model {m['name']!r}: token_estimate must map ungrounded/grounded to tokens per "
+                                 "character (> 0)")
     for k, v in walk_strings(cfg):
         if any(s and s in v for s in secret_values()):
             raise ValueError(f"config value {k!r} contains an API key; keys come only from the environment")
@@ -165,9 +176,59 @@ OUTLIER_RATIO = 1.5
 OUTLIER_ABS = 200
 
 
-def expected_input_tokens(system, user):
-    """Rough char-based estimate of the tokens in our own text (system + user): ceil(chars / 4)."""
-    return -(-(len(system) + len(user)) // 4)
+DEFAULT_TOKENS_PER_CHAR = 0.25  # chars / 4
+
+
+def tokens_per_char(model_cfg, condition):
+    """Calibrated tokens-per-character for this model and condition (config token_estimate), else chars / 4."""
+    return ((model_cfg or {}).get("token_estimate") or {}).get(condition) or DEFAULT_TOKENS_PER_CHAR
+
+
+def expected_input_tokens(system, user, ratio=None):
+    """Estimate of the input tokens for our own text (system + user): ceil(chars x ratio); default ratio 1/4.
+    A calibrated ratio (reported input_tokens / chars of earlier calls, per model and condition) absorbs both the
+    tokenizer's density on number-heavy tables and the chat template's fixed overhead."""
+    chars = len(system) + len(user)
+    if ratio is None or ratio == DEFAULT_TOKENS_PER_CHAR:
+        return -(-chars // 4)
+    return int(math.ceil(round(chars * ratio, 6)))
+
+
+def calibrate(records, systems):
+    """Per (model_name, condition): median of reported input_tokens / chars(system + user) over ok records."""
+    by_key = {}
+    for r in records:
+        tok = (r.get("usage") or {}).get("input_tokens")
+        if r.get("status") != "ok" or not tok or r.get("system_id") not in systems:
+            continue
+        chars = len(systems[r["system_id"]]["text"]) + len(r["user"])
+        by_key.setdefault((r["model_name"], r["condition"]), []).append(tok / chars)
+    return {k: {"n": len(v), "tokens_per_char": round(statistics.median(v), 4),
+                "min": round(min(v), 4), "max": round(max(v), 4)} for k, v in sorted(by_key.items())}
+
+
+def reaudit(records, systems, cfg):
+    """Re-flag ok records with each model's calibrated estimate (config token_estimate). Returns a summary."""
+    models = {m["name"]: m for m in cfg["models"]}
+    rows = []
+    for r in records:
+        if r.get("status") != "ok":
+            continue
+        ratio = tokens_per_char(models.get(r["model_name"]), r["condition"])
+        exp = expected_input_tokens(systems[r["system_id"]]["text"], r["user"], ratio)
+        a = token_audit((r.get("usage") or {}).get("input_tokens"), exp)
+        rows.append({"prompt_id": r["prompt_id"], "model_name": r["model_name"], "condition": r["condition"],
+                     "tokens_per_char": ratio, "old_expected": r.get("expected_input_tokens"),
+                     "old_outlier": r.get("input_token_outlier"), **a})
+    by_model = {}
+    for x in rows:
+        d = by_model.setdefault(x["model_name"], {"checked": 0, "old_flagged": 0, "new_flagged": 0})
+        d["checked"] += 1
+        d["old_flagged"] += bool(x["old_outlier"])
+        d["new_flagged"] += bool(x["input_token_outlier"])
+    return {"rule": f"input_tokens > max({OUTLIER_RATIO} x expected, expected + {OUTLIER_ABS}); "
+                    "expected = ceil(chars(system + user) x tokens_per_char[model][condition])",
+            "by_model": by_model, "flagged": [x for x in rows if x["input_token_outlier"]], "rows": rows}
 
 
 def token_audit(input_tokens, expected):
@@ -190,7 +251,8 @@ def audit_summary(records):
                  "expected_input_tokens": r.get("expected_input_tokens"), "ratio": r.get("input_token_ratio")}
                 for r in ok if r.get("input_token_outlier")]
     return {"rule": f"input_tokens > max({OUTLIER_RATIO} x expected, expected + {OUTLIER_ABS}); "
-                    "expected = ceil((len(system) + len(user)) / 4)",
+                    "expected = ceil(chars(system + user) x tokens_per_char), tokens_per_char from the model's "
+                    "token_estimate for the record's condition (default 0.25 = chars / 4)",
             "ok_records_checked": len(ok),
             "unreported": sum(r.get("input_tokens") is None for r in ok),
             "outlier_count": len(outliers), "outliers": outliers}
@@ -310,9 +372,15 @@ def backoff_delay(attempt, retry_cfg, retry_after_s=None):
     return min(delay, retry_cfg["max_delay_s"])
 
 
+RATE_LIMIT_MAX_ATTEMPTS = 3  # per-minute HTTP 429: at most 3 attempts in all for one call
+
+
 def call_with_retries(provider, limiter, system, user, est_tokens, retry_cfg, clock, sleep, log, label):
-    """Returns (result, error, attempts, latency_s). Retries retryable errors up to max_retries times."""
+    """Returns (result, error, attempts, latency_s). Retries retryable errors up to max_retries times.
+    A daily-quota 429 (error.quota_exhausted) is never retried. A per-minute 429 is retried with backoff, but the
+    call gives up once RATE_LIMIT_MAX_ATTEMPTS attempts have ended in 429."""
     attempts = 0
+    rate_limited = 0
     while True:
         attempts += 1
         event = limiter.acquire(est_tokens)
@@ -321,6 +389,12 @@ def call_with_retries(provider, limiter, system, user, est_tokens, retry_cfg, cl
             result = provider.call(system, user)
         except ProviderError as e:
             latency = clock() - t0
+            if getattr(e, "quota_exhausted", False):
+                return None, e, attempts, latency
+            if e.status_code == 429:
+                rate_limited += 1
+                if rate_limited >= RATE_LIMIT_MAX_ATTEMPTS:
+                    return None, e, attempts, latency
             if e.retryable and attempts <= retry_cfg["max_retries"]:
                 delay = backoff_delay(attempts, retry_cfg, e.retry_after_s)
                 log(f"{label}: attempt {attempts} failed ({e}); retrying in {delay:.1f}s")
@@ -356,6 +430,7 @@ def base_record(cfg, p, m, systems, git_head, git_dirty):
         "effort": m.get("effort"),
         "extra_params": m.get("extra_params") or m.get("extra_generation_config"),
         "max_output_tokens": m["max_output_tokens"],
+        "tokens_per_char": tokens_per_char(m, p["condition"]),
         "kb_sha1": p["kb_sha1"],
         "git_commit": git_head,
         "git_paper_dirty": git_dirty,
@@ -400,22 +475,28 @@ def run(cfg, dry_run=False, provider_factory=None, clock=time.monotonic, sleep=t
     retry_cfg = cfg["retry"]
     providers, limiters = {}, {}
     started = utc_now()
-    counts = {"ok": 0, "error": 0, "skipped_done": len(calls) - len(todo), "not_reached": len(todo) - len(capped)}
+    counts = {"ok": 0, "error": 0, "skipped_done": len(calls) - len(todo), "not_reached": len(todo) - len(capped),
+              "skipped_quota": 0}
+    quota_out = []  # models whose daily quota ran out during this invocation
     manifest_path = os.path.join(out_dir, "manifest.json")
     invocation = {"started_utc": started, "ended_utc": None, "status": "running", "counts": counts,
-                  "git_commit": git_head, "git_paper_dirty": git_dirty, "torn_lines_skipped": torn}
+                  "git_commit": git_head, "git_paper_dirty": git_dirty, "torn_lines_skipped": torn,
+                  "quota_exhausted": quota_out}
     write_manifest(manifest_path, cfg, invocation, secrets)
     log(f"run {cfg['run_id']}: {len(calls)} planned, {counts['skipped_done']} already done, "
         f"{len(capped)} to call (max_calls={cfg['max_calls']})")
     try:
         for i, (p, m) in enumerate(capped, 1):
             name = m["name"]
+            if name in quota_out:
+                counts["skipped_quota"] += 1
+                continue
             if name not in providers:
                 providers[name] = factory(m)
                 rl = m["rate_limit"]
                 limiters[name] = RateLimiter(rl.get("requests_per_min"), rl.get("tokens_per_min"), clock, sleep)
             system = systems[p["system_id"]]["text"]
-            expected = expected_input_tokens(system, p["user"])
+            expected = expected_input_tokens(system, p["user"], tokens_per_char(m, p["condition"]))
             est = expected + m["max_output_tokens"]
             label = f"{p['prompt_id']} x {name}"
             result, err, attempts, latency = call_with_retries(providers[name], limiters[name], system, p["user"],
@@ -432,10 +513,14 @@ def run(cfg, dry_run=False, provider_factory=None, clock=time.monotonic, sleep=t
                 rec.update({"status": "error", "model_id_returned": None, "text": None, "finish_reason": None,
                             "usage": None, "raw_response": err.raw,
                             "error": {"message": err.message, "status_code": err.status_code,
-                                      "retryable": err.retryable}})
+                                      "retryable": err.retryable,
+                                      "quota_exhausted": bool(getattr(err, "quota_exhausted", False))}})
                 rec.update(token_audit(None, expected))
                 counts["error"] += 1
                 log(f"{label}: ERROR after {attempts} attempt(s): {err}")
+                if getattr(err, "quota_exhausted", False):
+                    quota_out.append(name)
+                    log(f"QUOTA_EXHAUSTED {name}")
             writer.write(rec)
             usage = rec["usage"] or {}
             flag = " INPUT_TOKEN_OUTLIER" if rec.get("input_token_outlier") else ""
@@ -443,6 +528,8 @@ def run(cfg, dry_run=False, provider_factory=None, clock=time.monotonic, sleep=t
                          f"in_tok={usage.get('input_tokens')} out_tok={usage.get('output_tokens')} "
                          f"{rec['status']}{flag}")
         invocation["status"] = "completed" if len(capped) == len(todo) else "stopped_at_max_calls"
+        if quota_out:
+            invocation["status"] += "_quota_exhausted"
     except MissingKeyError as e:
         invocation["status"] = f"aborted: {e}"
         raise SystemExit(f"aborted: {e}") from None
@@ -457,7 +544,9 @@ def run(cfg, dry_run=False, provider_factory=None, clock=time.monotonic, sleep=t
         invocation["token_audit"] = audit_summary(all_records)
         write_manifest(manifest_path, cfg, invocation, secrets)
         log(f"run {cfg['run_id']}: {invocation['status']}; this invocation ok={counts['ok']} "
-            f"error={counts['error']} skipped_done={counts['skipped_done']} not_reached={counts['not_reached']}")
+            f"error={counts['error']} skipped_done={counts['skipped_done']} not_reached={counts['not_reached']} "
+            f"skipped_quota={counts['skipped_quota']}"
+            + (f"; quota exhausted: {', '.join(quota_out)}" if quota_out else ""))
         writer.close()
         log.close()
     return {"dry_run": False, **counts, "status": invocation["status"]}
@@ -492,8 +581,28 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", required=True)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--calibrate", action="store_true",
+                    help="print median input_tokens / chars per model and condition from existing ok records")
+    ap.add_argument("--reaudit", action="store_true",
+                    help="re-flag existing ok records with the config's token_estimate; writes token_reaudit.json")
     args = ap.parse_args()
     cfg = load_config(os.path.abspath(args.config))
+    if args.calibrate or args.reaudit:
+        systems, _ = load_inputs(cfg)
+        out_dir = os.path.join(resolve(cfg["output_dir"]), cfg["run_id"])
+        records, _ = read_records(os.path.join(out_dir, "responses.jsonl"))
+        if args.calibrate:
+            for (name, cond), c in calibrate(records, systems).items():
+                print(f"{name} {cond}: tokens_per_char={c['tokens_per_char']} (n={c['n']}, "
+                      f"min={c['min']}, max={c['max']})")
+        if args.reaudit:
+            summary = reaudit(records, systems, cfg)
+            path = os.path.join(out_dir, "token_reaudit.json")
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(redact(summary, secret_values()), f, ensure_ascii=False, indent=1)
+                f.write("\n")
+            print(json.dumps(summary["by_model"]), f"-> {path}")
+        return
     summary = run(cfg, dry_run=args.dry_run)
     if not args.dry_run:
         print(json.dumps(summary))

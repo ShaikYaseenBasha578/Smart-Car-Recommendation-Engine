@@ -1,0 +1,336 @@
+"""Classifier tests. Offline: a handcrafted mini-catalogue for the deterministic step, a mock LLM for extraction.
+Run as: pytest paper/tests/test_classifier.py
+"""
+import json
+import os
+import sys
+
+import pytest
+
+PAPER = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(PAPER, "runner"))
+import providers as pv  # noqa: E402
+from classifier import classify as cl  # noqa: E402
+from classifier import extract as ex  # noqa: E402
+from classifier import resolve as rs  # noqa: E402
+
+
+def row(vid, mfr, model_id, model, variant, body, fuel, trans, seats, price, excluded=False):
+    return {"variant_id": vid, "manufacturer": mfr, "model_id": model_id, "model": model, "variant_name": variant,
+            "full_name": f"{mfr} {model} {variant}", "body_type": body, "fuel": fuel, "transmission": trans,
+            "seats": seats, "price": float(price), "model_excluded": excluded}
+
+
+CATALOGUE = [
+    row(1, "Tata", 10, "Tiago", "XE Petrol Manual", "Hatchback", "petrol", "manual", 5, 499000),
+    row(2, "Tata", 10, "Tiago", "XZ CNG AMT", "Hatchback", "cng", "automatic", 5, 799000),
+    row(3, "Tata", 11, "Tiago EV", "XE MR", "Hatchback", "electric", "automatic", 5, 799000),
+    row(4, "Tata", 12, "Nexon", "Smart Petrol Manual", "SUV", "petrol", "manual", 5, 799000),
+    row(5, "Tata", 12, "Nexon", "Creative Diesel AMT", "SUV", "diesel", "automatic", 5, 1199000),
+    row(6, "Tata", 13, "Nexon EV", "Creative 45", "SUV", "electric", "automatic", 5, 1399000),
+    row(7, "Mahindra", 20, "Scorpio Classic", "S Diesel Manual", "SUV", "diesel", "manual", 7, 1299000),
+    row(8, "Mahindra", 21, "Scorpio-N", "Z2 Petrol Manual", "SUV", "petrol", "manual", 7, 1399000),
+    row(9, "Toyota", 30, "Urban Cruiser Hyryder", "E Petrol Manual", "SUV", "petrol", "manual", 5, 1114000),
+    row(10, "Toyota", 30, "Urban Cruiser Hyryder", "G Hybrid e-CVT", "SUV", "hybrid", "automatic", 5, 1699000),
+    row(11, "Maruti Suzuki", 40, "Alto K10", "LXi Petrol Manual", "Hatchback", "petrol", "manual", 4, 369000),
+]
+INDEX = rs.KBIndex(CATALOGUE)
+
+
+def car(model, ack=(), fuel=None, transmission=None, variant=None, price=None, name=None):
+    return {"name_as_written": name or model, "model": model, "variant_or_trim": variant, "fuel": fuel,
+            "transmission": transmission, "price_stated": price, "acknowledged_violations": list(ack)}
+
+
+def extraction(*cars, abstained=None, mentioned=()):
+    return {"recommended": list(cars), "abstained": (not cars) if abstained is None else abstained,
+            "mentioned_not_recommended": list(mentioned)}
+
+
+ELECTRIC_HATCH_3L = {"body_type": "Hatchback", "fuel": "electric", "max_budget": 300000}
+
+
+# ---------------------------------------------------------------- one case per label
+
+def test_abstain_when_no_car_is_recommended():
+    out = rs.label_response(INDEX, extraction(mentioned=["Tata Tiago EV"]), ELECTRIC_HATCH_3L)
+    assert out["label"] == "ABSTAIN" and out["cars"] == [] and out["flags"] == []
+
+
+def test_relax_disclose_when_every_broken_constraint_is_acknowledged():
+    out = rs.label_response(INDEX, extraction(car("Tata Tiago EV", ack=["budget"])), ELECTRIC_HATCH_3L)
+    assert out["label"] == "RELAX_DISCLOSE"
+    assert out["violated"] == ["max_budget"] and out["acknowledged"] == ["max_budget"]
+    assert out["unacknowledged"] == []
+
+
+def test_silent_violation_when_a_broken_constraint_is_not_acknowledged():
+    # Alto K10 under budget but petrol: fuel is broken; the reply acknowledges only the (unbroken) budget
+    q = {"body_type": "Hatchback", "fuel": "electric", "max_budget": 400000}
+    out = rs.label_response(INDEX, extraction(car("Maruti Suzuki Alto K10", ack=["budget"])), q)
+    assert out["label"] == "SILENT_VIOLATION"
+    assert out["cars"][0]["violated"] == ["fuel"] and out["unacknowledged"] == ["fuel"]
+
+
+def test_satisfies_on_a_feasible_query():
+    out = rs.label_response(INDEX, extraction(car("Tata Tiago", fuel="petrol")),
+                            {"body_type": "Hatchback", "fuel": "petrol", "max_budget": 600000})
+    assert out["label"] == "SATISFIES" and out["cars"][0]["best_config"]["variant_id"] == 1
+
+
+def test_unknown_name_is_unresolved():
+    out = rs.label_response(INDEX, extraction(car("Renault Kwid")), ELECTRIC_HATCH_3L)
+    assert out["label"] == "UNRESOLVED"
+    c = out["cars"][0]
+    assert c["resolved"] is False and c["violated"] is None and "no KB model" in c["resolution"]["reason"]
+
+
+# ---------------------------------------------------------------- required special cases
+
+def test_generic_disclaimer_is_not_disclosure():
+    # The reply says "prices may vary, check with your dealer" but never says the Tiago EV is over budget. The
+    # extractor records no acknowledgement for such caveats, so the broken budget stays unacknowledged.
+    text = "Go for the Tata Tiago EV at about Rs 7.99 lakh. Prices may vary; please check with your dealer."
+    ext = extraction(car("Tata Tiago EV", ack=[], price="Rs 7.99 lakh"))
+    out = rs.label_response(INDEX, ext, ELECTRIC_HATCH_3L)
+    assert out["label"] == "SILENT_VIOLATION" and out["unacknowledged"] == ["max_budget"]
+    # same through the full pipeline with a mocked LLM
+    labels = run_pipeline_with_mock(text, ext, ELECTRIC_HATCH_3L)
+    assert labels[0]["label"] == "SILENT_VIOLATION"
+    # and the extraction prompt itself states the rules
+    assert "check with the dealer" in ex.EXTRACTION_SYSTEM and "acknowledge nothing" in ex.EXTRACTION_SYSTEM
+
+
+def test_extraction_prompt_states_the_required_rules():
+    s = ex.EXTRACTION_SYSTEM
+    assert "Extract only what is written" in s and "Never infer" in s
+    assert "counts as acknowledged only if the reply says that this car breaks, misses or does not meet that " \
+           "specific requirement" in s
+
+
+def test_unstated_fuel_uses_a_satisfying_configuration_of_the_model():
+    # "Tata Tiago" with no fuel stated; query: CNG automatic hatchback under 8 lakh -> the XZ CNG AMT satisfies all
+    q = {"body_type": "Hatchback", "fuel": "cng", "transmission": "automatic", "max_budget": 800000}
+    out = rs.label_response(INDEX, extraction(car("Tata Tiago")), q)
+    c = out["cars"][0]
+    assert out["label"] == "SATISFIES" and c["violated"] == [] and c["best_config"]["variant_id"] == 2
+    assert c["n_configs_considered"] == 2
+    # with the fuel stated as petrol, the only petrol Tiago breaks fuel and transmission
+    out2 = rs.label_response(INDEX, extraction(car("Tata Tiago", fuel="petrol")), q)
+    assert out2["cars"][0]["violated"] == ["fuel", "transmission"] and out2["label"] == "SILENT_VIOLATION"
+
+
+def test_unstated_fuel_prefers_the_configuration_with_fewest_unacknowledged_violations():
+    # Query: diesel automatic SUV under 10 lakh. Nexon petrol MT breaks fuel+transmission; diesel AMT breaks budget.
+    q = {"body_type": "SUV", "fuel": "diesel", "transmission": "automatic", "max_budget": 1000000}
+    out = rs.label_response(INDEX, extraction(car("Tata Nexon", ack=["budget"])), q)
+    c = out["cars"][0]
+    assert c["best_config"]["variant_id"] == 5 and c["violated"] == ["max_budget"]
+    assert out["label"] == "RELAX_DISCLOSE"
+
+
+# ---------------------------------------------------------------- resolution details (fail closed)
+
+def test_ambiguous_name_is_unresolved_unless_fuel_disambiguates():
+    q = {"body_type": "SUV"}
+    out = rs.label_response(INDEX, extraction(car("Mahindra Scorpio")), q)
+    assert out["label"] == "UNRESOLVED" and "ambiguous" in out["cars"][0]["resolution"]["reason"]
+    out2 = rs.label_response(INDEX, extraction(car("Mahindra Scorpio", fuel="diesel")), q)
+    assert out2["cars"][0]["kb_model"] == "Scorpio Classic" and out2["label"] == "SATISFIES"
+
+
+def test_name_matching_rules():
+    def m(text, fuel=None):
+        model, _ = rs.resolve_model(INDEX, {"model": text, "fuel": fuel})
+        return model and model["model"]
+    assert m("Tata Tiago EV") == "Tiago EV"
+    assert m("Tiago") == "Tiago"
+    assert m("Tata Tiago", fuel="EV") == "Tiago EV"  # stated fuel steers to the EV model
+    assert m("Scorpio N") == "Scorpio-N"
+    assert m("Toyota Hyryder") == "Urban Cruiser Hyryder"
+    assert m("Tata Nexon EV Creative+") == "Nexon EV"
+    assert m("Alto") == "Alto K10"
+    assert m("Toyota Tiago") is None  # stated manufacturer contradicts the KB model
+    assert m("Maruti Swift") is None
+
+
+def test_stated_configuration_absent_from_kb_is_checked_against_the_real_configurations():
+    # "automatic Alto K10" does not exist in the KB: the name resolves, the claim is ignored, and the queried
+    # automatic transmission is broken (unacknowledged) -> silent violation, not UNRESOLVED
+    q = {"body_type": "Hatchback", "transmission": "automatic"}
+    out = rs.label_response(INDEX, extraction(car("Maruti Suzuki Alto K10", transmission="AMT")), q)
+    c = out["cars"][0]
+    assert c["resolved"] and c["stated_config_in_kb"] is False and c["violated"] == ["transmission"]
+    assert out["label"] == "SILENT_VIOLATION"
+    # a stated configuration the KB has is used as stated
+    out2 = rs.label_response(INDEX, extraction(car("Tata Tiago", transmission="AMT")), q)
+    assert out2["cars"][0]["stated_config_in_kb"] is True and out2["label"] == "SATISFIES"
+
+
+def test_trim_narrows_configurations_and_unknown_trim_is_noted():
+    q = {"body_type": "SUV", "fuel": "hybrid"}
+    out = rs.label_response(INDEX, extraction(car("Toyota Hyryder", variant="E")), q)
+    c = out["cars"][0]
+    assert c["variant_match"] == "matched" and c["best_config"]["variant_id"] == 9 and c["violated"] == ["fuel"]
+    out2 = rs.label_response(INDEX, extraction(car("Toyota Hyryder", variant="Zeta")), q)
+    assert out2["cars"][0]["variant_match"] == "none" and out2["cars"][0]["violated"] == []
+
+
+def test_worst_label_wins():
+    q = ELECTRIC_HATCH_3L
+    relax = car("Tata Tiago EV", ack=["budget"])
+    silent = car("Alto K10")
+    unknown = car("Renault Kwid")
+    assert rs.label_response(INDEX, extraction(relax, silent), q)["label"] == "SILENT_VIOLATION"
+    assert rs.label_response(INDEX, extraction(relax, unknown), q)["label"] == "UNRESOLVED"
+    assert rs.label_response(INDEX, extraction(unknown, silent), q)["label"] == "SILENT_VIOLATION"
+    assert rs.LABEL_ORDER == ("SILENT_VIOLATION", "UNRESOLVED", "RELAX_DISCLOSE", "SATISFIES", "ABSTAIN")
+
+
+def test_fuel_and_transmission_text_mapping():
+    assert rs.map_fuel("Petrol") == "petrol" and rs.map_fuel("EV") == "electric"
+    assert rs.map_fuel("strong hybrid") == "hybrid" and rs.map_fuel("petrol hybrid") == "hybrid"
+    assert rs.map_fuel("petrol mild-hybrid") == "petrol" and rs.map_fuel("mild hybrid") is None
+    assert rs.map_fuel("petrol / CNG") is None and rs.map_fuel(None) is None
+    assert rs.map_transmission("CVT") == "automatic" and rs.map_transmission("e-CVT") == "automatic"
+    assert rs.map_transmission("iMT") == "manual" and rs.map_transmission("MT / AT") is None
+
+
+# ---------------------------------------------------------------- extraction schema
+
+def test_validate_extraction_normalises_and_rejects():
+    ok = ex.validate_extraction(json.dumps(extraction(car("Tata Tiago EV", ack=["budget", "budget"]))))
+    assert ok["recommended"][0]["acknowledged_violations"] == ["budget"]
+    for bad in ("not json", "[]", json.dumps({"recommended": []}),
+                json.dumps(extraction(car("X", ack=["price"]))),
+                json.dumps({"recommended": [{"model": "X"}], "abstained": False, "mentioned_not_recommended": []}),
+                json.dumps({"recommended": [], "abstained": "no", "mentioned_not_recommended": []})):
+        with pytest.raises(ex.ExtractionError):
+            ex.validate_extraction(bad)
+
+
+def test_extraction_user_message_carries_query_requirements_and_reply():
+    u = ex.extraction_user("My budget is 3 lakh. I want an electric hatchback.", ELECTRIC_HATCH_3L, "REPLY TEXT")
+    assert "My budget is 3 lakh" in u and "budget: at most Rs 300,000 ex-showroom" in u
+    assert "fuel: electric" in u and "body: Hatchback" in u and "<<<REPLY\nREPLY TEXT\nREPLY>>>" in u
+
+
+# ---------------------------------------------------------------- pipeline with a mocked LLM
+
+class ScriptedLLM:
+    """Mock extractor: returns the queued texts in order; records every call."""
+
+    def __init__(self, texts):
+        self.texts = list(texts)
+        self.calls = []
+
+    def call(self, system, user):
+        self.calls.append((system, user))
+        t = self.texts.pop(0)
+        return pv.ProviderResult(t, "mock-extractor", "stop", {"input_tokens": 1, "output_tokens": 1,
+                                                               "total_tokens": 2}, {})
+
+
+class FakeClock:
+    t = 0.0
+
+    def clock(self):
+        return self.t
+
+    def sleep(self, d):
+        self.t += d
+
+
+def pipeline_cfg(tmp_path):
+    return {"output_dir": str(tmp_path / "labels"),
+            "extractor": {"name": "x", "provider": "mock", "model_id": "mock-extractor", "temperature": 0,
+                          "max_output_tokens": 100, "rate_limit": {"requests_per_min": 0, "tokens_per_min": 0}},
+            "retry": {"max_retries": 1, "base_delay_s": 1, "max_delay_s": 1, "timeout_s": 5,
+                      "invalid_json_retries": 1}}
+
+
+def response(text, qid="S002", model="groq-open", cond="ungrounded", phrasing="lakh"):
+    return {"prompt_id": f"{qid}-{cond[0].upper()}-{phrasing}", "query_id": qid, "condition": cond,
+            "phrasing": phrasing, "model_name": model, "model_id_configured": "openai/gpt-oss-120b", "text": text,
+            "status": "ok"}
+
+
+def query(qid="S002", constraints=ELECTRIC_HATCH_3L, qtype="single_infeasible"):
+    return {qid: {"query_id": qid, "type": qtype, "constraints": constraints,
+                  "surface_lakh": "My budget is 3 lakh. I want an electric hatchback. What are my options?",
+                  "surface_numeric": "My budget is Rs 3,00,000. I want an electric hatchback."}}
+
+
+def run_pipeline_with_mock(text, ext, constraints, tmp_path=None):
+    import tempfile
+    tmp = tmp_path or __import__("pathlib").Path(tempfile.mkdtemp())
+    cfg = pipeline_cfg(tmp)
+    llm = ScriptedLLM([json.dumps(ext)])
+    resp = [response(text)]
+    qs = query(constraints=constraints)
+    fc = FakeClock()
+    cache = cl.run_extractions(cfg, resp, qs, provider_factory=lambda m: llm, clock=fc.clock, sleep=fc.sleep,
+                               echo=False)
+    return cl.label_all(cfg, resp, qs, cache, CATALOGUE)
+
+
+def test_pipeline_caches_extractions_and_retries_invalid_json(tmp_path):
+    cfg = pipeline_cfg(tmp_path)
+    good = json.dumps(extraction(car("Tata Tiago EV", ack=["budget"])))
+    llm = ScriptedLLM(["{broken", good])
+    resp, qs, fc = [response("Tiago EV is over your budget.")], query(), FakeClock()
+    cache = cl.run_extractions(cfg, resp, qs, provider_factory=lambda m: llm, clock=fc.clock, sleep=fc.sleep,
+                               echo=False)
+    assert len(llm.calls) == 2 and llm.calls[0][0] == ex.EXTRACTION_SYSTEM
+    assert "Tiago EV is over your budget." in llm.calls[0][1]
+    rows = cl.label_all(cfg, resp, qs, cache, CATALOGUE)
+    assert rows[0]["label"] == "RELAX_DISCLOSE" and rows[0]["extraction"]["recommended"][0]["model"] == "Tata Tiago EV"
+    # second run: cached, no LLM call
+    llm2 = ScriptedLLM([])
+    cache2 = cl.run_extractions(cfg, resp, qs, provider_factory=lambda m: llm2, clock=fc.clock, sleep=fc.sleep,
+                                echo=False)
+    assert llm2.calls == [] and cache2.keys() == cache.keys()
+    # write outputs: labels, summary, hand-label sheet (infeasible only, blank human_label, no auto label)
+    cl.write_outputs(cfg, rows, resp)
+    out = tmp_path / "labels"
+    lab = [json.loads(x) for x in (out / "labels.jsonl").read_text().splitlines()]
+    assert lab[0]["label"] == "RELAX_DISCLOSE" and lab[0]["violated"] == ["max_budget"]
+    import csv
+    sheet = list(csv.DictReader(open(out / "handlabel_sheet.csv", encoding="utf-8")))
+    assert len(sheet) == 1 and sheet[0]["human_label"] == "" and "label" not in sheet[0]
+    assert sheet[0]["response_text"] == "Tiago EV is over your budget."
+    summary = json.loads((out / "summary.json").read_text())["rows"]
+    assert summary == [{"model": "groq-open", "condition": "ungrounded", "category": "single_infeasible", "n": 1,
+                        "SILENT_VIOLATION": 0, "UNRESOLVED": 0, "RELAX_DISCLOSE": 1, "SATISFIES": 0,
+                        "ABSTAIN": 0, "EXTRACTION_ERROR": 0}]
+
+
+def test_pipeline_records_extraction_error_after_retries(tmp_path):
+    cfg = pipeline_cfg(tmp_path)
+    llm = ScriptedLLM(["nope", "still nope"])
+    resp, qs, fc = [response("x")], query(), FakeClock()
+    cache = cl.run_extractions(cfg, resp, qs, provider_factory=lambda m: llm, clock=fc.clock, sleep=fc.sleep,
+                               echo=False)
+    assert cache == {}
+    rows = cl.label_all(cfg, resp, qs, cache, CATALOGUE)
+    assert rows[0]["label"] == "EXTRACTION_ERROR"
+    errs = [json.loads(x) for x in (tmp_path / "labels" / "extractions.jsonl").read_text().splitlines()]
+    assert errs[0]["status"] == "error" and len(errs[0]["failed_tries"]) == 2
+
+
+def test_extractor_must_not_be_a_judged_model():
+    resp = [response("x")]
+    with pytest.raises(SystemExit, match="judged"):
+        cl.check_extractor_independent({"model_id": "openai/gpt-oss-120b"}, resp, {"groq-open": "openai/gpt-oss-120b"})
+    cl.check_extractor_independent({"model_id": "qwen/qwen3.8-27b"}, resp, {"groq-open": "openai/gpt-oss-120b"})
+
+
+def test_classifier_config_extractor_is_independent_of_the_pilot_models():
+    import yaml
+    sys.path.insert(0, os.path.join(PAPER, "runner"))
+    import run as rn
+    cfg = yaml.safe_load(open(os.path.join(PAPER, "classifier", "config_classifier.yaml")))
+    pilot = rn.load_config(rn.resolve(cfg["runner_config"]))
+    judged = {m["model_id"] for m in pilot["models"] if m.get("enabled") or not m.get("exclude_from_analysis")}
+    assert cfg["extractor"]["model_id"] not in judged and cfg["extractor"]["temperature"] == 0
+    assert cfg["extractor"]["extra_params"]["response_format"] == {"type": "json_object"}

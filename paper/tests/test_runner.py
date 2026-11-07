@@ -498,10 +498,159 @@ def test_smoke_script_with_mock(tmp_path):
     assert os.path.exists(os.path.join(out_dir, "m1.json"))
 
 
-def test_arm_a_config_loads_and_dry_runs():
+def test_arm_a_config_loads_and_dry_runs(tmp_path):
     cfg = rn.load_config(os.path.join(rn.REPO_ROOT, "paper", "runner", "config_pilot_armA.yaml"))
+    cfg["output_dir"] = str(tmp_path)  # fresh output dir: independent of the real pilot outputs
     s = rn.run(cfg, dry_run=True)
     enabled = [m["name"] for m in rn.enabled_models(cfg)]
+    assert enabled == ["gemini-flash-lite", "groq-open"]
     assert s["per_model"] == {n: 40 for n in enabled} and s["would_call"] <= cfg["max_calls"] == 200
-    assert {m["name"]: m["enabled"] for m in cfg["models"]}["claude-opus"] is False
+    by_name = {m["name"]: m for m in cfg["models"]}
+    assert by_name["claude-opus"]["enabled"] is False
+    assert by_name["gemini-flash"]["enabled"] is False and by_name["gemini-flash"]["exclude_from_analysis"] is True
+    assert by_name["gemini-flash-lite"]["model_id"] == "gemini-3.1-flash-lite"
+    assert by_name["gemini-flash-lite"]["rate_limit"]["requests_per_min"] == 10
+    assert all(set(by_name[n]["token_estimate"]) == {"ungrounded", "grounded"} for n in enabled)
     assert all(not str(m["model_id"]).upper().startswith("TODO") for m in cfg["models"])
+
+
+# ---------------------------------------------------------------- quota exhaustion, 429 cap, calibrated estimate
+
+GEMINI_DAILY_429 = ('{"error": {"code": 429, "message": "You exceeded your current quota ... Quota exceeded for '
+                    'metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, '
+                    'description: Generate content requests per day limit exceeded on Free Tier.", "status": '
+                    '"RESOURCE_EXHAUSTED", "details": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"'
+                    '}]}}')
+GEMINI_MINUTE_429 = ('{"error": {"code": 429, "message": "You exceeded your current quota", "status": '
+                     '"RESOURCE_EXHAUSTED", "details": [{"quotaId": "GenerateRequestsPerMinutePerProjectPerModel-'
+                     'FreeTier"}]}}')
+
+
+def test_daily_quota_detection_by_body():
+    assert pv.is_daily_quota(429, GEMINI_DAILY_429)
+    assert pv.is_daily_quota(429, "Rate limit reached for model `m` on requests per day (RPD): Limit 1000")
+    assert pv.is_daily_quota(429, "Rate limit reached on tokens per day (TPD): Limit 200000")
+    assert not pv.is_daily_quota(429, GEMINI_MINUTE_429)
+    assert not pv.is_daily_quota(429, "Rate limit reached on tokens per minute (TPM): Limit 8000, Used 7900")
+    assert not pv.is_daily_quota(503, "requests per day")
+    assert not pv.is_daily_quota(429, None)
+
+
+def test_post_marks_daily_quota_as_not_retryable(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", FAKE_GEMINI_KEY)
+
+    class TextResponse(FakeResponse):
+        def __init__(self, status, text):
+            super().__init__(status, {})
+            self.text = text
+    sess = FakeSession([TextResponse(429, GEMINI_DAILY_429), TextResponse(429, GEMINI_MINUTE_429)])
+    p = pv.GeminiProvider("gemini-x", 0, 64, session=sess)
+    with pytest.raises(pv.ProviderError) as daily:
+        p.call("S", "U")
+    assert daily.value.quota_exhausted and not daily.value.retryable and daily.value.status_code == 429
+    with pytest.raises(pv.ProviderError) as minute:
+        p.call("S", "U")
+    assert not minute.value.quota_exhausted and minute.value.retryable
+
+
+def test_quota_exhausted_disables_model_after_one_attempt_and_others_continue(tmp_path, capsys):
+    write_inputs(tmp_path, n=4)
+    cfg = make_cfg(tmp_path, max_retries=5)
+    made = {}
+
+    def factory(m):
+        script = {"*": ["ok", "429day", "ok", "ok"]} if m["name"] == "m1" else None
+        p = pv.MockProvider(model_id=m["model_id"], script=script)
+        made[m["name"]] = p
+        return p
+    s = go(cfg, factory, echo=True)
+    recs = records(tmp_path)
+    m1 = [r for r in recs if r["model_name"] == "m1"]
+    m2 = [r for r in recs if r["model_name"] == "m2"]
+    assert len(made["m1"].calls) == 2  # one ok, then the quota error on its first attempt; nothing after
+    assert [r["status"] for r in m1] == ["ok", "error"] and m1[1]["attempts"] == 1
+    assert m1[1]["error"]["quota_exhausted"] is True
+    assert len(m2) == 4 and all(r["status"] == "ok" for r in m2)
+    assert s["skipped_quota"] == 2 and s["status"] == "completed_quota_exhausted"
+    log = (tmp_path / "out" / "t" / "run.log").read_text()
+    assert "QUOTA_EXHAUSTED m1" in log and "QUOTA_EXHAUSTED m1" in capsys.readouterr().out
+    manifest = json.loads((tmp_path / "out" / "t" / "manifest.json").read_text())
+    assert manifest["invocations"][-1]["quota_exhausted"] == ["m1"]
+    # the next invocation retries the quota-failed key (an error record is not a response)
+    go(cfg, mock_factory())
+    assert rn.done_keys(records(tmp_path)) == {(f"Q{i:03d}-U-na", m) for i in range(4) for m in ("m1", "m2")}
+
+
+def test_per_minute_429_is_retried_at_most_three_attempts(tmp_path):
+    write_inputs(tmp_path, n=1)
+    cfg = make_cfg(tmp_path, models=("m1",), max_retries=5)
+    made = {}
+    go(cfg, mock_factory(script={"*": ["429", "429", "429", "ok"]}, made=made))
+    (r,) = records(tmp_path)
+    assert r["status"] == "error" and r["attempts"] == 3 and len(made["m1"].calls) == 3
+    assert r["error"]["quota_exhausted"] is False
+    write_inputs(tmp_path, n=1)
+    cfg2 = make_cfg(tmp_path, models=("m2",), max_retries=5)
+    made2 = {}
+    go(cfg2, mock_factory(script={"*": ["429", "429", "ok"]}, made=made2))
+    r2 = [r for r in records(tmp_path) if r["model_name"] == "m2"][0]
+    assert r2["status"] == "ok" and r2["attempts"] == 3
+
+
+def test_other_retryable_errors_still_use_max_retries(tmp_path):
+    write_inputs(tmp_path, n=1)
+    cfg = make_cfg(tmp_path, models=("m1",), max_retries=5)
+    go(cfg, mock_factory(script={"*": ["503"] * 5 + ["ok"]}))
+    (r,) = records(tmp_path)
+    assert r["status"] == "ok" and r["attempts"] == 6
+
+
+def test_calibrated_token_estimate_is_used_for_the_outlier_flag(tmp_path):
+    write_inputs(tmp_path, n=2)
+    cfg = make_cfg(tmp_path, models=("m1",))
+    # mock reports input_tokens = chars // 4; claim the model is 3x denser so the default estimate would flag it
+    real = pv.MockProvider.call
+
+    def dense(self, system, user):
+        r = real(self, system, user)
+        r.usage["input_tokens"] = (len(system) + len(user)) * 3 // 4 + 250
+        return r
+    import types
+    def factory(m):
+        p = pv.MockProvider(model_id=m["model_id"])
+        p.call = types.MethodType(dense, p)
+        return p
+    go(cfg, factory)
+    assert all(r["input_token_outlier"] for r in records(tmp_path))
+    systems, _ = rn.load_inputs(cfg)
+    cal = rn.calibrate(records(tmp_path), systems)
+    ratio = cal[("m1", "ungrounded")]["tokens_per_char"]
+    assert ratio > 0.75
+    cfg["models"][0]["token_estimate"] = {"ungrounded": ratio}
+    rn.validate_config(cfg)
+    re = rn.reaudit(records(tmp_path), systems, cfg)
+    assert re["by_model"]["m1"] == {"checked": 2, "old_flagged": 2, "new_flagged": 0}
+    # and a fresh run with the calibrated ratio does not flag
+    (tmp_path / "out" / "t" / "responses.jsonl").unlink()
+    go(cfg, factory)
+    assert not any(r["input_token_outlier"] for r in records(tmp_path))
+    assert all(r["tokens_per_char"] == ratio for r in records(tmp_path))
+
+
+def test_expected_input_tokens_default_and_calibrated():
+    assert rn.expected_input_tokens("a" * 10, "b" * 7) == 5  # ceil(17 / 4)
+    assert rn.expected_input_tokens("a" * 10, "b" * 7, 0.25) == 5
+    assert rn.expected_input_tokens("a" * 100, "", 0.392) == 40  # ceil(39.2)
+    assert rn.tokens_per_char({"token_estimate": {"grounded": 0.4}}, "grounded") == 0.4
+    assert rn.tokens_per_char({"token_estimate": {"grounded": 0.4}}, "ungrounded") == 0.25
+    assert rn.tokens_per_char({}, "grounded") == 0.25
+
+
+def test_config_validation_for_token_estimate_and_exclusion(tmp_path):
+    write_inputs(tmp_path)
+    for bad in ({"token_estimate": {"grounded": 0}}, {"token_estimate": {"numeric": 0.3}},
+                {"token_estimate": 0.3}, {"exclude_from_analysis": "yes"}):
+        cfg = make_cfg(tmp_path, models=("m1",))
+        cfg["models"][0].update(bad)
+        with pytest.raises(ValueError):
+            rn.validate_config(cfg)

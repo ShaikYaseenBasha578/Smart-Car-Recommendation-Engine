@@ -1,6 +1,12 @@
 # Pilot arm A: 20 core queries x {ungrounded, grounded}, lakh phrasing only = 40 prompts per enabled model.
 # Prompts come from paper/pilot/select_arm_a.py (seed 42); see paper/data/prompts_pilot_armA.meta.json.
 # API keys are NOT configured here: GEMINI_API_KEY, GROQ_API_KEY, ANTHROPIC_API_KEY come only from the environment.
+#
+# token_estimate: tokens per character of (system + user), per condition, used for the input-token outlier flag
+# (expected = ceil(chars x ratio)). Calibrated 2026-11-08 with `run.py --calibrate` as the median of reported
+# input_tokens / chars over this run's ok records. Without it the estimate is chars / 4, which undercounts the
+# number-heavy grounded tables (false INPUT_TOKEN_OUTLIER flags).
+# exclude_from_analysis: the model's records stay in responses.jsonl but the classifier and analyses skip them.
 
 run_id: pilot_armA_v0
 prompts_file: paper/data/prompts_pilot_armA.jsonl
@@ -19,12 +25,29 @@ models:
   - name: gemini-flash
     provider: gemini
     model_id: gemini-3.8-flash      # newest stable Flash in the live model list (2026-11-08); pinned, not "-latest"
-    enabled: true
+    enabled: false                  # free tier allows only 20 requests/day; replaced by gemini-flash-lite
+    exclude_from_analysis: true     # its 4 ok pilot answers (2026-11-07) are kept but never analysed
     temperature: 0
     max_output_tokens: 4096         # thinking tokens count against this on Gemini 3.x; 1024 risks empty replies
     rate_limit:                     # Google publishes no per-model free-tier numbers; see your AI Studio
       requests_per_min: 5           # rate-limit page and raise these if your project allows more
       tokens_per_min: 100000
+    token_estimate:                 # calibrated on its 4 ok calls (3 ungrounded, 1 grounded)
+      ungrounded: 0.285
+      grounded: 0.4152
+
+  - name: gemini-flash-lite
+    provider: gemini
+    model_id: gemini-3.1-flash-lite # "Gemini 3.1 Flash Lite", version 3.1-flash-lite-05-2026, live model list 2026-11-08
+    enabled: true
+    temperature: 0
+    max_output_tokens: 4096
+    rate_limit:                     # AI Studio free tier for this model: 15 RPM, 500 RPD; paced below that
+      requests_per_min: 10
+      tokens_per_min: 100000
+    token_estimate:                 # BORROWED from gemini-flash (no Flash Lite calls yet; same Gemini 3.x tokenizer
+      ungrounded: 0.285             # assumed). Recalibrate with --calibrate after the run, then --reaudit.
+      grounded: 0.4152
 
   - name: gemini-pro
     provider: gemini
@@ -47,6 +70,9 @@ models:
     rate_limit:                     # Groq published base limits for this model: 30 RPM, 1K RPD, 8K TPM
       requests_per_min: 20
       tokens_per_min: 6000
+    token_estimate:                 # calibrated on its 40 ok pilot calls (20 per condition); includes the
+      ungrounded: 0.3536            # ~75-token Harmony template header
+      grounded: 0.3922
 
   - name: claude-opus
     provider: anthropic

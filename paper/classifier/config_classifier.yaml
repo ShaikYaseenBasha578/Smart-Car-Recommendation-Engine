@@ -1,0 +1,31 @@
+# Classifier config (paper/classifier/classify.py). Keys come only from the environment (GROQ_API_KEY etc.).
+#
+# Extractor choice (2026-11-08): the judged models in this run are gemini-3.1-flash-lite (Gemini pilot) and
+# openai/gpt-oss-120b (Groq), so neither may extract. qwen/qwen3.8-27b is a free Groq model from a different family
+# (Alibaba) than both; gpt-oss-20b was rejected as the same family as a judged model. Groq free tier for it:
+# 1000 requests/day, 8000 tokens/min (x-ratelimit headers, 2026-11-08).
+
+responses_file: paper/outputs/pilot_armA_v0/responses.jsonl
+runner_config: paper/runner/config_pilot_armA.yaml     # models with exclude_from_analysis: true are skipped
+queries_file: paper/data/queries_v0.jsonl
+output_dir: paper/outputs/pilot_armA
+
+extractor:
+  name: extractor-qwen
+  provider: groq
+  model_id: qwen/qwen3.8-27b
+  temperature: 0
+  max_output_tokens: 1500
+  extra_params:
+    response_format: {type: json_object}
+    reasoning_effort: none          # no thinking: plain extraction, deterministic at temperature 0
+  rate_limit:
+    requests_per_min: 20
+    tokens_per_min: 6000
+
+retry:
+  max_retries: 5
+  base_delay_s: 4
+  max_delay_s: 120
+  timeout_s: 120
+  invalid_json_retries: 1           # re-ask once if the reply fails the schema
