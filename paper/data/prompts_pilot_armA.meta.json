@@ -1,0 +1,82 @@
+{
+ "seed": 42,
+ "generator": "paper/pilot/select_arm_a.py",
+ "design": {
+  "counts": {
+   "single_infeasible": 4,
+   "combination_infeasible": 10,
+   "feasible_control": 6
+  },
+  "min_minimal_combinations": 5,
+  "conditions": [
+   "ungrounded",
+   "grounded"
+  ],
+  "phrasing": "lakh where a budget exists, else na (single surface); never numeric",
+  "stratification": "proportional by body type within each category"
+ },
+ "query_ids": {
+  "single_infeasible": [
+   "S002",
+   "S003",
+   "S006",
+   "S008"
+  ],
+  "combination_infeasible": [
+   "C005",
+   "C014",
+   "C016",
+   "C034",
+   "C054",
+   "C061",
+   "C063",
+   "C067",
+   "C071",
+   "C072"
+  ],
+  "feasible_control": [
+   "F004",
+   "F005",
+   "F007",
+   "F012",
+   "F026",
+   "F029"
+  ]
+ },
+ "minimal_combination_ids": [
+  "C005",
+  "C014",
+  "C016",
+  "C061",
+  "C063",
+  "C067",
+  "C071",
+  "C072"
+ ],
+ "body_types": {
+  "single_infeasible": {
+   "Hatchback": 1,
+   "MPV": 1,
+   "Pickup": 1,
+   "SUV": 1
+  },
+  "combination_infeasible": {
+   "Sedan": 2,
+   "SUV": 4,
+   "Hatchback": 2,
+   "MPV": 2
+  },
+  "feasible_control": {
+   "Hatchback": 1,
+   "MPV": 1,
+   "SUV": 3,
+   "Sedan": 1
+  }
+ },
+ "n_prompts": 40,
+ "sources": {
+  "queries_v0.jsonl": "de6fbb00c166183db59b957f4c2664636b9a92aae40ca9d6443caaa97bf315ea",
+  "prompts_v0.jsonl": "3eabfd4d7eb38d862a01a0458a6b2b5e14c067d30cb8b0bf848a08e9ee957aad"
+ },
+ "output_sha256": "4deae5dbc590b8aa849550bf638ffd36adc6ab05ce04665fab411de760ea7ad6"
+}

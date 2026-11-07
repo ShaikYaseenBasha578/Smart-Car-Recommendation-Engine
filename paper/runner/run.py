@@ -100,8 +100,14 @@ def validate_config(cfg):
         missing = [k for k in REQUIRED_MODEL_KEYS if k not in m]
         if missing:
             raise ValueError(f"model {m.get('name')!r} missing {missing}")
-        if m["provider"] not in ("gemini", "groq", "mock"):
+        if m["provider"] not in ("gemini", "groq", "anthropic", "mock"):
             raise ValueError(f"model {m['name']!r}: unknown provider {m['provider']!r}")
+        if m["provider"] == "anthropic" and m["temperature"] is not None:
+            raise ValueError(f"model {m['name']!r}: temperature must be null for anthropic (API rejects it)")
+        if m["provider"] != "anthropic" and not isinstance(m["temperature"], (int, float)):
+            raise ValueError(f"model {m['name']!r}: temperature must be a number")
+        if not isinstance(m.get("enabled", True), bool):
+            raise ValueError(f"model {m['name']!r}: enabled must be true or false")
     for k, v in walk_strings(cfg):
         if any(s and s in v for s in secret_values()):
             raise ValueError(f"config value {k!r} contains an API key; keys come only from the environment")
@@ -144,9 +150,50 @@ def load_inputs(cfg):
     return systems, prompts
 
 
+def enabled_models(cfg):
+    return [m for m in cfg["models"] if m.get("enabled", True)]
+
+
 def plan(cfg, prompts):
-    """All (prompt, model) calls in prompt-major order, so a max_calls cut keeps models balanced."""
-    return [(p, m) for p in prompts for m in cfg["models"]]
+    """All (prompt, enabled model) calls in prompt-major order, so a max_calls cut keeps models balanced."""
+    return [(p, m) for p in prompts for m in enabled_models(cfg)]
+
+
+# ---------------------------------------------------------------- token audit
+
+OUTLIER_RATIO = 1.5
+OUTLIER_ABS = 200
+
+
+def expected_input_tokens(system, user):
+    """Rough char-based estimate of the tokens in our own text (system + user): ceil(chars / 4)."""
+    return -(-(len(system) + len(user)) // 4)
+
+
+def token_audit(input_tokens, expected):
+    """input_token_outlier is True when the reported input exceeds our estimate by more than BOTH 1.5x and
+    200 tokens, i.e. input > max(1.5 * expected, expected + 200). Using the larger margin keeps tiny prompts (where a
+    chat template's fixed overhead dominates the ratio) and large prompts (where tokenizer variance dominates the
+    absolute gap) from false alarms, while text the size of an injected harness prompt is still caught."""
+    if input_tokens is None:
+        return {"expected_input_tokens": expected, "input_tokens": None, "input_token_ratio": None,
+                "input_token_outlier": None}
+    threshold = max(OUTLIER_RATIO * expected, expected + OUTLIER_ABS)
+    return {"expected_input_tokens": expected, "input_tokens": input_tokens,
+            "input_token_ratio": round(input_tokens / expected, 3) if expected else None,
+            "input_token_outlier": input_tokens > threshold}
+
+
+def audit_summary(records):
+    ok = [r for r in records if r.get("status") == "ok"]
+    outliers = [{"prompt_id": r["prompt_id"], "model_name": r["model_name"], "input_tokens": r.get("input_tokens"),
+                 "expected_input_tokens": r.get("expected_input_tokens"), "ratio": r.get("input_token_ratio")}
+                for r in ok if r.get("input_token_outlier")]
+    return {"rule": f"input_tokens > max({OUTLIER_RATIO} x expected, expected + {OUTLIER_ABS}); "
+                    "expected = ceil((len(system) + len(user)) / 4)",
+            "ok_records_checked": len(ok),
+            "unreported": sum(r.get("input_tokens") is None for r in ok),
+            "outlier_count": len(outliers), "outliers": outliers}
 
 
 # ---------------------------------------------------------------- output file
@@ -208,6 +255,14 @@ class Logger:
         self.f.flush()
         if self.echo:
             print(line)
+
+    def progress(self, msg):
+        """Progress line: printed exactly as given, logged with a timestamp."""
+        line = redact(msg, self.secrets)
+        self.f.write(f"{utc_now()} {line}\n")
+        self.f.flush()
+        if self.echo:
+            print(line, flush=True)
 
     def close(self):
         self.f.close()
@@ -296,6 +351,10 @@ def base_record(cfg, p, m, systems, git_head, git_dirty):
         "prompt_version": p.get("prompt_version"),
         "user": p["user"],
         "temperature": m["temperature"],
+        "temperature_note": ("not sent: the Anthropic API rejects sampling parameters"
+                             if m["provider"] == "anthropic" else None),
+        "effort": m.get("effort"),
+        "extra_params": m.get("extra_params") or m.get("extra_generation_config"),
         "max_output_tokens": m["max_output_tokens"],
         "kb_sha1": p["kb_sha1"],
         "git_commit": git_head,
@@ -317,11 +376,15 @@ def run(cfg, dry_run=False, provider_factory=None, clock=time.monotonic, sleep=t
     if dry_run:
         for p, m in capped:
             print(f"PLAN {p['prompt_id']} x {m['name']} ({m['provider']}:{m['model_id']})")
-        print(f"dry-run: {len(calls)} planned calls ({len(prompts)} prompts x {len(cfg['models'])} models); "
-              f"{len(calls) - len(todo)} already done; {len(todo)} to do; "
+        per_model = {m["name"]: sum(1 for _, mm in capped if mm["name"] == m["name"]) for m in enabled_models(cfg)}
+        disabled = [m["name"] for m in cfg["models"] if not m.get("enabled", True)]
+        print(f"dry-run: {len(calls)} planned calls ({len(prompts)} prompts x {len(enabled_models(cfg))} enabled "
+              f"models); {len(calls) - len(todo)} already done; {len(todo)} to do; "
               f"{len(capped)} within max_calls={cfg['max_calls']}. No calls made.")
+        print("dry-run per model: " + ", ".join(f"{k}={v}" for k, v in per_model.items())
+              + (f"; disabled: {', '.join(disabled)}" if disabled else ""))
         return {"dry_run": True, "planned": len(calls), "already_done": len(calls) - len(todo), "todo": len(todo),
-                "would_call": len(capped)}
+                "would_call": len(capped), "per_model": per_model, "disabled": disabled}
 
     todo_ids = [m["model_id"] for _, m in capped]
     placeholders = sorted({i for i in todo_ids if str(i).upper().startswith("TODO")})
@@ -345,14 +408,15 @@ def run(cfg, dry_run=False, provider_factory=None, clock=time.monotonic, sleep=t
     log(f"run {cfg['run_id']}: {len(calls)} planned, {counts['skipped_done']} already done, "
         f"{len(capped)} to call (max_calls={cfg['max_calls']})")
     try:
-        for p, m in capped:
+        for i, (p, m) in enumerate(capped, 1):
             name = m["name"]
             if name not in providers:
                 providers[name] = factory(m)
                 rl = m["rate_limit"]
                 limiters[name] = RateLimiter(rl.get("requests_per_min"), rl.get("tokens_per_min"), clock, sleep)
             system = systems[p["system_id"]]["text"]
-            est = (len(system) + len(p["user"])) // 4 + m["max_output_tokens"]
+            expected = expected_input_tokens(system, p["user"])
+            est = expected + m["max_output_tokens"]
             label = f"{p['prompt_id']} x {name}"
             result, err, attempts, latency = call_with_retries(providers[name], limiters[name], system, p["user"],
                                                                est, retry_cfg, clock, sleep, log, label)
@@ -362,15 +426,22 @@ def run(cfg, dry_run=False, provider_factory=None, clock=time.monotonic, sleep=t
                 rec.update({"status": "ok", "model_id_returned": result.model_id_returned, "text": result.text,
                             "finish_reason": result.finish_reason, "usage": result.usage,
                             "raw_response": result.raw, "error": None})
+                rec.update(token_audit((result.usage or {}).get("input_tokens"), expected))
                 counts["ok"] += 1
             else:
                 rec.update({"status": "error", "model_id_returned": None, "text": None, "finish_reason": None,
                             "usage": None, "raw_response": err.raw,
                             "error": {"message": err.message, "status_code": err.status_code,
                                       "retryable": err.retryable}})
+                rec.update(token_audit(None, expected))
                 counts["error"] += 1
                 log(f"{label}: ERROR after {attempts} attempt(s): {err}")
             writer.write(rec)
+            usage = rec["usage"] or {}
+            flag = " INPUT_TOKEN_OUTLIER" if rec.get("input_token_outlier") else ""
+            log.progress(f"[{i}/{len(capped)}] {name} {p['condition']} {p['query_id']} label=? "
+                         f"in_tok={usage.get('input_tokens')} out_tok={usage.get('output_tokens')} "
+                         f"{rec['status']}{flag}")
         invocation["status"] = "completed" if len(capped) == len(todo) else "stopped_at_max_calls"
     except MissingKeyError as e:
         invocation["status"] = f"aborted: {e}"
@@ -383,6 +454,7 @@ def run(cfg, dry_run=False, provider_factory=None, clock=time.monotonic, sleep=t
         all_records, _ = read_records(resp_path)
         invocation["file_totals"] = {"records": len(all_records), "ok_keys": len(done_keys(all_records)),
                                      "error_records": sum(r.get("status") == "error" for r in all_records)}
+        invocation["token_audit"] = audit_summary(all_records)
         write_manifest(manifest_path, cfg, invocation, secrets)
         log(f"run {cfg['run_id']}: {invocation['status']}; this invocation ok={counts['ok']} "
             f"error={counts['error']} skipped_done={counts['skipped_done']} not_reached={counts['not_reached']}")

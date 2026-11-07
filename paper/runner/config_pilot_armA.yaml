@@ -1,0 +1,60 @@
+# Pilot arm A: 20 core queries x {ungrounded, grounded}, lakh phrasing only = 40 prompts per enabled model.
+# Prompts come from paper/pilot/select_arm_a.py (seed 42); see paper/data/prompts_pilot_armA.meta.json.
+# API keys are NOT configured here: GEMINI_API_KEY, GROQ_API_KEY, ANTHROPIC_API_KEY come only from the environment.
+
+run_id: pilot_armA_v0
+prompts_file: paper/data/prompts_pilot_armA.jsonl
+system_prompts_file: paper/data/system_prompts_v0.json
+subset_file: ""            # the arm-A prompts file is already the subset
+max_calls: 200             # safety cap per invocation (40 prompts x enabled models stays under it)
+output_dir: paper/outputs
+
+retry:
+  max_retries: 5
+  base_delay_s: 4
+  max_delay_s: 120
+  timeout_s: 120
+
+models:
+  - name: gemini-flash
+    provider: gemini
+    model_id: gemini-3.8-flash      # newest stable Flash in the live model list (2026-11-08); pinned, not "-latest"
+    enabled: true
+    temperature: 0
+    max_output_tokens: 4096         # thinking tokens count against this on Gemini 3.x; 1024 risks empty replies
+    rate_limit:                     # Google publishes no per-model free-tier numbers; see your AI Studio
+      requests_per_min: 5           # rate-limit page and raise these if your project allows more
+      tokens_per_min: 100000
+
+  - name: gemini-pro
+    provider: gemini
+    model_id: gemini-2.5-pro        # stable Pro in the live list; preview: gemini-3.1-pro-preview
+    enabled: false                  # free-tier access to Pro is unverified (not published); enable after checking
+    temperature: 0
+    max_output_tokens: 8192
+    rate_limit:
+      requests_per_min: 2
+      tokens_per_min: 100000
+
+  - name: groq-open
+    provider: groq
+    model_id: openai/gpt-oss-120b   # Groq lists no Llama 70B-class model any more; largest open-weight chat model
+    enabled: true
+    temperature: 0
+    max_output_tokens: 2048         # gpt-oss reasons before answering; reasoning tokens count as completion tokens
+    extra_params:
+      reasoning_effort: medium      # pinned explicitly (gpt-oss supports low | medium | high)
+    rate_limit:                     # Groq published base limits for this model: 30 RPM, 1K RPD, 8K TPM
+      requests_per_min: 20
+      tokens_per_min: 6000
+
+  - name: claude-opus
+    provider: anthropic
+    model_id: claude-opus-5-5       # Claude Opus 5.5, exact ID from the Anthropic model table
+    enabled: false                  # ANTHROPIC_API_KEY is not set yet; paid API
+    temperature: null               # not settable: the API rejects sampling parameters (see providers.py)
+    effort: medium                  # Opus 5.5's API default, pinned so it is recorded and stable
+    max_output_tokens: 16000
+    rate_limit:                     # depends on your Anthropic usage tier; set before enabling
+      requests_per_min: 5
+      tokens_per_min: 30000

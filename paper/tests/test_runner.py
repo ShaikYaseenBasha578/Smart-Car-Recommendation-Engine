@@ -70,7 +70,8 @@ def records(tmp_path):
 
 def go(cfg, factory, fc=None, **kw):
     fc = fc or FakeClock()
-    return rn.run(cfg, provider_factory=factory, clock=fc.clock, sleep=fc.sleep, echo=False, **kw)
+    kw.setdefault("echo", False)
+    return rn.run(cfg, provider_factory=factory, clock=fc.clock, sleep=fc.sleep, **kw)
 
 
 def test_full_run_writes_one_ok_record_per_key_with_required_fields(tmp_path):
@@ -187,7 +188,9 @@ def test_dry_run_makes_zero_calls_and_writes_nothing(tmp_path, capsys):
         raise AssertionError("dry-run must not build a provider")
 
     s = go(make_cfg(tmp_path, max_calls=4), exploding_factory, dry_run=True)
-    assert s == {"dry_run": True, "planned": 10, "already_done": 0, "todo": 10, "would_call": 4}
+    assert {k: s[k] for k in ("dry_run", "planned", "already_done", "todo", "would_call")} == {
+        "dry_run": True, "planned": 10, "already_done": 0, "todo": 10, "would_call": 4}
+    assert s["per_model"] == {"m1": 2, "m2": 2} and s["disabled"] == []
     assert not (tmp_path / "out").exists()
     assert "No calls made" in capsys.readouterr().out
 
@@ -320,3 +323,185 @@ def test_pilot_config_loads_and_dry_runs(capsys):
     s = rn.run(cfg, dry_run=True)
     assert s["planned"] == 426 * 2 and s["would_call"] == min(cfg["max_calls"], s["todo"])
     assert all(m["model_id"].startswith("TODO") for m in cfg["models"])
+
+
+# ---------------------------------------------------------------- arm-A additions: anthropic, token audit, progress
+
+def anthropic_message(text="Hello", stop_reason="end_turn", model="claude-opus-5-5", stop_details=None):
+    from anthropic.types import Message
+    return Message.model_validate({
+        "id": "msg_test", "type": "message", "role": "assistant", "model": model,
+        "content": [{"type": "thinking", "thinking": "", "signature": "sig"}, {"type": "text", "text": text}],
+        "stop_reason": stop_reason, "stop_sequence": None, "stop_details": stop_details,
+        "usage": {"input_tokens": 12, "output_tokens": 3, "cache_creation_input_tokens": 0,
+                  "cache_read_input_tokens": 0}})
+
+
+class StubAnthropicClient:
+    """Stands in for anthropic.Anthropic: records create() kwargs, returns or raises canned outcomes."""
+    def __init__(self, outcomes):
+        self.outcomes = list(outcomes)
+        self.calls = []
+        self.messages = self
+
+    def create(self, **kwargs):
+        self.calls.append(kwargs)
+        out = self.outcomes.pop(0)
+        if isinstance(out, Exception):
+            raise out
+        return out
+
+
+def anthropic_error(cls, status, headers=None):
+    import httpx2
+    req = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+    return cls(f"HTTP {status}", response=httpx2.Response(status, request=req, headers=headers or {}), body=None)
+
+
+def test_anthropic_provider_request_shape_and_recorded_fields():
+    client = StubAnthropicClient([anthropic_message("SENTINEL-OK")])
+    p = pv.AnthropicProvider("claude-opus-5-5", None, 16000, effort="medium", client=client)
+    r = p.call("SYS", "USER")
+    (kw,) = client.calls
+    assert kw == {"model": "claude-opus-5-5", "max_tokens": 16000, "system": "SYS",
+                  "messages": [{"role": "user", "content": "USER"}], "output_config": {"effort": "medium"}}
+    assert "temperature" not in kw and "fallbacks" not in kw
+    assert (r.text, r.model_id_returned, r.finish_reason) == ("SENTINEL-OK", "claude-opus-5-5", "end_turn")
+    assert r.usage["input_tokens"] == 12 and r.usage["output_tokens"] == 3 and r.raw["id"] == "msg_test"
+
+
+def test_anthropic_refusal_records_category():
+    client = StubAnthropicClient([anthropic_message("", "refusal", stop_details={
+        "type": "refusal", "category": "reasoning_extraction", "explanation": None})])
+    r = pv.AnthropicProvider("claude-opus-5-5", None, 100, client=client).call("S", "U")
+    assert r.finish_reason == "refusal:reasoning_extraction" and r.text == ""
+
+
+def test_anthropic_error_classification():
+    import anthropic
+    client = StubAnthropicClient([anthropic_error(anthropic.RateLimitError, 429, {"retry-after": "9"}),
+                                  anthropic_error(anthropic.InternalServerError, 529),
+                                  anthropic_error(anthropic.BadRequestError, 400)])
+    p = pv.AnthropicProvider("claude-opus-5-5", None, 100, client=client)
+    with pytest.raises(pv.ProviderError) as e1:
+        p.call("S", "U")
+    assert e1.value.retryable and e1.value.status_code == 429 and e1.value.retry_after_s == 9
+    with pytest.raises(pv.ProviderError) as e2:
+        p.call("S", "U")
+    assert e2.value.retryable and e2.value.status_code == 529
+    with pytest.raises(pv.ProviderError) as e3:
+        p.call("S", "U")
+    assert not e3.value.retryable and e3.value.status_code == 400
+
+
+def test_anthropic_rejects_temperature_and_needs_env_key(monkeypatch):
+    with pytest.raises(ValueError):
+        pv.AnthropicProvider("claude-opus-5-5", 0, 100, client=StubAnthropicClient([]))
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    with pytest.raises(pv.MissingKeyError, match="ANTHROPIC_API_KEY"):
+        pv.AnthropicProvider("claude-opus-5-5", None, 100)
+
+
+def test_anthropic_through_runner_with_retry(tmp_path):
+    import anthropic
+    write_inputs(tmp_path, n=1)
+    cfg = make_cfg(tmp_path, models=("opus",))
+    cfg["models"][0].update({"provider": "anthropic", "model_id": "claude-opus-5-5", "temperature": None})
+    rn.validate_config(cfg)
+    client = StubAnthropicClient([anthropic_error(anthropic.RateLimitError, 429), anthropic_message("ok")])
+    go(cfg, lambda m: pv.AnthropicProvider(m["model_id"], m["temperature"], 100, client=client))
+    (r,) = records(tmp_path)
+    assert r["status"] == "ok" and r["attempts"] == 2 and r["model_id_returned"] == "claude-opus-5-5"
+    assert r["temperature"] is None and r["temperature_note"] and r["input_tokens"] == 12
+
+
+def test_config_validation_for_anthropic_temperature(tmp_path):
+    cfg = make_cfg(tmp_path, models=("opus",))
+    cfg["models"][0].update({"provider": "anthropic", "temperature": 0})
+    with pytest.raises(ValueError, match="temperature must be null"):
+        rn.validate_config(cfg)
+
+
+def test_disabled_models_are_not_planned_or_built(tmp_path):
+    write_inputs(tmp_path, n=2)
+    cfg = make_cfg(tmp_path)
+    cfg["models"][1]["enabled"] = False
+    made = {}
+    s = go(cfg, mock_factory(made=made))
+    assert s["ok"] == 2 and set(made) == {"m1"}
+    assert {r["model_name"] for r in records(tmp_path)} == {"m1"}
+
+
+def test_token_audit_rule():
+    assert rn.expected_input_tokens("a" * 10, "b" * 3) == 4  # ceil(13 / 4)
+    assert rn.token_audit(9, 9)["input_token_outlier"] is False
+    assert rn.token_audit(84, 9)["input_token_outlier"] is False     # chat-template overhead: under expected + 200
+    assert rn.token_audit(921, 25)["input_token_outlier"] is True    # the CLI-harness case: far over both margins
+    assert rn.token_audit(3700, 2500)["input_token_outlier"] is False  # tokenizer variance: under 1.5x
+    assert rn.token_audit(3800, 2500)["input_token_outlier"] is True
+    assert rn.token_audit(None, 10)["input_token_outlier"] is None
+
+
+def test_runner_records_token_audit_and_flags_outliers_in_manifest(tmp_path, capsys):
+    write_inputs(tmp_path, n=2)
+
+    class InflatingMock(pv.MockProvider):
+        def call(self, system, user):
+            r = super().call(system, user)
+            if user.endswith("1"):
+                r.usage = dict(r.usage, input_tokens=5000)  # as if a hidden harness prompt were injected
+            return r
+
+    go(make_cfg(tmp_path, models=("m1",)), lambda m: InflatingMock(model_id=m["model_id"]), echo=True)
+    recs = {r["prompt_id"]: r for r in records(tmp_path)}
+    assert recs["Q000-U-na"]["input_token_outlier"] is False
+    assert recs["Q001-U-na"]["input_token_outlier"] is True
+    assert recs["Q000-U-na"]["expected_input_tokens"] == rn.expected_input_tokens("SYSTEM PROMPT", "user message 0")
+    audit = json.loads((tmp_path / "out" / "t" / "manifest.json").read_text())["invocations"][-1]["token_audit"]
+    assert audit["outlier_count"] == 1 and audit["outliers"][0]["prompt_id"] == "Q001-U-na"
+    out = capsys.readouterr().out
+    assert "[1/2] m1 ungrounded Q000 label=? in_tok=" in out and " ok" in out
+    assert "[2/2] m1 ungrounded Q001 label=? in_tok=5000" in out and "INPUT_TOKEN_OUTLIER" in out
+
+
+def test_progress_line_format_for_errors(tmp_path, capsys):
+    write_inputs(tmp_path, n=1)
+    go(make_cfg(tmp_path, models=("m1",)), mock_factory(script={"*": ["400"]}), echo=True)
+    assert "[1/1] m1 ungrounded Q000 label=? in_tok=None out_tok=None error" in capsys.readouterr().out
+
+
+def test_groq_extra_params_are_sent(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", FAKE_GROQ_KEY)
+    ok = {"choices": [{"message": {"content": "Hi"}, "finish_reason": "stop"}],
+          "usage": {"prompt_tokens": 4, "completion_tokens": 1, "total_tokens": 5}, "model": "open-x"}
+    sess = FakeSession([FakeResponse(200, ok)])
+    pv.GroqProvider("open-x", 0, 64, session=sess, extra_params={"reasoning_effort": "medium"}).call("S", "U")
+    assert sess.sent[0]["json"]["reasoning_effort"] == "medium"
+
+
+def test_smoke_script_with_mock(tmp_path):
+    import smoke as sm
+    cfg = make_cfg(tmp_path, models=("m1", "m2"))
+    cfg["models"][1]["enabled"] = False
+
+    class SentinelMock(pv.MockProvider):
+        def call(self, system, user):
+            r = super().call(system, user)
+            r.text = "SENTINEL-OK"
+            return r
+
+    fc = FakeClock()
+    out_dir, rows = sm.smoke(cfg, provider_factory=lambda m: SentinelMock(model_id=m["model_id"],
+                                                                          script={"*": ["503"]}),
+                             out_root=str(tmp_path), clock=fc.clock, sleep=fc.sleep)
+    assert [r["model_name"] for r in rows] == ["m1"] and rows[0]["pass"] is True and rows[0]["attempts"] == 2
+    assert os.path.exists(os.path.join(out_dir, "m1.json"))
+
+
+def test_arm_a_config_loads_and_dry_runs():
+    cfg = rn.load_config(os.path.join(rn.REPO_ROOT, "paper", "runner", "config_pilot_armA.yaml"))
+    s = rn.run(cfg, dry_run=True)
+    enabled = [m["name"] for m in rn.enabled_models(cfg)]
+    assert s["per_model"] == {n: 40 for n in enabled} and s["would_call"] <= cfg["max_calls"] == 200
+    assert {m["name"]: m["enabled"] for m in cfg["models"]}["claude-opus"] is False
+    assert all(not str(m["model_id"]).upper().startswith("TODO") for m in cfg["models"])
