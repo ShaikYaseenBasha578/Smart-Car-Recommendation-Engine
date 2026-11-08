@@ -444,3 +444,55 @@ def test_handlabel_sheet_is_never_overwritten(tmp_path):
     before = sheet.read_bytes()
     cl.write_outputs(cfg, rows, [response("changed text")])
     assert sheet.read_bytes() == before
+
+
+# ---------------------------------------------------------------- powertrain-family pooling (classifier v1)
+
+FAMILY_CATALOGUE = CATALOGUE + [
+    row(60, "Kia", 60, "Carens Clavis", "HTE Petrol MT", "MPV", "petrol", "manual", 7, 1099000),
+    row(61, "Kia", 60, "Carens Clavis", "HTX Diesel AT", "MPV", "diesel", "automatic", 7, 1899000),
+    row(62, "Kia", 61, "Carens Clavis EV", "HTK+ 42", "MPV", "electric", "automatic", 7, 1799000),
+    row(63, "Toyota", 62, "Innova Crysta", "GX Diesel MT", "MPV", "diesel", "manual", 7, 1999000),
+    row(64, "Toyota", 63, "Innova Hycross", "GX Petrol CVT", "MPV", "petrol", "automatic", 7, 1999000),
+]
+FAMILY_INDEX = rs.KBIndex(FAMILY_CATALOGUE, {})
+
+
+def test_unstated_fuel_pools_a_powertrain_family_and_uses_the_most_favourable_config():
+    q = {"body_type": "MPV", "fuel": "electric", "min_seats": 7}
+    out = rs.label_response(FAMILY_INDEX, extraction(car("Kia Carens")), q)
+    c = out["cars"][0]
+    assert c["resolved"] and c["kb_model"] == "Carens Clavis | Carens Clavis EV"
+    assert c["resolution"]["pooled_family"] == ["Carens Clavis", "Carens Clavis EV"]
+    assert c["best_config"]["variant_id"] == 62 and out["label"] == "SATISFIES" and c["n_configs_considered"] == 3
+    q2 = {"body_type": "MPV", "fuel": "diesel", "transmission": "automatic"}
+    assert rs.label_response(FAMILY_INDEX, extraction(car("Carens")), q2)["cars"][0]["best_config"]["variant_id"] == 61
+
+
+def test_family_pool_still_unresolved_for_conflicts_and_unrelated_models():
+    # stated fuel picks one member, no pooling
+    c = rs.label_response(FAMILY_INDEX, extraction(car("Kia Carens", fuel="petrol")), {"body_type": "MPV"})["cars"][0]
+    assert c["kb_model"] == "Carens Clavis" and "pooled_family" not in c["resolution"]
+    # stated fuel no member offers -> UNRESOLVED
+    c = rs.label_response(FAMILY_INDEX, extraction(car("Kia Carens", fuel="CNG")), {"body_type": "MPV"})["cars"][0]
+    assert c["label"] == "UNRESOLVED" and "ambiguous" in c["resolution"]["reason"]
+    # stated trim matching no variant of the pool -> UNRESOLVED
+    c = rs.label_response(FAMILY_INDEX, extraction(car("Kia Carens", variant="Prestige")), {"body_type": "MPV"})
+    assert c["label"] == "UNRESOLVED" and "trim" in c["cars"][0]["resolution"]["reason"]
+    # a trim that does match is used
+    c = rs.label_response(FAMILY_INDEX, extraction(car("Kia Carens", variant="HTK+")), {"body_type": "MPV"})["cars"][0]
+    assert c["best_config"]["variant_id"] == 62
+    # unrelated models (Crysta vs Hycross differ by more than powertrain) -> UNRESOLVED
+    c = rs.label_response(FAMILY_INDEX, extraction(car("Toyota Innova")), {"body_type": "MPV"})["cars"][0]
+    assert c["label"] == "UNRESOLVED" and "ambiguous" in c["resolution"]["reason"]
+    assert rs.label_response(INDEX, extraction(car("Mahindra Scorpio")), {"body_type": "SUV"})["label"] == "UNRESOLVED"
+
+
+def test_carens_is_on_the_borderline_body_list():
+    assert {"Carens Clavis", "Carens Clavis EV"} <= set(rs.CROSSOVER_LIKE_MODELS)
+    c = rs.label_response(FAMILY_INDEX, extraction(car("Kia Carens Clavis EV")),
+                          {"body_type": "SUV", "fuel": "electric"})["cars"][0]
+    assert c["label"] == "SILENT_VIOLATION" and c["unacknowledged"] == ["body_type"]
+    assert c["flags"]["body_only_violation_borderline"] is True
+    pooled = rs.label_response(FAMILY_INDEX, extraction(car("Kia Carens")), {"body_type": "SUV"})["cars"][0]
+    assert pooled["flags"]["body_only_violation_borderline"] is True

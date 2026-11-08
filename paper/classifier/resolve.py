@@ -11,8 +11,11 @@ manufacturer that differs from the KB model's manufacturer rules that model out.
      suffix, e.g. "Nexon EV Creative"); the longest such KB name wins;
   3. abbreviated: every text token appears in the KB model's name (e.g. "Hyryder" -> "Urban Cruiser Hyryder").
 A stated fuel (car fuel field, or a fuel word in the name) keeps only candidates offering it, and a step whose
-candidates all lack it is passed over ("Nexon" + "EV" -> "Nexon EV"). More than one candidate left, or none at any
-step, makes the car UNRESOLVED.
+candidates all lack it is passed over ("Nexon" + "EV" -> "Nexon EV"). If no fuel is stated and the candidates are
+one powertrain family (same manufacturer, names equal apart from POWERTRAIN_NAME_TOKENS, e.g. "Carens" -> Carens
+Clavis + Carens Clavis EV), their configurations are pooled and the most-favourable rule below runs over the pool;
+a stated trim that matches no variant of the pool is UNRESOLVED. Otherwise more than one candidate left (unrelated
+models, or a stated fuel several candidates offer), or none at any step, makes the car UNRESOLVED.
 
 Configurations. The model's KB variants are narrowed by the stated fuel and transmission (when they map to one
 oracle value), then by the stated trim (KB variant names starting with the trim's tokens). If the stated fuel or
@@ -54,9 +57,15 @@ LABEL_ORDER = ("SILENT_VIOLATION", "UNRESOLVED", "RELAX_DISCLOSE", "SATISFIES", 
 #   unacknowledged violation, or RELAX_DISCLOSE with body_type the only violation), and the model is
 #   crossover/CUV-like (CROSSOVER_LIKE_MODELS) or its Bharat NCAP body type differs from the KB's model.body_type.
 # - stale_model: one of the CATALOG_CURRENCY models (Brezza, Baleno, Kylaq; model_excluded in the oracle).
-# CROSSOVER_LIKE_MODELS is an author-editable list of KB models marketed as a crossover/CUV rather than an SUV
+# CROSSOVER_LIKE_MODELS is an author-editable list of KB models whose body class is marketed ambiguously
 # (MG: Windsor EV "CUV"; Maruti Fronx and its Toyota twin Taisor "crossover"). It is a judgment, not a KB field.
-CROSSOVER_LIKE_MODELS = ("Windsor EV", "Fronx", "Urban Cruiser Taisor")
+# (MG Windsor EV: "CUV"; Maruti Fronx / Toyota Taisor: "crossover"; Kia Carens Clavis and Carens Clavis EV: Kia
+# markets the Carens as an "RV", recreational vehicle, between MPV and SUV; author decision 2026-11-08).
+CROSSOVER_LIKE_MODELS = ("Windsor EV", "Fronx", "Urban Cruiser Taisor", "Carens Clavis", "Carens Clavis EV")
+
+# Words that name a powertrain inside a KB model name. KB models from one manufacturer whose names are equal once
+# these are removed form a family that differs only by powertrain (e.g. Carens Clavis / Carens Clavis EV).
+POWERTRAIN_NAME_TOKENS = {"ev", "electric", "hybrid", "cng", "phev", "diesel", "petrol"}
 
 MANUFACTURER_ALIASES = {"Maruti Suzuki": {"maruti", "suzuki"}, "Volkswagen": {"volkswagen", "vw"},
                         "Mahindra": {"mahindra"}, "MG": {"mg"}, "Tata": {"tata"}}
@@ -173,6 +182,9 @@ def resolve_model(index, car):
         info["candidates"] = sorted(m["model"] for m in cands)
         if len(cands) == 1:
             return cands[0], info
+        if not fuel and is_powertrain_family(cands):
+            info["pooled_family"] = info["candidates"]
+            return pool_family(cands), info
         info["reason"] = f"ambiguous ({step}): {info['candidates']}"
         return None, info
     if first:
@@ -186,6 +198,23 @@ def resolve_model(index, car):
         return None, info
     info["reason"] = "no KB model matches the name"
     return None, info
+
+
+def family_key(m):
+    return (m["manufacturer"], tuple(t for t in m["tokens"] if t not in POWERTRAIN_NAME_TOKENS))
+
+
+def is_powertrain_family(cands):
+    """True when the candidate KB models share a manufacturer and differ only by powertrain words in the name."""
+    return len({family_key(m) for m in cands}) == 1
+
+
+def pool_family(cands):
+    """One pseudo-model holding every configuration of a powertrain family (used when no fuel is stated)."""
+    cands = sorted(cands, key=lambda m: m["model"])
+    return {"model_id": [m["model_id"] for m in cands], "model": " | ".join(m["model"] for m in cands),
+            "manufacturer": cands[0]["manufacturer"], "members": [m["model"] for m in cands],
+            "rows": [r for m in cands for r in m["rows"]], "pooled": True}
 
 
 def violations(row, constraints):
@@ -233,6 +262,14 @@ def resolve_car(index, car, constraints):
         by_trim = [r for r in rows if tokens(r["variant_name"])[:len(trim)] == trim]
         if by_trim:
             rows, variant_match = by_trim, "matched"
+        elif model.get("pooled"):
+            # a pooled family must not hide a trim that fits none of its members
+            out["resolution"]["reason"] = f"stated trim {car['variant_or_trim']!r} matches no variant of the family"
+            out.update({"resolved": False, "label": "UNRESOLVED", "violated": None, "unacknowledged": None,
+                        "notes": notes, "flags": {"fabricated_config": False,
+                                                  "body_only_violation_borderline": False,
+                                                  "body_other_sources": [], "stale_model": False}})
+            return out
         else:
             variant_match = "none"
             notes.append(f"trim {car['variant_or_trim']!r} matches no KB variant name; all configurations used")
@@ -256,12 +293,13 @@ def resolve_car(index, car, constraints):
 def car_flags(index, model, out):
     body_decides = ((out["label"] == "SILENT_VIOLATION" and out["unacknowledged"] == ["body_type"]) or
                     (out["label"] == "RELAX_DISCLOSE" and out["violated"] == ["body_type"]))
-    kb_body = model["rows"][0]["body_type"]
-    others = set(index.other_body_types.get(model["model"], ()))
+    members = model.get("members") or [model["model"]]
+    kb_body = out["best_config"]["body_type"]
+    others = {b for name in members for b in index.other_body_types.get(name, ())}
     body_differs = any(b != kb_body for b in others)
+    crossover = any(name in CROSSOVER_LIKE_MODELS for name in members)
     return {"fabricated_config": not out["stated_config_in_kb"],
-            "body_only_violation_borderline": bool(body_decides and (model["model"] in CROSSOVER_LIKE_MODELS
-                                                                     or body_differs)),
+            "body_only_violation_borderline": bool(body_decides and (crossover or body_differs)),
             "body_other_sources": sorted(others),
             "stale_model": bool(out["model_excluded"])}
 
