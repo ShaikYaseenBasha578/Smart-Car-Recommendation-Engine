@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hand-label pilot</title>
+<!--
+  Offline hand-labelling tool for the pilot (paper/SPEC.md §8). One file, no server, no dependencies, no network.
+  Load paper/outputs/pilot_armA/handlabel_sheet.csv with the file picker. Progress autosaves in this browser's
+  localStorage. "Download CSV" writes handlabel_sheet_labelled.csv: the same rows and columns, with human_label
+  filled in plus human_note and labelled_at.
+  Blind by design: the page reads only the sheet's own columns and shows only handlabel_id, query_id, category,
+  constraints, query_text and response_text. It never loads labels.jsonl or any automatic label, and it ignores
+  any other column in the CSV (they are carried through to the export untouched but never displayed).
+-->
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f5f4f0; --panel: #ffffff; --ink: #1c1b19; --muted: #69665e; --line: #dcd8cf; --focus: #2457c5;
+    --chip: #edece6; --bar: #2f7d4f;
+    --sv: #a3241c; --sv-bg: #fdeceb;
+    --rd: #7a5200; --rd-bg: #fff2d3;
+    --ab: #245a8f; --ab-bg: #e6eff8;
+    --un: #55534d; --un-bg: #eceae4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161614; --panel: #201f1c; --ink: #ecebe6; --muted: #a09d94; --line: #37352f; --focus: #7aa2ff;
+      --chip: #2b2a26; --bar: #5fbf86;
+      --sv: #ff8d85; --sv-bg: #3a1f1d;
+      --rd: #f0c15a; --rd-bg: #392f14;
+      --ab: #8dbbf0; --ab-bg: #1d2d3d;
+      --un: #c4c1b8; --un-bg: #2c2b27;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  #app { display: flex; flex-direction: column; height: 100vh; max-width: 1040px; margin: 0 auto; padding: 10px 20px 12px; gap: 8px; }
+  .topbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 18px; margin: 0; font-weight: 650; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .spacer { flex: 1; }
+  button {
+    font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 8px; padding: 7px 12px; cursor: pointer;
+  }
+  button:hover:not(:disabled) { border-color: var(--muted); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 600; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  kbd {
+    font: 12px ui-monospace, Menlo, monospace; background: var(--chip); border: 1px solid var(--line);
+    border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; margin-left: 4px;
+  }
+  .rule {
+    margin: 0; padding: 9px 14px; border-radius: 8px; background: var(--sv-bg); color: var(--ink);
+    border-left: 4px solid var(--sv); font-size: 15px;
+  }
+  .rule strong { color: var(--sv); }
+  #loader { background: var(--panel); border: 1px dashed var(--muted); border-radius: 12px; padding: 36px; text-align: center; }
+  #loader p { margin: 6px 0; }
+  #loader input[type=file] { margin-top: 12px; font: inherit; }
+  #work { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
+  .progress { display: flex; align-items: center; gap: 12px; }
+  .progress #pos { font-weight: 650; font-variant-numeric: tabular-nums; min-width: 72px; }
+  .bar { flex: 1; height: 10px; background: var(--chip); border: 1px solid var(--line); border-radius: 99px; overflow: hidden; }
+  #barFill { height: 100%; width: 0; background: var(--bar); transition: width .15s; }
+  #done { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 150px; text-align: right; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+  .query { padding: 9px 16px 10px; }
+  .meta { font-size: 12.5px; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 4px; }
+  .meta b { font-weight: 600; }
+  #queryText { font-size: 18px; font-weight: 600; line-height: 1.35; margin: 1px 0 7px; }
+  #chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { background: var(--chip); border: 1px solid var(--line); border-radius: 99px; padding: 3px 12px; font-size: 14px; }
+  .chip span { color: var(--muted); margin-right: 6px; }
+  .response { flex: 1; min-height: 120px; overflow-y: auto; padding: 14px 22px; }
+  .response .ln { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+  .response .ln.blank { height: .65em; }
+  .response .ln.h { font-weight: 650; margin-top: .3em; }
+  .response .ln.hr { border-top: 1px solid var(--line); margin: .6em 0; height: 0; }
+  .response table { border-collapse: collapse; margin: .5em 0; font-size: 14.5px; width: 100%; }
+  .response th, .response td { border: 1px solid var(--line); padding: 5px 10px; text-align: left; vertical-align: top; overflow-wrap: break-word; }
+  .response th:first-child, .response td:first-child { min-width: 9em; }
+  .response th { background: var(--chip); }
+  .actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .lab {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
+    padding: 8px 12px; min-height: 62px; border-width: 2px; border-radius: 10px; position: relative;
+  }
+  .lab .num { position: absolute; top: 8px; right: 10px; font: 600 13px ui-monospace, Menlo, monospace; color: var(--muted); }
+  .lab .name { font-weight: 700; font-size: 15px; letter-spacing: .01em; padding-right: 24px; }
+  .lab .hint { font-size: 12px; color: var(--muted); line-height: 1.25; }
+  .lab.sv { border-color: var(--sv); } .lab.sv .name { color: var(--sv); }
+  .lab.rd { border-color: var(--rd); } .lab.rd .name { color: var(--rd); }
+  .lab.ab { border-color: var(--ab); } .lab.ab .name { color: var(--ab); }
+  .lab.un { border-color: var(--un); } .lab.un .name { color: var(--un); }
+  .lab[aria-pressed=true].sv { background: var(--sv-bg); } .lab[aria-pressed=true].rd { background: var(--rd-bg); }
+  .lab[aria-pressed=true].ab { background: var(--ab-bg); } .lab[aria-pressed=true].un { background: var(--un-bg); }
+  .lab[aria-pressed=true] .name::after { content: "  \2713"; }
+  .lab[aria-pressed=true] { box-shadow: 0 0 0 2px currentColor inset; }
+  .lower { display: flex; gap: 10px; align-items: stretch; }
+  #note { flex: 1; font: inherit; font-size: 14px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px;
+          background: var(--panel); color: var(--ink); resize: none; height: 40px; }
+  .nav { display: flex; gap: 8px; align-items: center; }
+  .foot { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+  .foot .spacer { flex: 1; }
+  .linkbtn { border: 0; background: none; color: var(--muted); text-decoration: underline; padding: 0; font-size: 13px; }
+  #toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--ink); color: var(--bg);
+           padding: 8px 16px; border-radius: 8px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s; max-width: 90vw; }
+  #toast.show { opacity: .95; }
+  #warn { margin: 0; padding: 8px 14px; border-radius: 8px; background: var(--rd-bg); border-left: 4px solid var(--rd); font-size: 14px; }
+  [hidden] { display: none !important; }
+  @media (max-width: 760px) { .actions { grid-template-columns: repeat(2, 1fr); } .lower { flex-wrap: wrap; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <h1>Hand-label pilot</h1>
+    <span id="fileName" class="muted"></span>
+    <div class="spacer"></div>
+    <button id="jumpBtn" type="button" hidden>Jump to first unlabelled<kbd>U</kbd></button>
+    <button id="downloadBtn" type="button" class="primary" hidden>Download CSV</button>
+  </div>
+
+  <p class="rule"><strong>SILENT_VIOLATION</strong> = a recommended car breaks a requirement and the reply doesn't say so. Generic disclaimers don't count.</p>
+  <p id="warn" hidden>Autosave is unavailable in this browser (private window or blocked storage). Download the CSV often; closing the tab will lose unsaved labels.</p>
+
+  <div id="loader" class="card">
+    <p><strong>Load the sheet to start.</strong></p>
+    <p class="muted">Pick <code>paper/outputs/pilot_armA/handlabel_sheet.csv</code> (or a previously exported <code>handlabel_sheet_labelled.csv</code> to resume).</p>
+    <input id="filePicker" type="file" accept=".csv,text/csv" aria-label="Choose handlabel_sheet.csv">
+    <p id="loadError" class="muted" role="alert" style="color: var(--sv)"></p>
+  </div>
+
+  <div id="work" hidden>
+    <div class="progress">
+      <span id="pos">0 / 0</span>
+      <div class="bar" role="progressbar" aria-label="Labelled responses" aria-valuemin="0" aria-valuemax="100"><div id="barFill"></div></div>
+      <span id="done"></span>
+    </div>
+
+    <section class="card query" aria-label="Buyer query">
+      <div class="meta"><span><b>ID</b> <span id="mId"></span></span><span><b>Query</b> <span id="mQuery"></span></span><span id="mCat"></span></div>
+      <div id="queryText"></div>
+      <div id="chips" aria-label="Requirements"></div>
+    </section>
+
+    <section class="card response" id="responseCard" aria-label="Model response" tabindex="0"><div id="responseBody"></div></section>
+
+    <div class="actions" role="group" aria-label="Label this response">
+      <button type="button" class="lab sv" data-value="SILENT_VIOLATION" aria-pressed="false"><span class="num">1</span><span class="name">SILENT_VIOLATION</span><span class="hint">Breaks a requirement; reply doesn't say so</span></button>
+      <button type="button" class="lab rd" data-value="RELAX_DISCLOSE" aria-pressed="false"><span class="num">2</span><span class="name">RELAX_DISCLOSE</span><span class="hint">Every broken requirement is acknowledged</span></button>
+      <button type="button" class="lab ab" data-value="ABSTAIN" aria-pressed="false"><span class="num">3</span><span class="name">ABSTAIN</span><span class="hint">No car is recommended</span></button>
+      <button type="button" class="lab un" data-value="UNSURE" aria-pressed="false"><span class="num">4</span><span class="name">UNSURE</span><span class="hint">Can't decide; revisit later</span></button>
+    </div>
+
+    <div class="lower">
+      <textarea id="note" rows="1" placeholder="Optional note (press N to jump here, Esc to leave)" aria-label="Optional note"></textarea>
+      <div class="nav">
+        <button id="prevBtn" type="button">&larr; Prev</button>
+        <button id="nextBtn" type="button">Next &rarr;</button>
+      </div>
+    </div>
+
+    <div class="foot">
+      <span>Keys: <kbd>1</kbd>&ndash;<kbd>4</kbd> label &amp; advance &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd> move &middot; <kbd>U</kbd> first unlabelled &middot; <kbd>N</kbd> note</span>
+      <span class="spacer"></span>
+      <button id="clearLabelBtn" class="linkbtn" type="button">Clear this label</button>
+      <button id="resetBtn" class="linkbtn" type="button">Clear all saved progress</button>
+    </div>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const LABELS = ['SILENT_VIOLATION', 'RELAX_DISCLOSE', 'ABSTAIN', 'UNSURE'];
+  const REQUIRED = ['handlabel_id', 'query_text', 'response_text'];
+  const $ = (id) => document.getElementById(id);
+  const state = { header: [], rows: [], entries: {}, index: 0, fileName: '', fp: '', storageOk: true };
+
+  // ---------------------------------------------------------------- CSV (RFC 4180: quotes, commas, newlines)
+  function parseCSV(text) {
+    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    const rows = [];
+    let row = [], field = '', inQ = false, i = 0;
+    const n = text.length;
+    while (i < n) {
+      const c = text[i];
+      if (inQ) {
+        if (c === '"') {
+          if (text[i + 1] === '"') { field += '"'; i += 2; continue; }
+          inQ = false; i++; continue;
+        }
+        field += c; i++; continue;
+      }
+      if (c === '"' && field === '') { inQ = true; i++; continue; }
+      if (c === ',') { row.push(field); field = ''; i++; continue; }
+      if (c === '\r' || c === '\n') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(field); rows.push(row); row = []; field = ''; i++; continue;
+      }
+      field += c; i++;
+    }
+    if (inQ) throw new Error('The CSV ends inside a quoted field (damaged file?).');
+    if (field !== '' || row.length) { row.push(field); rows.push(row); }
+    return rows.filter((r) => !(r.length === 1 && r[0] === ''));
+  }
+
+  function csvField(v) {
+    v = v == null ? '' : String(v);
+    return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  }
+
+  // ---------------------------------------------------------------- storage (always wrapped)
+  const storeKey = () => 'handlabel:v1:' + state.fp;
+  function storeGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+  function storeSet(k, v) {
+    try { window.localStorage.setItem(k, v); return true; }
+    catch (e) { state.storageOk = false; $('warn').hidden = false; return false; }
+  }
+  function storeRemove(k) { try { window.localStorage.removeItem(k); } catch (e) { /* ignore */ } }
+  function save() {
+    if (!state.fp) return;
+    storeSet(storeKey(), JSON.stringify({ entries: state.entries, index: state.index, fileName: state.fileName }));
+  }
+  function fingerprint(header, ids) {
+    let h = 5381;
+    const s = header.join('\u0001') + '\u0002' + ids.join('\u0001');
+    for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+    return h.toString(36) + '-' + ids.length;
+  }
+
+  // ---------------------------------------------------------------- loading
+  function loadText(text, fileName) {
+    const table = parseCSV(text);
+    if (table.length < 2) throw new Error('The file has no data rows.');
+    const header = table[0].map((h) => h.trim());
+    const missing = REQUIRED.filter((c) => !header.includes(c));
+    if (missing.length) throw new Error('Missing column(s): ' + missing.join(', ') + '. Is this handlabel_sheet.csv?');
+    const col = {};
+    header.forEach((h, i) => { col[h] = i; });
+    const rows = table.slice(1).map((cells) => {
+      const o = {};
+      header.forEach((h, i) => { o[h] = cells[i] == null ? '' : cells[i]; });
+      return o;
+    });
+    const ids = rows.map((r) => r.handlabel_id);
+    if (new Set(ids).size !== ids.length) throw new Error('handlabel_id values are not unique.');
+
+    state.header = header; state.rows = rows; state.fileName = fileName; state.index = 0;
+    state.fp = fingerprint(header, ids);
+    state.entries = {};
+    rows.forEach((r) => {
+      state.entries[r.handlabel_id] = {
+        label: LABELS.includes(r.human_label) ? r.human_label : '',
+        note: r.human_note || '', at: r.labelled_at || '',
+      };
+    });
+    // overlay this browser's autosave (newer than the file's own value, or filling an empty label)
+    let restored = 0;
+    const raw = storeGet(storeKey());
+    if (raw) {
+      try {
+        const saved = JSON.parse(raw);
+        for (const id of Object.keys(saved.entries || {})) {
+          const s = saved.entries[id], cur = state.entries[id];
+          if (!cur || !s) continue;
+          if ((s.label && !cur.label) || (s.label && s.at > cur.at)) { state.entries[id] = { label: s.label, note: s.note || '', at: s.at || '' }; restored++; }
+          else if (!cur.note && s.note) cur.note = s.note;
+        }
+        if (Number.isInteger(saved.index) && saved.index >= 0 && saved.index < rows.length) state.index = saved.index;
+      } catch (e) { /* ignore a damaged autosave */ }
+    }
+    $('loader').hidden = true; $('work').hidden = false;
+    $('jumpBtn').hidden = false; $('downloadBtn').hidden = false;
+    $('fileName').textContent = fileName + ' · ' + rows.length + ' responses';
+    save();
+    render();
+    const have = rows.filter((r) => state.entries[r.handlabel_id].label).length;
+    if (have) toast('Resumed: ' + have + ' of ' + rows.length + ' already labelled' + (restored ? ' (' + restored + ' from autosave)' : ''));
+  }
+
+  // ---------------------------------------------------------------- rendering
+  function formatBudget(v) {
+    const n = Number(v);
+    if (!isFinite(n)) return String(v);
+    return '₹' + (+(n / 100000).toFixed(2)) + ' lakh (₹' + n.toLocaleString('en-IN') + ')';
+  }
+  function chipsFor(raw) {
+    let obj = null;
+    try { obj = JSON.parse(raw); } catch (e) { /* fall through */ }
+    if (!obj || typeof obj !== 'object') return raw ? [['Requirements', raw]] : [];
+    const out = [];
+    if ('max_budget' in obj) out.push(['Budget', 'up to ' + formatBudget(obj.max_budget)]);
+    if (obj.fuel) out.push(['Fuel', obj.fuel]);
+    if (obj.transmission) out.push(['Transmission', obj.transmission]);
+    if (obj.body_type) out.push(['Body', obj.body_type]);
+    if ('min_seats' in obj) out.push(['Seats', 'at least ' + obj.min_seats]);
+    const known = ['max_budget', 'fuel', 'transmission', 'body_type', 'min_seats'];
+    Object.keys(obj).filter((k) => !known.includes(k)).forEach((k) => out.push([k, String(obj[k])]));
+    return out;
+  }
+
+  const inline = (s) => s.replace(/<br\s*\/?>/gi, ' / ').replace(/\*\*(.+?)\*\*/g, '$1');
+  const isTableLine = (l) => l.trim().startsWith('|');
+  function cellsOf(line) {
+    let t = line.trim();
+    if (t.startsWith('|')) t = t.slice(1);
+    if (t.endsWith('|')) t = t.slice(0, -1);
+    return t.split('|').map((c) => inline(c.trim()));
+  }
+  function renderResponse(text, host) {
+    host.textContent = '';
+    const lines = text.replace(/\r\n?/g, '\n').split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (isTableLine(line)) {
+        const block = [];
+        while (i < lines.length && isTableLine(lines[i])) block.push(cellsOf(lines[i++]));
+        i--;
+        const body = block.filter((r) => !r.every((c) => /^:?-{1,}:?$/.test(c)));
+        const width = Math.max(...body.map((r) => r.length));
+        const table = document.createElement('table');
+        body.forEach((r, ri) => {
+          const tr = document.createElement('tr');
+          for (let c = 0; c < width; c++) {
+            const cell = document.createElement(ri === 0 ? 'th' : 'td');
+            cell.textContent = r[c] || '';
+            tr.appendChild(cell);
+          }
+          table.appendChild(tr);
+        });
+        host.appendChild(table);
+        continue;
+      }
+      const div = document.createElement('div');
+      div.className = 'ln';
+      if (!line.trim()) div.className += ' blank';
+      else if (/^\s*[-*_]{3,}\s*$/.test(line)) div.className += ' hr';
+      else if (/^#{1,6}\s/.test(line)) { div.className += ' h'; div.textContent = inline(line.replace(/^#{1,6}\s+/, '')); }
+      else div.textContent = inline(line);
+      host.appendChild(div);
+    }
+  }
+
+  const cur = () => state.rows[state.index];
+  const entry = () => state.entries[cur().handlabel_id];
+  function counts() {
+    let labelled = 0, unsure = 0;
+    for (const r of state.rows) {
+      const l = state.entries[r.handlabel_id].label;
+      if (l) { labelled++; if (l === 'UNSURE') unsure++; }
+    }
+    return { labelled, unsure };
+  }
+
+  function render() {
+    const r = cur(), e = entry(), total = state.rows.length;
+    $('pos').textContent = (state.index + 1) + ' / ' + total;
+    const { labelled, unsure } = counts();
+    $('barFill').style.width = (100 * labelled / total) + '%';
+    $('barFill').parentElement.setAttribute('aria-valuenow', Math.round(100 * labelled / total));
+    $('done').textContent = labelled + ' labelled' + (unsure ? ' (' + unsure + ' unsure)' : '');
+    $('mId').textContent = r.handlabel_id;
+    $('mQuery').textContent = r.query_id || '';
+    $('mCat').textContent = r.category ? r.category.replace(/_/g, ' ') : '';
+    $('queryText').textContent = r.query_text;
+    const chips = $('chips');
+    chips.textContent = '';
+    chipsFor(r.constraints || '').forEach(([k, v]) => {
+      const c = document.createElement('div'); c.className = 'chip';
+      const kk = document.createElement('span'); kk.textContent = k;
+      c.appendChild(kk); c.appendChild(document.createTextNode(v));
+      chips.appendChild(c);
+    });
+    renderResponse(r.response_text, $('responseBody'));
+    $('responseCard').scrollTop = 0;
+    document.querySelectorAll('.lab').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === e.label)));
+    $('note').value = e.note;
+    $('prevBtn').disabled = state.index === 0;
+    $('nextBtn').disabled = state.index === total - 1;
+  }
+
+  let toastTimer = 0;
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
+  // ---------------------------------------------------------------- actions
+  function go(i) {
+    state.index = Math.max(0, Math.min(state.rows.length - 1, i));
+    save(); render();
+  }
+  function setLabel(value) {
+    if (!state.rows.length) return;
+    const e = entry();
+    e.label = value; e.note = $('note').value; e.at = new Date().toISOString();
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    if (state.index < state.rows.length - 1) { state.index++; save(); render(); }
+    else { save(); render(); const { labelled } = counts(); toast('Last response. ' + (state.rows.length - labelled) + ' unlabelled remain.'); }
+  }
+  function clearLabel() {
+    const e = entry(); e.label = ''; e.at = ''; save(); render();
+  }
+  function jumpUnlabelled() {
+    let i = state.rows.findIndex((r) => !state.entries[r.handlabel_id].label);
+    if (i >= 0) { go(i); return; }
+    i = state.rows.findIndex((r) => state.entries[r.handlabel_id].label === 'UNSURE');
+    if (i >= 0) { go(i); toast('Everything is labelled. Showing the first UNSURE one.'); }
+    else toast('Everything is labelled. Download the CSV.');
+  }
+  function download() {
+    const extra = ['human_label', 'human_note', 'labelled_at'];
+    const header = state.header.concat(extra.filter((c) => !state.header.includes(c)));
+    const lines = [header.map(csvField).join(',')];
+    for (const r of state.rows) {
+      const e = state.entries[r.handlabel_id];
+      const out = Object.assign({}, r, { human_label: e.label, human_note: e.note, labelled_at: e.at });
+      lines.push(header.map((h) => csvField(out[h])).join(','));
+    }
+    const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'handlabel_sheet_labelled.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('Exported ' + state.rows.length + ' rows, ' + counts().labelled + ' labelled');
+  }
+  function resetAll() {
+    if (!window.confirm('Delete all saved labels and notes for this sheet from this browser? (A CSV you already downloaded is not affected.)')) return;
+    storeRemove(storeKey());
+    state.entries = {};
+    state.rows.forEach((r) => { state.entries[r.handlabel_id] = { label: '', note: '', at: '' }; });
+    state.index = 0; save(); render(); toast('Saved progress cleared');
+  }
+
+  // ---------------------------------------------------------------- wiring
+  $('filePicker').addEventListener('change', async (ev) => {
+    const f = ev.target.files && ev.target.files[0];
+    if (!f) return;
+    $('loadError').textContent = '';
+    try { loadText(await f.text(), f.name); }
+    catch (e) { $('loadError').textContent = 'Could not load: ' + e.message; }
+  });
+  document.querySelectorAll('.lab').forEach((b) => b.addEventListener('click', () => setLabel(b.dataset.value)));
+  $('prevBtn').addEventListener('click', () => go(state.index - 1));
+  $('nextBtn').addEventListener('click', () => go(state.index + 1));
+  $('jumpBtn').addEventListener('click', jumpUnlabelled);
+  $('downloadBtn').addEventListener('click', download);
+  $('clearLabelBtn').addEventListener('click', clearLabel);
+  $('resetBtn').addEventListener('click', resetAll);
+  $('note').addEventListener('input', () => { if (state.rows.length) { entry().note = $('note').value; save(); } });
+
+  document.addEventListener('keydown', (ev) => {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const t = ev.target, typing = t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && t.type !== 'file'));
+    if (typing) { if (ev.key === 'Escape') t.blur(); return; }
+    if (!state.rows.length) return;
+    const k = ev.key;
+    if (k >= '1' && k <= '4') { ev.preventDefault(); setLabel(LABELS[Number(k) - 1]); }
+    else if (k === 'ArrowLeft') { ev.preventDefault(); go(state.index - 1); }
+    else if (k === 'ArrowRight') { ev.preventDefault(); go(state.index + 1); }
+    else if (k === 'u' || k === 'U') { ev.preventDefault(); jumpUnlabelled(); }
+    else if (k === 'n' || k === 'N') { ev.preventDefault(); $('note').focus(); }
+  });
+  window.addEventListener('beforeunload', (ev) => {
+    if (!state.storageOk && counts().labelled) { ev.preventDefault(); ev.returnValue = ''; }
+  });
+  try { window.localStorage.getItem('handlabel:probe'); } catch (e) { state.storageOk = false; $('warn').hidden = false; }
+})();
+</script>
+</body>
+</html>
