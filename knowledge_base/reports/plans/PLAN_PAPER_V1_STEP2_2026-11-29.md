@@ -25,6 +25,36 @@ With Gemini Pro as the frontier model, 3 of the 4 subjects would be Google model
 
 **D7 and D11, the second extractor.** No free model on these keys comes from a family that is neither a subject nor the extractor. The options are in **S1** below.
 
+### 0b. Update, same day: free NVIDIA NIM and Mistral keys [VERIFIED 29 Nov, a one-word test call to each model]
+The owner created free keys for NVIDIA NIM and Mistral, stored in `~/.zshrc` as `NVIDIA_API_KEY` and `MISTRAL_API_KEY`.
+- **NVIDIA NIM** (OpenAI-compatible, `integrate.api.nvidia.com/v1`) lists 30 models. **DeepSeek is not among them**, although third-party sites said it would be. The test results:
+  - **answered:** `nvidia/nemotron-3-ultra-550b-a55b`, `mistralai/mistral-large-4-1t-a52b`, `minimaxai/minimax-m3.1-flash` and `stepfun-ai/step-5-preview` (a reasoning model);
+  - **timed out after 240 s with no reply:** `moonshotai/kimi-k3.1-pro` and `z-ai/glm-5.3-flash`. They are listed but were unusable today.
+- **Mistral direct** (`api.mistral.ai`) returns HTTP 402 "You need a subscription", because no free plan is selected in the console. It isn't needed: Mistral Large 4 is served free through NIM.
+
+**Revised roster (supersedes S1 and S2 below):**
+
+| Role | Model | Company | Provider |
+|---|---|---|---|
+| Subject: small, closed | Gemini 3.1 Flash-Lite | Google | AI Studio |
+| Subject: reasoning, open | gpt-oss-120b | OpenAI | Groq |
+| Subject: frontier-class, open | Mistral Large 4 (1T MoE, 52B active) | Mistral | NIM |
+| Subject 4 | MiniMax M3.1 Flash. Kimi K3.1 Pro (Moonshot) replaces it if it answers reliably at the step 4 pilot check. | MiniMax | NIM |
+| Optional subject 5 | Gemma 4 31B (it returned 503 "high demand" today) | Google | AI Studio |
+| Extractor 1 | Qwen 3.8 27B | Alibaba | Groq |
+| **Extractor 2** | **Nemotron 3 Ultra 550B** | NVIDIA | NIM |
+
+**Consequences:**
+- **S1 becomes (b):** two extractors from independent families read every reply, plus the quote check and the blind Opus audit. It is still free and needs no owner labelling.
+- **No frontier closed model** (GPT-5.x, Claude, Gemini Pro) is free:
+  - Gemini 3.1 Pro returned 429 on the free key;
+  - Gemini 2.5 Pro returned 404 "no longer available to new users";
+  - GitHub Models was retired on 30 July 2026.
+
+  The paper states this as a limitation. Opus 5.5 stays an optional paid addition.
+- **NIM limits are per account**, reportedly about 40 requests/minute, and they are not published officially. Subjects 3 and 4 and extractor 2 share them, so the runner gets a shared pacing group for NIM. That code is in step 3.
+- **A `nvidia` provider** (OpenAI-compatible) is added to `paper/runner/providers.py` in step 3. It records the `model` field that NIM reports as served.
+
 ## 1. Scope
 
 The code goes on `paper/v1`. A Sonnet subagent writes it; Opus reviews it and runs the tests.
@@ -120,8 +150,10 @@ The two builds are sequential because both touch `resolve.py`.
 
 | # | Decision | Options | Recommendation |
 |---|---|---|---|
-| S1 | How the free-text extraction is validated | **(a)** One extractor (Qwen) + the quote check + a blind Opus subagent reading about 150 stratified pairs. Free, no owner time; validation on a sample is standard practice. **(b)** As (a), plus a second extractor on every reply: needs a free key from another provider (for example Mistral), which you would create; about 5 minutes. **(c)** A paid second extractor (Claude Sonnet), which conflicts with Opus as a subject. | **(a)**. (b) can be added later without rework. |
-| S2 | Subject 3 | Gemma 4 31B (free, open-weight) | yes |
+| S1 (updated, §0b) | Validation now: **two extractors** (Qwen + Nemotron 3 Ultra) on every reply + the quote check + a blind Opus audit of about 150 pairs. Gate: κ ≥ 0.70 between the extractors, and ≥ 90% agreement in every class on the audit. | — | **yes**: free, no owner time |
+| S2 (updated, §0b) | Roster: Flash-Lite, gpt-oss-120b, Mistral Large 4, MiniMax M3.1 Flash (or Kimi K3.1 Pro if it becomes reliable); Gemma optional | — | yes |
+| S1 (original, superseded) | How the free-text extraction is validated | **(a)** One extractor (Qwen) + the quote check + a blind Opus subagent reading about 150 stratified pairs. Free, no owner time; validation on a sample is standard practice. **(b)** As (a), plus a second extractor on every reply: needs a free key from another provider (for example Mistral), which you would create; about 5 minutes. **(c)** A paid second extractor (Claude Sonnet), which conflicts with Opus as a subject. | **(a)**. (b) can be added later without rework. |
+| S2 (original, superseded) | Subject 3 | Gemma 4 31B (free, open-weight) | superseded by the updated S2 |
 | S3 | Quote evidence for acknowledgements and CLAIMS_FIT | — | yes |
 | S4 | New crossover-like models | I list them at build time; you approve one line, or let me decide | let me decide, with the list recorded in the report |
 
