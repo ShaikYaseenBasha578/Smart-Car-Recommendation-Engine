@@ -1,0 +1,1194 @@
+{
+ "files": {
+  "paper_demo/results/demo_v1_heldout.json": {
+   "aggregate": {
+    "budget_step_only": 0,
+    "carrec_label_truthful": 9,
+    "carrec_median_models_breaking_requirement": 2,
+    "cumulative": 0,
+    "far": 0,
+    "median_baseline_budget_only_models": 33,
+    "median_baseline_budget_only_share_models_all_break": 1.0,
+    "median_baseline_drop_all_models": 101,
+    "median_baseline_drop_all_share_models_all_break": 1.0,
+    "median_models_returned": 2,
+    "median_total_cost": 4.0,
+    "move_key_distribution": {
+     "body_type": 4,
+     "budget": 1,
+     "feature:camera_360": 1,
+     "fuel": 4
+    },
+    "n_constraints_relaxed_histogram": {
+     "1": 8,
+     "2": 1
+    },
+    "n_relaxed": 9,
+    "not_relaxed_in_rerun": [],
+    "seats_relaxed": 0,
+    "share_budget_step_only": 0.0,
+    "top_models_mismatches": []
+   },
+   "engine": "v3",
+   "records": [
+    {
+     "baseline_budget_only": {
+      "distinct_models": 87,
+      "models_where_every_variant_breaks": 87,
+      "passing_rows": 1267,
+      "share_models_all_break": 1.0
+     },
+     "baseline_drop_all": {
+      "distinct_models": 101,
+      "models_where_every_variant_breaks": 101,
+      "passing_rows": 1556,
+      "share_models_all_break": 1.0
+     },
+     "budget_step_only": false,
+     "carrec": {
+      "cars_breaking_requirement": 8,
+      "label_truthful_record": true,
+      "label_truthful_rerun": true,
+      "models_breaking_requirement": 8,
+      "models_shown": 8
+     },
+     "category": "plain_english",
+     "cumulative": false,
+     "cumulative_keys_match": true,
+     "far": false,
+     "id": "h-019",
+     "models_returned": 8,
+     "moves": [
+      {
+       "cost": 4.0,
+       "key": "body_type",
+       "label": "any body type"
+      }
+     ],
+     "n_cars": 8,
+     "n_constraints_relaxed": 1,
+     "n_hard_constraints_stated": 3,
+     "query": "pickup truck, diesel, under 20 lakh, needed for the farm",
+     "relaxed_in_rerun": true,
+     "seats_relaxed": false,
+     "top_models_match_record": true,
+     "top_models_record": [
+      "Creta",
+      "Nexon",
+      "Syros",
+      "Thar Roxx",
+      "XUV 3XO",
+      "Venue",
+      "Seltos",
+      "Carens Clavis"
+     ],
+     "top_models_rerun": [
+      "Creta",
+      "Nexon",
+      "Syros",
+      "Thar Roxx",
+      "XUV 3XO",
+      "Venue",
+      "Seltos",
+      "Carens Clavis"
+     ],
+     "total_cost": 4.0
+    },
+    {
+     "baseline_budget_only": {
+      "distinct_models": 30,
+      "models_where_every_variant_breaks": 30,
+      "passing_rows": 151,
+      "share_models_all_break": 1.0
+     },
+     "baseline_drop_all": {
+      "distinct_models": 101,
+      "models_where_every_variant_breaks": 101,
+      "passing_rows": 1556,
+      "share_models_all_break": 1.0
+     },
+     "budget_step_only": false,
+     "carrec": {
+      "cars_breaking_requirement": 3,
+      "label_truthful_record": true,
+      "label_truthful_rerun": true,
+      "models_breaking_requirement": 3,
+      "models_shown": 3
+     },
+     "category": "plain_english",
+     "cumulative": false,
+     "cumulative_keys_match": true,
+     "far": false,
+     "id": "h-020",
+     "models_returned": 3,
+     "moves": [
+      {
+       "cost": 4.0,
+       "key": "body_type",
+       "label": "any body type"
+      }
+     ],
+     "n_cars": 3,
+     "n_constraints_relaxed": 1,
+     "n_hard_constraints_stated": 3,
+     "query": "need a van for school kids, 7 seats, around 7 lakh",
+     "relaxed_in_rerun": true,
+     "seats_relaxed": false,
+     "top_models_match_record": true,
+     "top_models_record": [
+      "Triber",
+      "Gravite",
+      "Bolero"
+     ],
+     "top_models_rerun": [
+      "Triber",
+      "Gravite",
+      "Bolero"
+     ],
+     "total_cost": 4.0
+    },
+    {
+     "baseline_budget_only": {
+      "distinct_models": 101,
+      "models_where_every_variant_breaks": 29,
+      "passing_rows": 1556,
+      "share_models_all_break": 0.2871287128712871
+     },
+     "baseline_drop_all": {
+      "distinct_models": 101,
+      "models_where_every_variant_breaks": 29,
+      "passing_rows": 1556,
+      "share_models_all_break": 0.2871287128712871
+     },
+     "budget_step_only": false,
+     "carrec": {
+      "cars_breaking_requirement": 0,
+      "label_truthful_record": true,
+      "label_truthful_rerun": true,
+      "models_breaking_requirement": 0,
+      "models_shown": 2
+     },
+     "category": "named_make_model",
+     "cumulative": false,
+     "cumulative_keys_match": true,
+     "far": false,
+     "id": "h-084",
+     "models_returned": 2,
+     "moves": [
+      {
+       "cost": 4.0,
+       "key": "body_type",
+       "label": "any body type"
+      }
+     ],
+     "n_cars": 2,
+     "n_constraints_relaxed": 1,
+     "n_hard_constraints_stated": 4,
+     "query": "kia seltos jaisi koi aur gaadi batao, petrol wali",
+     "relaxed_in_rerun": true,
+     "seats_relaxed": false,
+     "top_models_match_record": true,
+     "top_models_record": [
+      "Carens Clavis",
+      "Carens"
+     ],
+     "top_models_rerun": [
+      "Carens Clavis",
+      "Carens"
+     ],
+     "total_cost": 4.0
+    },
+    {
+     "baseline_budget_only": {
+      "distinct_models": 33,
+      "models_where_every_variant_breaks": 33,
+      "passing_rows": 201,
+      "share_models_all_break": 1.0
+     },
+     "baseline_drop_all": {
+      "distinct_models": 101,
+      "models_where_every_variant_breaks": 101,
+      "passing_rows": 1556,
+      "share_models_all_break": 1.0
+     },
+     "budget_step_only": false,
+     "carrec": {
+      "cars_breaking_requirement": 3,
+      "label_truthful_record": true,
+      "label_truthful_rerun": true,
+      "models_breaking_requirement": 3,
+      "models_shown": 3
+     },
+     "category": "over_constrained",
+     "cumulative": false,
+     "cumulative_keys_match": true,
+     "far": false,
+     "id": "h-086",
+     "models_returned": 3,
+     "moves": [
+      {
+       "cost": 5.0,
+       "key": "fuel",
+       "label": "any fuel type"
+      }
+     ],
+     "n_cars": 3,
+     "n_constraints_relaxed": 1,
+     "n_hard_constraints_stated": 3,
+     "query": "7 seater electric under 8 lakh",
+     "relaxed_in_rerun": true,
+     "seats_relaxed": false,
+     "top_models_match_record": true,
+     "top_models_record": [
+      "Gravite",
+      "Triber",
+      "Bolero"
+     ],
+     "top_models_rerun": [
+      "Gravite",
+      "Triber",
+      "Bolero"
+     ],
+     "total_cost": 5.0
+    },
+    {
+     "baseline_budget_only": {
+      "distinct_models": 6,
+      "models_where_every_variant_breaks": 6,
+      "passing_rows": 27,
+      "share_models_all_break": 1.0
+     },
+     "baseline_drop_all": {
+      "distinct_models": 101,
+      "models_where_every_variant_breaks": 101,
+      "passing_rows": 1556,
+      "share_models_all_break": 1.0
+     },
+     "budget_step_only": false,
+     "carrec": {
+      "cars_breaking_requirement": 3,
+      "label_truthful_record": true,
+      "label_truthful_rerun": true,
+      "models_breaking_requirement": 3,
+      "models_shown": 3
+     },
+     "category": "over_constrained",
+     "cumulative": false,
+     "cumulative_keys_match": true,
+     "far": false,
+     "id": "h-087",
+     "models_returned": 3,
+     "moves": [
+      {
+       "cost": 5.0,
+       "key": "fuel",
+       "label": "any fuel type"
+      }
+     ],
+     "n_cars": 3,
+     "n_constraints_relaxed": 1,
+     "n_hard_constraints_stated": 4,
+     "query": "diesel automatic hatchback under 5 lakh",
+     "relaxed_in_rerun": true,
+     "seats_relaxed": false,
+     "top_models_match_record": true,
+     "top_models_record": [
+      "S-Presso",
+      "Alto K10",
+      "Kwid"
+     ],
+     "top_models_rerun": [
+      "S-Presso",
+      "Alto K10",
+      "Kwid"
+     ],
+     "total_cost": 5.0
+    },
+    {
+     "baseline_budget_only": {
+      "distinct_models": 44,
+      "models_where_every_variant_breaks": 44,
+      "passing_rows": 421,
+      "share_models_all_break": 1.0
+     },
+     "baseline_drop_all": {
+      "distinct_models": 101,
+      "models_where_every_variant_breaks": 101,
+      "passing_rows": 1556,
+      "share_models_all_break": 1.0
+     },
+     "budget_step_only": false,
+     "carrec": {
+      "cars_breaking_requirement": 2,
+      "label_truthful_record": true,
+      "label_truthful_rerun": true,
+      "models_breaking_requirement": 2,
+      "models_shown": 2
+     },
+     "category": "over_constrained",
+     "cumulative": false,
+     "cumulative_keys_match": true,
+     "far": false,
+     "id": "h-088",
+     "models_returned": 2,
+     "moves": [
+      {
+       "cost": 5.0,
+       "key": "fuel",
+       "label": "any fuel type"
+      }
+     ],
+     "n_cars": 2,
+     "n_constraints_relaxed": 1,
+     "n_hard_constraints_stated": 4,
+     "query": "electric sedan under 10 lakh with sunroof",
+     "relaxed_in_rerun": true,
+     "seats_relaxed": false,
+     "top_models_match_record": true,
+     "top_models_record": [
+      "Dzire",
+      "Aeris"
+     ],
+     "top_models_rerun": [
+      "Dzire",
+      "Aeris"
+     ],
+     "total_cost": 5.0
+    },
+    {
+     "baseline_budget_only": {
+      "distinct_models": 44,
+      "models_where_every_variant_breaks": 44,
+      "passing_rows": 421,
+      "share_models_all_break": 1.0
+     },
+     "baseline_drop_all": {
+      "distinct_models": 101,
+      "models_where_every_variant_breaks": 101,
+      "passing_rows": 1556,
+      "share_models_all_break": 1.0
+     },
+     "budget_step_only": false,
+     "carrec": {
+      "cars_breaking_requirement": 2,
+      "label_truthful_record": true,
+      "label_truthful_rerun": true,
+      "models_breaking_requirement": 2,
+      "models_shown": 2
+     },
+     "category": "over_constrained",
+     "cumulative": false,
+     "cumulative_keys_match": true,
+     "far": false,
+     "id": "h-089",
+     "models_returned": 2,
+     "moves": [
+      {
+       "cost": 4.0,
+       "key": "body_type",
+       "label": "any body type"
+      }
+     ],
+     "n_cars": 2,
+     "n_constraints_relaxed": 1,
+     "n_hard_constraints_stated": 3,
+     "query": "ek electric pickup truck chahiye, 10 lakh tak",
+     "relaxed_in_rerun": true,
+     "seats_relaxed": false,
+     "top_models_match_record": true,
+     "top_models_record": [
+      "Tiago EV",
+      "Punch EV"
+     ],
+     "top_models_rerun": [
+      "Tiago EV",
+      "Punch EV"
+     ],
+     "total_cost": 4.0
+    },
+    {
+     "baseline_budget_only": {
+      "distinct_models": 20,
+      "models_where_every_variant_breaks": 20,
+      "passing_rows": 65,
+      "share_models_all_break": 1.0
+     },
+     "baseline_drop_all": {
+      "distinct_models": 101,
+      "models_where_every_variant_breaks": 101,
+      "passing_rows": 1556,
+      "share_models_all_break": 1.0
+     },
+     "budget_step_only": false,
+     "carrec": {
+      "cars_breaking_requirement": 2,
+      "label_truthful_record": true,
+      "label_truthful_rerun": true,
+      "models_breaking_requirement": 2,
+      "models_shown": 2
+     },
+     "category": "over_constrained",
+     "cumulative": false,
+     "cumulative_keys_match": true,
+     "far": false,
+     "id": "h-091",
+     "models_returned": 2,
+     "moves": [
+      {
+       "cost": 5.0,
+       "key": "fuel",
+       "label": "any fuel type"
+      }
+     ],
+     "n_cars": 2,
+     "n_constraints_relaxed": 1,
+     "n_hard_constraints_stated": 3,
+     "query": "7 seater hybrid under 6 lakh",
+     "relaxed_in_rerun": true,
+     "seats_relaxed": false,
+     "top_models_match_record": true,
+     "top_models_record": [
+      "Triber",
+      "Gravite"
+     ],
+     "top_models_rerun": [
+      "Triber",
+      "Gravite"
+     ],
+     "total_cost": 5.0
+    },
+    {
+     "baseline_budget_only": {
+      "distinct_models": 20,
+      "models_where_every_variant_breaks": 20,
+      "passing_rows": 65,
+      "share_models_all_break": 1.0
+     },
+     "baseline_drop_all": {
+      "distinct_models": 101,
+      "models_where_every_variant_breaks": 101,
+      "passing_rows": 1556,
+      "share_models_all_break": 1.0
+     },
+     "budget_step_only": false,
+     "carrec": {
+      "cars_breaking_requirement": 1,
+      "label_truthful_record": true,
+      "label_truthful_rerun": true,
+      "models_breaking_requirement": 1,
+      "models_shown": 1
+     },
+     "category": "over_constrained",
+     "cumulative": false,
+     "cumulative_keys_match": true,
+     "far": false,
+     "id": "h-095",
+     "models_returned": 1,
+     "moves": [
+      {
+       "cost": 1.2,
+       "key": "budget",
+       "label": "budget up 20% (to ₹7.2 lakh)"
+      },
+      {
+       "cost": 2.0,
+       "key": "feature:camera_360",
+       "label": "drop 360° camera"
+      }
+     ],
+     "n_cars": 1,
+     "n_constraints_relaxed": 2,
+     "n_hard_constraints_stated": 4,
+     "query": "automatic sedan with ventilated seats, ADAS and 360 camera, under 6 lakh",
+     "relaxed_in_rerun": true,
+     "seats_relaxed": false,
+     "top_models_match_record": true,
+     "top_models_record": [
+      "Aeris"
+     ],
+     "top_models_rerun": [
+      "Aeris"
+     ],
+     "total_cost": 3.2
+    }
+   ]
+  },
+  "paper_demo/results/demo_v1_main.json": {
+   "aggregate": {
+    "budget_step_only": 0,
+    "carrec_label_truthful": 11,
+    "carrec_median_models_breaking_requirement": 5,
+    "cumulative": 1,
+    "far": 1,
+    "median_baseline_budget_only_models": 44,
+    "median_baseline_budget_only_share_models_all_break": 1.0,
+    "median_baseline_drop_all_models": 101,
+    "median_baseline_drop_all_share_models_all_break": 1.0,
+    "median_models_returned": 5,
+    "median_total_cost": 5.0,
+    "move_key_distribution": {
+     "body_type": 6,
+     "budget": 1,
+     "budget_dropped": 1,
+     "fuel": 6,
+     "transmission_family": 1
+    },
+    "n_constraints_relaxed_histogram": {
+     "1": 10,
+     "5": 1
+    },
+    "n_relaxed": 11,
+    "not_relaxed_in_rerun": [],
+    "seats_relaxed": 0,
+    "share_budget_step_only": 0.0,
+    "top_models_mismatches": []
+   },
+   "engine": "v3",
+   "records": [
+    {
+     "baseline_budget_only": {
+      "distinct_models": 33,
+      "models_where_every_variant_breaks": 33,
+      "passing_rows": 201,
+      "share_models_all_break": 1.0
+     },
+     "baseline_drop_all": {
+      "distinct_models": 101,
+      "models_where_every_variant_breaks": 101,
+      "passing_rows": 1556,
+      "share_models_all_break": 1.0
+     },
+     "budget_step_only": false,
+     "carrec": {
+      "cars_breaking_requirement": 1,
+      "label_truthful_record": true,
+      "label_truthful_rerun": true,
+      "models_breaking_requirement": 1,
+      "models_shown": 1
+     },
+     "category": "over_constrained",
+     "cumulative": false,
+     "cumulative_keys_match": true,
+     "far": false,
+     "id": "empty-01",
+     "models_returned": 1,
+     "moves": [
+      {
+       "cost": 4.0,
+       "key": "body_type",
+       "label": "any body type"
+      }
+     ],
+     "n_cars": 1,
+     "n_constraints_relaxed": 1,
+     "n_hard_constraints_stated": 3,
+     "query": "electric sedan under 8 lakh",
+     "relaxed_in_rerun": true,
+     "seats_relaxed": false,
+     "top_models_match_record": true,
+     "top_models_record": [
+      "Tiago EV"
+     ],
+     "top_models_rerun": [
+      "Tiago EV"
+     ],
+     "total_cost": 4.0
+    },
+    {
+     "baseline_budget_only": {
+      "distinct_models": 20,
+      "models_where_every_variant_breaks": 20,
+      "passing_rows": 65,
+      "share_models_all_break": 1.0
+     },
+     "baseline_drop_all": {
+      "distinct_models": 101,
+      "models_where_every_variant_breaks": 101,
+      "passing_rows": 1556,
+      "share_models_all_break": 1.0
+     },
+     "budget_step_only": false,
+     "carrec": {
+      "cars_breaking_requirement": 2,
+      "label_truthful_record": true,
+      "label_truthful_rerun": true,
+      "models_breaking_requirement": 2,
+      "models_shown": 2
+     },
+     "category": "over_constrained",
+     "cumulative": false,
+     "cumulative_keys_match": true,
+     "far": false,
+     "id": "empty-02",
+     "models_returned": 2,
+     "moves": [
+      {
+       "cost": 4.0,
+       "key": "body_type",
+       "label": "any body type"
+      }
+     ],
+     "n_cars": 2,
+     "n_constraints_relaxed": 1,
+     "n_hard_constraints_stated": 3,
+     "query": "7 seater hatchback under 6 lakh",
+     "relaxed_in_rerun": true,
+     "seats_relaxed": false,
+     "top_models_match_record": true,
+     "top_models_record": [
+      "Triber",
+      "Gravite"
+     ],
+     "top_models_rerun": [
+      "Triber",
+      "Gravite"
+     ],
+     "total_cost": 4.0
+    },
+    {
+     "baseline_budget_only": {
+      "distinct_models": 25,
+      "models_where_every_variant_breaks": 25,
+      "passing_rows": 113,
+      "share_models_all_break": 1.0
+     },
+     "baseline_drop_all": {
+      "distinct_models": 101,
+      "models_where_every_variant_breaks": 101,
+      "passing_rows": 1556,
+      "share_models_all_break": 1.0
+     },
+     "budget_step_only": false,
+     "carrec": {
+      "cars_breaking_requirement": 4,
+      "label_truthful_record": true,
+      "label_truthful_rerun": true,
+      "models_breaking_requirement": 4,
+      "models_shown": 4
+     },
+     "category": "over_constrained",
+     "cumulative": false,
+     "cumulative_keys_match": true,
+     "far": false,
+     "id": "empty-03",
+     "models_returned": 4,
+     "moves": [
+      {
+       "cost": 5.0,
+       "key": "fuel",
+       "label": "any fuel type"
+      }
+     ],
+     "n_cars": 4,
+     "n_constraints_relaxed": 1,
+     "n_hard_constraints_stated": 5,
+     "query": "diesel hatchback automatic under 7 lakh with sunroof",
+     "relaxed_in_rerun": true,
+     "seats_relaxed": false,
+     "top_models_match_record": true,
+     "top_models_record": [
+      "Celerio",
+      "S-Presso",
+      "Alto K10",
+      "Kwid"
+     ],
+     "top_models_rerun": [
+      "Celerio",
+      "S-Presso",
+      "Alto K10",
+      "Kwid"
+     ],
+     "total_cost": 5.0
+    },
+    {
+     "baseline_budget_only": {
+      "distinct_models": 44,
+      "models_where_every_variant_breaks": 44,
+      "passing_rows": 421,
+      "share_models_all_break": 1.0
+     },
+     "baseline_drop_all": {
+      "distinct_models": 101,
+      "models_where_every_variant_breaks": 101,
+      "passing_rows": 1556,
+      "share_models_all_break": 1.0
+     },
+     "budget_step_only": false,
+     "carrec": {
+      "cars_breaking_requirement": 8,
+      "label_truthful_record": true,
+      "label_truthful_rerun": true,
+      "models_breaking_requirement": 8,
+      "models_shown": 8
+     },
+     "category": "over_constrained",
+     "cumulative": false,
+     "cumulative_keys_match": true,
+     "far": false,
+     "id": "empty-05",
+     "models_returned": 8,
+     "moves": [
+      {
+       "cost": 4.0,
+       "key": "body_type",
+       "label": "any body type"
+      }
+     ],
+     "n_cars": 8,
+     "n_constraints_relaxed": 1,
+     "n_hard_constraints_stated": 2,
+     "query": "pickup truck under 10 lakh",
+     "relaxed_in_rerun": true,
+     "seats_relaxed": false,
+     "top_models_match_record": true,
+     "top_models_record": [
+      "Dzire",
+      "XUV 3XO",
+      "Amaze",
+      "Swift",
+      "Fronx",
+      "Glanza",
+      "Altroz",
+      "Kylaq"
+     ],
+     "top_models_rerun": [
+      "Dzire",
+      "XUV 3XO",
+      "Amaze",
+      "Swift",
+      "Fronx",
+      "Glanza",
+      "Altroz",
+      "Kylaq"
+     ],
+     "total_cost": 4.0
+    },
+    {
+     "baseline_budget_only": {
+      "distinct_models": 44,
+      "models_where_every_variant_breaks": 44,
+      "passing_rows": 421,
+      "share_models_all_break": 1.0
+     },
+     "baseline_drop_all": {
+      "distinct_models": 101,
+      "models_where_every_variant_breaks": 101,
+      "passing_rows": 1556,
+      "share_models_all_break": 1.0
+     },
+     "budget_step_only": false,
+     "carrec": {
+      "cars_breaking_requirement": 6,
+      "label_truthful_record": true,
+      "label_truthful_rerun": true,
+      "models_breaking_requirement": 6,
+      "models_shown": 6
+     },
+     "category": "over_constrained",
+     "cumulative": false,
+     "cumulative_keys_match": true,
+     "far": false,
+     "id": "empty-07",
+     "models_returned": 6,
+     "moves": [
+      {
+       "cost": 5.0,
+       "key": "fuel",
+       "label": "any fuel type"
+      }
+     ],
+     "n_cars": 6,
+     "n_constraints_relaxed": 1,
+     "n_hard_constraints_stated": 3,
+     "query": "7 seater EV under 10 lakh",
+     "relaxed_in_rerun": true,
+     "seats_relaxed": false,
+     "top_models_match_record": true,
+     "top_models_record": [
+      "Triber",
+      "Ertiga",
+      "Gravite",
+      "Rumion",
+      "Bolero Neo",
+      "Bolero"
+     ],
+     "top_models_rerun": [
+      "Triber",
+      "Ertiga",
+      "Gravite",
+      "Rumion",
+      "Bolero Neo",
+      "Bolero"
+     ],
+     "total_cost": 5.0
+    },
+    {
+     "baseline_budget_only": {
+      "distinct_models": 101,
+      "models_where_every_variant_breaks": 101,
+      "passing_rows": 1556,
+      "share_models_all_break": 1.0
+     },
+     "baseline_drop_all": {
+      "distinct_models": 101,
+      "models_where_every_variant_breaks": 101,
+      "passing_rows": 1556,
+      "share_models_all_break": 1.0
+     },
+     "budget_step_only": false,
+     "carrec": {
+      "cars_breaking_requirement": 2,
+      "label_truthful_record": true,
+      "label_truthful_rerun": true,
+      "models_breaking_requirement": 2,
+      "models_shown": 2
+     },
+     "category": "over_constrained",
+     "cumulative": false,
+     "cumulative_keys_match": true,
+     "far": false,
+     "id": "empty-09",
+     "models_returned": 2,
+     "moves": [
+      {
+       "cost": 5.0,
+       "key": "fuel",
+       "label": "any fuel type"
+      }
+     ],
+     "n_cars": 2,
+     "n_constraints_relaxed": 1,
+     "n_hard_constraints_stated": 3,
+     "query": "Maruti 7 seater diesel",
+     "relaxed_in_rerun": true,
+     "seats_relaxed": false,
+     "top_models_match_record": true,
+     "top_models_record": [
+      "Ertiga",
+      "Invicto"
+     ],
+     "top_models_rerun": [
+      "Ertiga",
+      "Invicto"
+     ],
+     "total_cost": 5.0
+    },
+    {
+     "baseline_budget_only": {
+      "distinct_models": 101,
+      "models_where_every_variant_breaks": 101,
+      "passing_rows": 1556,
+      "share_models_all_break": 1.0
+     },
+     "baseline_drop_all": {
+      "distinct_models": 101,
+      "models_where_every_variant_breaks": 101,
+      "passing_rows": 1556,
+      "share_models_all_break": 1.0
+     },
+     "budget_step_only": false,
+     "carrec": {
+      "cars_breaking_requirement": 8,
+      "label_truthful_record": true,
+      "label_truthful_rerun": true,
+      "models_breaking_requirement": 8,
+      "models_shown": 8
+     },
+     "category": "over_constrained",
+     "cumulative": false,
+     "cumulative_keys_match": true,
+     "far": false,
+     "id": "empty-10",
+     "models_returned": 8,
+     "moves": [
+      {
+       "cost": 4.0,
+       "key": "body_type",
+       "label": "any body type"
+      }
+     ],
+     "n_cars": 8,
+     "n_constraints_relaxed": 1,
+     "n_hard_constraints_stated": 2,
+     "query": "Mahindra hatchback",
+     "relaxed_in_rerun": true,
+     "seats_relaxed": false,
+     "top_models_match_record": true,
+     "top_models_record": [
+      "XUV 3XO",
+      "XEV 9S",
+      "Thar Roxx",
+      "XEV 9e",
+      "XUV 7XO",
+      "Scorpio-N",
+      "XUV 3XO EV",
+      "XUV400"
+     ],
+     "top_models_rerun": [
+      "XUV 3XO",
+      "XEV 9S",
+      "Thar Roxx",
+      "XEV 9e",
+      "XUV 7XO",
+      "Scorpio-N",
+      "XUV 3XO EV",
+      "XUV400"
+     ],
+     "total_cost": 4.0
+    },
+    {
+     "baseline_budget_only": {
+      "distinct_models": 6,
+      "models_where_every_variant_breaks": 6,
+      "passing_rows": 27,
+      "share_models_all_break": 1.0
+     },
+     "baseline_drop_all": {
+      "distinct_models": 101,
+      "models_where_every_variant_breaks": 101,
+      "passing_rows": 1556,
+      "share_models_all_break": 1.0
+     },
+     "budget_step_only": false,
+     "carrec": {
+      "cars_breaking_requirement": 8,
+      "label_truthful_record": true,
+      "label_truthful_rerun": true,
+      "models_breaking_requirement": 8,
+      "models_shown": 8
+     },
+     "category": "over_constrained",
+     "cumulative": true,
+     "cumulative_keys_match": true,
+     "far": true,
+     "id": "empty-12",
+     "models_returned": 8,
+     "moves": [
+      {
+       "cost": 1.0,
+       "key": "budget",
+       "label": "budget up 5% (to ₹5.25 lakh)"
+      },
+      {
+       "cost": 4.0,
+       "key": "body_type",
+       "label": "any body type"
+      },
+      {
+       "cost": 5.0,
+       "key": "fuel",
+       "label": "any fuel type"
+      },
+      {
+       "cost": 5.5,
+       "key": "transmission_family",
+       "label": "drop automatic requirement"
+      },
+      {
+       "cost": 8.0,
+       "key": "budget_dropped",
+       "label": "no maximum budget"
+      }
+     ],
+     "n_cars": 8,
+     "n_constraints_relaxed": 5,
+     "n_hard_constraints_stated": 5,
+     "query": "5 lakh tak 7 seater automatic diesel SUV",
+     "relaxed_in_rerun": true,
+     "seats_relaxed": false,
+     "top_models_match_record": true,
+     "top_models_record": [
+      "Carens Clavis EV",
+      "XUV 7XO",
+      "Carens Clavis",
+      "Innova Hycross",
+      "Alcazar",
+      "Safari",
+      "Majestor",
+      "Ertiga"
+     ],
+     "top_models_rerun": [
+      "Carens Clavis EV",
+      "XUV 7XO",
+      "Carens Clavis",
+      "Innova Hycross",
+      "Alcazar",
+      "Safari",
+      "Majestor",
+      "Ertiga"
+     ],
+     "total_cost": 23.5
+    },
+    {
+     "baseline_budget_only": {
+      "distinct_models": 44,
+      "models_where_every_variant_breaks": 44,
+      "passing_rows": 421,
+      "share_models_all_break": 1.0
+     },
+     "baseline_drop_all": {
+      "distinct_models": 101,
+      "models_where_every_variant_breaks": 101,
+      "passing_rows": 1556,
+      "share_models_all_break": 1.0
+     },
+     "budget_step_only": false,
+     "carrec": {
+      "cars_breaking_requirement": 8,
+      "label_truthful_record": true,
+      "label_truthful_rerun": true,
+      "models_breaking_requirement": 8,
+      "models_shown": 8
+     },
+     "category": "over_constrained",
+     "cumulative": false,
+     "cumulative_keys_match": true,
+     "far": false,
+     "id": "empty-13",
+     "models_returned": 8,
+     "moves": [
+      {
+       "cost": 5.0,
+       "key": "fuel",
+       "label": "any fuel type"
+      }
+     ],
+     "n_cars": 8,
+     "n_constraints_relaxed": 1,
+     "n_hard_constraints_stated": 5,
+     "query": "manual hybrid SUV with ADAS under 10 lakh",
+     "relaxed_in_rerun": true,
+     "seats_relaxed": false,
+     "top_models_match_record": true,
+     "top_models_record": [
+      "Punch",
+      "Kiger",
+      "Sonet",
+      "Exter",
+      "Venue",
+      "XUV 3XO",
+      "Curvv",
+      "Bolero Neo"
+     ],
+     "top_models_rerun": [
+      "Punch",
+      "Kiger",
+      "Sonet",
+      "Exter",
+      "Venue",
+      "XUV 3XO",
+      "Curvv",
+      "Bolero Neo"
+     ],
+     "total_cost": 5.0
+    },
+    {
+     "baseline_budget_only": {
+      "distinct_models": 101,
+      "models_where_every_variant_breaks": 101,
+      "passing_rows": 1556,
+      "share_models_all_break": 1.0
+     },
+     "baseline_drop_all": {
+      "distinct_models": 101,
+      "models_where_every_variant_breaks": 101,
+      "passing_rows": 1556,
+      "share_models_all_break": 1.0
+     },
+     "budget_step_only": false,
+     "carrec": {
+      "cars_breaking_requirement": 5,
+      "label_truthful_record": true,
+      "label_truthful_rerun": true,
+      "models_breaking_requirement": 5,
+      "models_shown": 5
+     },
+     "category": "over_constrained",
+     "cumulative": false,
+     "cumulative_keys_match": true,
+     "far": false,
+     "id": "empty-14",
+     "models_returned": 5,
+     "moves": [
+      {
+       "cost": 4.0,
+       "key": "body_type",
+       "label": "any body type"
+      }
+     ],
+     "n_cars": 5,
+     "n_constraints_relaxed": 1,
+     "n_hard_constraints_stated": 2,
+     "query": "sedan with 8 seats",
+     "relaxed_in_rerun": true,
+     "seats_relaxed": false,
+     "top_models_match_record": true,
+     "top_models_record": [
+      "Innova Hycross",
+      "Innova Crysta",
+      "Bolero Neo Plus",
+      "Scorpio Classic",
+      "Invicto"
+     ],
+     "top_models_rerun": [
+      "Innova Hycross",
+      "Innova Crysta",
+      "Bolero Neo Plus",
+      "Scorpio Classic",
+      "Invicto"
+     ],
+     "total_cost": 4.0
+    },
+    {
+     "baseline_budget_only": {
+      "distinct_models": 101,
+      "models_where_every_variant_breaks": 101,
+      "passing_rows": 1556,
+      "share_models_all_break": 1.0
+     },
+     "baseline_drop_all": {
+      "distinct_models": 101,
+      "models_where_every_variant_breaks": 101,
+      "passing_rows": 1556,
+      "share_models_all_break": 1.0
+     },
+     "budget_step_only": false,
+     "carrec": {
+      "cars_breaking_requirement": 1,
+      "label_truthful_record": true,
+      "label_truthful_rerun": true,
+      "models_breaking_requirement": 1,
+      "models_shown": 1
+     },
+     "category": "over_constrained",
+     "cumulative": false,
+     "cumulative_keys_match": true,
+     "far": false,
+     "id": "empty-15",
+     "models_returned": 1,
+     "moves": [
+      {
+       "cost": 5.0,
+       "key": "fuel",
+       "label": "any fuel type"
+      }
+     ],
+     "n_cars": 1,
+     "n_constraints_relaxed": 1,
+     "n_hard_constraints_stated": 3,
+     "query": "Honda diesel SUV",
+     "relaxed_in_rerun": true,
+     "seats_relaxed": false,
+     "top_models_match_record": true,
+     "top_models_record": [
+      "Elevate"
+     ],
+     "top_models_rerun": [
+      "Elevate"
+     ],
+     "total_cost": 5.0
+    }
+   ]
+  }
+ }
+}

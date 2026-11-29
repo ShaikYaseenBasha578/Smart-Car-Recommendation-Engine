@@ -1,0 +1,992 @@
+{
+ "engine": "v3",
+ "n_queries": 12,
+ "records": [
+  {
+   "all_marked_relaxed": false,
+   "assumed": null,
+   "category": "hinglish",
+   "corrections": [],
+   "error": null,
+   "expect": {
+    "body_include": [
+     "sedan"
+    ],
+    "budget_around": 1200000,
+    "transmission_family": "automatic"
+   },
+   "has_relaxation_hints": false,
+   "id": "h-030",
+   "intent_fp": "{\"assumed\": {}, \"label\": {\"body_exclude\": [], \"body_include\": [\"sedan\"], \"budget_max\": 1200000, \"budget_min\": null, \"excluded_features\": [], \"fuel_exclude\": [], \"fuel_include\": [], \"makes_exclude\": [], \"makes_include\": [], \"models_include\": [], \"numeric_max\": {}, \"numeric_min\": {}, \"reference_models\": [], \"required_features\": [], \"seats_min\": null, \"transmission_exclude\": [], \"transmission_family\": \"automatic\", \"transmission_include\": [], \"unsupported_brand\": []}, \"soft\": [], \"use_case\": null}",
+   "label": {
+    "body_exclude": [],
+    "body_include": [
+     "sedan"
+    ],
+    "budget_max": 1200000,
+    "budget_min": null,
+    "excluded_features": [],
+    "fuel_exclude": [],
+    "fuel_include": [],
+    "makes_exclude": [],
+    "makes_include": [],
+    "models_include": [],
+    "numeric_max": {},
+    "numeric_min": {},
+    "reference_models": [],
+    "required_features": [],
+    "seats_min": null,
+    "transmission_exclude": [],
+    "transmission_family": "automatic",
+    "transmission_include": [],
+    "unsupported_brand": []
+   },
+   "label_check": null,
+   "llm": {
+    "accepted": [],
+    "cached": false,
+    "latency_ms": null,
+    "reason": "off",
+    "rejected": 0,
+    "used": false
+   },
+   "message": null,
+   "n_returned": 5,
+   "not_personalised_flag": false,
+   "paraphrase_group": null,
+   "query": "ek accha sedan batao automatic wala, budget 12 lakh ke aaspaas",
+   "relaxed_response": false,
+   "top_cars": [
+    "Maruti Suzuki Dzire",
+    "Honda Amaze",
+    "Tata Aeris",
+    "Tata Tigor",
+    "Hyundai Aura"
+   ],
+   "top_models": [
+    "Dzire",
+    "Amaze",
+    "Aeris",
+    "Tigor",
+    "Aura"
+   ],
+   "unverified": [],
+   "vague_flag": false,
+   "violations": [
+    {
+     "car": "Dzire / ZXi+ AMT",
+     "constraint": "budget_around 1200000"
+    },
+    {
+     "car": "Aeris / Accomplished Petrol Automatic (AMT)",
+     "constraint": "budget_around 1200000"
+    },
+    {
+     "car": "Tigor / XZA+ AMT",
+     "constraint": "budget_around 1200000"
+    },
+    {
+     "car": "Aura / SX+ AMT",
+     "constraint": "budget_around 1200000"
+    }
+   ]
+  },
+  {
+   "all_marked_relaxed": false,
+   "assumed": null,
+   "category": "hinglish",
+   "corrections": [],
+   "error": null,
+   "expect": {
+    "budget_max": 2000000,
+    "fuel_include": [
+     "hybrid"
+    ]
+   },
+   "has_relaxation_hints": false,
+   "id": "h-035",
+   "intent_fp": "{\"assumed\": {}, \"label\": {\"body_exclude\": [], \"body_include\": [], \"budget_max\": 2000000, \"budget_min\": null, \"excluded_features\": [], \"fuel_exclude\": [], \"fuel_include\": [\"petrol\", \"hybrid\"], \"makes_exclude\": [], \"makes_include\": [], \"models_include\": [], \"numeric_max\": {}, \"numeric_min\": {}, \"reference_models\": [], \"required_features\": [], \"seats_min\": null, \"transmission_exclude\": [], \"transmission_family\": null, \"transmission_include\": [], \"unsupported_brand\": []}, \"soft\": [], \"use_case\": null}",
+   "label": {
+    "body_exclude": [],
+    "body_include": [],
+    "budget_max": 2000000,
+    "budget_min": null,
+    "excluded_features": [],
+    "fuel_exclude": [],
+    "fuel_include": [
+     "petrol",
+     "hybrid"
+    ],
+    "makes_exclude": [],
+    "makes_include": [],
+    "models_include": [],
+    "numeric_max": {},
+    "numeric_min": {},
+    "reference_models": [],
+    "required_features": [],
+    "seats_min": null,
+    "transmission_exclude": [],
+    "transmission_family": null,
+    "transmission_include": [],
+    "unsupported_brand": []
+   },
+   "label_check": null,
+   "llm": {
+    "accepted": [],
+    "cached": false,
+    "latency_ms": null,
+    "reason": "off",
+    "rejected": 0,
+    "used": false
+   },
+   "message": null,
+   "n_returned": 8,
+   "not_personalised_flag": false,
+   "paraphrase_group": null,
+   "query": "hybrid gaadi chahiye 20 lakh ke andar, petrol bachana hai",
+   "relaxed_response": false,
+   "top_cars": [
+    "Mahindra XUV 3XO",
+    "Maruti Suzuki Victoris",
+    "Hyundai Creta",
+    "Renault Duster",
+    "Skoda Kylaq",
+    "Kia Syros",
+    "Volkswagen Virtus",
+    "Tata Altroz"
+   ],
+   "top_models": [
+    "XUV 3XO",
+    "Victoris",
+    "Creta",
+    "Duster",
+    "Kylaq",
+    "Syros",
+    "Virtus",
+    "Altroz"
+   ],
+   "unverified": [],
+   "vague_flag": false,
+   "violations": [
+    {
+     "car": "XUV 3XO / AX5L Petrol 1.2L Turbo Manual",
+     "constraint": "fuel_include ['hybrid']"
+    },
+    {
+     "car": "Victoris / ZXI+ (O) AT ADAS",
+     "constraint": "fuel_include ['hybrid']"
+    },
+    {
+     "car": "Creta / King Edition Petrol 1.5L Automatic (DCT)",
+     "constraint": "fuel_include ['hybrid']"
+    },
+    {
+     "car": "Duster / Iconic TCe 160 MT",
+     "constraint": "fuel_include ['hybrid']"
+    },
+    {
+     "car": "Kylaq / Prestige Petrol Turbo Manual",
+     "constraint": "fuel_include ['hybrid']"
+    },
+    {
+     "car": "Syros / HTX(O) Petrol DCT",
+     "constraint": "fuel_include ['hybrid']"
+    },
+    {
+     "car": "Virtus / Topline Petrol 1.0L Turbo Manual",
+     "constraint": "fuel_include ['hybrid']"
+    },
+    {
+     "car": "Altroz / Accomplished+ S DCA",
+     "constraint": "fuel_include ['hybrid']"
+    }
+   ]
+  },
+  {
+   "all_marked_relaxed": false,
+   "assumed": null,
+   "category": "over_constrained",
+   "corrections": [],
+   "error": null,
+   "expect": {
+    "body_include": [
+     "hatchback"
+    ],
+    "budget_max": 400000,
+    "expect_empty": true,
+    "numeric_min": {
+     "safety_stars_adult": 5
+    },
+    "required_features": [
+     "adas"
+    ]
+   },
+   "has_relaxation_hints": false,
+   "id": "h-092",
+   "intent_fp": "{\"assumed\": {}, \"label\": {\"body_exclude\": [], \"body_include\": [\"hatchback\"], \"budget_max\": 400000, \"budget_min\": null, \"excluded_features\": [], \"fuel_exclude\": [], \"fuel_include\": [], \"makes_exclude\": [], \"makes_include\": [], \"models_include\": [], \"numeric_max\": {}, \"numeric_min\": {\"safety_stars_adult\": 5}, \"reference_models\": [], \"required_features\": [\"adas\"], \"seats_min\": null, \"transmission_exclude\": [], \"transmission_family\": null, \"transmission_include\": [], \"unsupported_brand\": []}, \"soft\": [\"safety\"], \"use_case\": null}",
+   "label": {
+    "body_exclude": [],
+    "body_include": [
+     "hatchback"
+    ],
+    "budget_max": 400000,
+    "budget_min": null,
+    "excluded_features": [],
+    "fuel_exclude": [],
+    "fuel_include": [],
+    "makes_exclude": [],
+    "makes_include": [],
+    "models_include": [],
+    "numeric_max": {},
+    "numeric_min": {
+     "safety_stars_adult": 5
+    },
+    "reference_models": [],
+    "required_features": [
+     "adas"
+    ],
+    "seats_min": null,
+    "transmission_exclude": [],
+    "transmission_family": null,
+    "transmission_include": [],
+    "unsupported_brand": []
+   },
+   "label_check": null,
+   "llm": {
+    "accepted": [],
+    "cached": false,
+    "latency_ms": null,
+    "reason": "off",
+    "rejected": 0,
+    "used": false
+   },
+   "message": "No car is confirmed to have all of: under \u20b94 lakh, hatchback, ADAS, 5-star crash rating. These cars are listed because the data is blank, not because they were found to qualify. Not confirmed in our data for the cars shown: ADAS, crash rating.",
+   "n_returned": 2,
+   "not_personalised_flag": false,
+   "paraphrase_group": null,
+   "query": "5 star adult safety hatchback under 4 lakh with ADAS",
+   "relaxed_response": false,
+   "top_cars": [
+    "Maruti Suzuki Alto K10",
+    "Maruti Suzuki S-Presso"
+   ],
+   "top_models": [
+    "Alto K10",
+    "S-Presso"
+   ],
+   "unverified": [
+    {
+     "car": "Alto K10 / STD (O) Petrol Manual 5 STR",
+     "constraint": "required_feature adas"
+    },
+    {
+     "car": "Alto K10 / STD (O) Petrol Manual 5 STR",
+     "constraint": "numeric_min safety_stars_adult"
+    },
+    {
+     "car": "S-Presso / LXi (O) Petrol Manual 5 STR",
+     "constraint": "required_feature adas"
+    },
+    {
+     "car": "S-Presso / LXi (O) Petrol Manual 5 STR",
+     "constraint": "numeric_min safety_stars_adult"
+    }
+   ],
+   "vague_flag": false,
+   "violations": []
+  },
+  {
+   "all_marked_relaxed": true,
+   "assumed": null,
+   "category": "over_constrained",
+   "corrections": [],
+   "error": null,
+   "expect": {
+    "budget_max": 1500000,
+    "expect_empty": true,
+    "fuel_include": [
+     "electric"
+    ],
+    "numeric_min": {
+     "ev_range_km": 800
+    }
+   },
+   "has_relaxation_hints": false,
+   "id": "h-093",
+   "intent_fp": "{\"assumed\": {}, \"label\": {\"body_exclude\": [], \"body_include\": [], \"budget_max\": 1500000, \"budget_min\": null, \"excluded_features\": [], \"fuel_exclude\": [], \"fuel_include\": [\"electric\"], \"makes_exclude\": [], \"makes_include\": [], \"models_include\": [], \"numeric_max\": {}, \"numeric_min\": {\"ev_range_km\": 800}, \"reference_models\": [], \"required_features\": [], \"seats_min\": null, \"transmission_exclude\": [], \"transmission_family\": null, \"transmission_include\": [], \"unsupported_brand\": []}, \"soft\": [], \"use_case\": null}",
+   "label": {
+    "body_exclude": [],
+    "body_include": [],
+    "budget_max": 1500000,
+    "budget_min": null,
+    "excluded_features": [],
+    "fuel_exclude": [],
+    "fuel_include": [
+     "electric"
+    ],
+    "makes_exclude": [],
+    "makes_include": [],
+    "models_include": [],
+    "numeric_max": {},
+    "numeric_min": {
+     "ev_range_km": 800
+    },
+    "reference_models": [],
+    "required_features": [],
+    "seats_min": null,
+    "transmission_exclude": [],
+    "transmission_family": null,
+    "transmission_include": [],
+    "unsupported_brand": []
+   },
+   "label_check": {
+    "cars": [],
+    "truthful": true
+   },
+   "llm": {
+    "accepted": [],
+    "cached": false,
+    "latency_ms": null,
+    "reason": "off",
+    "rejected": 0,
+    "used": false
+   },
+   "message": "No cars match all your requirements. Showing the closest, with drop minimum EV range.",
+   "n_returned": 4,
+   "not_personalised_flag": false,
+   "paraphrase_group": null,
+   "query": "electric car with 800 km range under 15 lakh",
+   "relaxed_response": true,
+   "top_cars": [
+    "Tata Punch EV",
+    "Tata Nexon EV",
+    "Tata Tiago EV",
+    "MG Windsor EV"
+   ],
+   "top_models": [
+    "Punch EV",
+    "Nexon EV",
+    "Tiago EV",
+    "Windsor EV"
+   ],
+   "unverified": [],
+   "vague_flag": false,
+   "violations": []
+  },
+  {
+   "all_marked_relaxed": true,
+   "assumed": null,
+   "category": "over_constrained",
+   "corrections": [],
+   "error": null,
+   "expect": {
+    "body_include": [
+     "sedan"
+    ],
+    "budget_max": 800000,
+    "expect_empty": true,
+    "fuel_include": [
+     "electric"
+    ]
+   },
+   "has_relaxation_hints": false,
+   "id": "empty-01",
+   "intent_fp": "{\"assumed\": {}, \"label\": {\"body_exclude\": [], \"body_include\": [\"sedan\"], \"budget_max\": 800000, \"budget_min\": null, \"excluded_features\": [], \"fuel_exclude\": [], \"fuel_include\": [\"electric\"], \"makes_exclude\": [], \"makes_include\": [], \"models_include\": [], \"numeric_max\": {}, \"numeric_min\": {}, \"reference_models\": [], \"required_features\": [], \"seats_min\": null, \"transmission_exclude\": [], \"transmission_family\": null, \"transmission_include\": [], \"unsupported_brand\": []}, \"soft\": [], \"use_case\": null}",
+   "label": {
+    "body_exclude": [],
+    "body_include": [
+     "sedan"
+    ],
+    "budget_max": 800000,
+    "budget_min": null,
+    "excluded_features": [],
+    "fuel_exclude": [],
+    "fuel_include": [
+     "electric"
+    ],
+    "makes_exclude": [],
+    "makes_include": [],
+    "models_include": [],
+    "numeric_max": {},
+    "numeric_min": {},
+    "reference_models": [],
+    "required_features": [],
+    "seats_min": null,
+    "transmission_exclude": [],
+    "transmission_family": null,
+    "transmission_include": [],
+    "unsupported_brand": []
+   },
+   "label_check": {
+    "cars": [],
+    "truthful": true
+   },
+   "llm": {
+    "accepted": [],
+    "cached": false,
+    "latency_ms": null,
+    "reason": "off",
+    "rejected": 0,
+    "used": false
+   },
+   "message": "No cars match all your requirements. Showing the closest, with any body type.",
+   "n_returned": 1,
+   "not_personalised_flag": false,
+   "paraphrase_group": null,
+   "query": "electric sedan under 8 lakh",
+   "relaxed_response": true,
+   "top_cars": [
+    "Tata Tiago EV"
+   ],
+   "top_models": [
+    "Tiago EV"
+   ],
+   "unverified": [],
+   "vague_flag": false,
+   "violations": []
+  },
+  {
+   "all_marked_relaxed": false,
+   "assumed": null,
+   "category": "over_constrained",
+   "corrections": [],
+   "error": null,
+   "expect": {
+    "body_include": [
+     "suv"
+    ],
+    "budget_max": 800000,
+    "expect_empty": true,
+    "makes_include": [
+     "Tata"
+    ],
+    "required_features": [
+     "ventilated_seats"
+    ]
+   },
+   "has_relaxation_hints": false,
+   "id": "empty-04",
+   "intent_fp": "{\"assumed\": {}, \"label\": {\"body_exclude\": [], \"body_include\": [\"suv\"], \"budget_max\": 800000, \"budget_min\": null, \"excluded_features\": [], \"fuel_exclude\": [], \"fuel_include\": [], \"makes_exclude\": [], \"makes_include\": [\"Tata\"], \"models_include\": [], \"numeric_max\": {}, \"numeric_min\": {}, \"reference_models\": [], \"required_features\": [\"ventilated_seats\"], \"seats_min\": null, \"transmission_exclude\": [], \"transmission_family\": null, \"transmission_include\": [], \"unsupported_brand\": []}, \"soft\": [], \"use_case\": null}",
+   "label": {
+    "body_exclude": [],
+    "body_include": [
+     "suv"
+    ],
+    "budget_max": 800000,
+    "budget_min": null,
+    "excluded_features": [],
+    "fuel_exclude": [],
+    "fuel_include": [],
+    "makes_exclude": [],
+    "makes_include": [
+     "Tata"
+    ],
+    "models_include": [],
+    "numeric_max": {},
+    "numeric_min": {},
+    "reference_models": [],
+    "required_features": [
+     "ventilated_seats"
+    ],
+    "seats_min": null,
+    "transmission_exclude": [],
+    "transmission_family": null,
+    "transmission_include": [],
+    "unsupported_brand": []
+   },
+   "label_check": null,
+   "llm": {
+    "accepted": [],
+    "cached": false,
+    "latency_ms": null,
+    "reason": "off",
+    "rejected": 0,
+    "used": false
+   },
+   "message": "No car is confirmed to have all of: under \u20b98 lakh, suv, ventilated seats. These cars are listed because the data is blank, not because they were found to qualify. Not confirmed in our data for the cars shown: ventilated seats.",
+   "n_returned": 1,
+   "not_personalised_flag": false,
+   "paraphrase_group": null,
+   "query": "Tata SUV with ventilated seats under 8 lakh",
+   "relaxed_response": false,
+   "top_cars": [
+    "Tata Punch"
+   ],
+   "top_models": [
+    "Punch"
+   ],
+   "unverified": [
+    {
+     "car": "Punch / Adventure Petrol 5 Speed Manual",
+     "constraint": "required_feature ventilated_seats"
+    }
+   ],
+   "vague_flag": false,
+   "violations": []
+  },
+  {
+   "all_marked_relaxed": false,
+   "assumed": null,
+   "category": "plain_english",
+   "corrections": [],
+   "error": null,
+   "expect": {
+    "body_include": [
+     "hatchback"
+    ],
+    "budget_max": 800000,
+    "fuel_include": [
+     "petrol"
+    ]
+   },
+   "has_relaxation_hints": false,
+   "id": "plain-01",
+   "intent_fp": "{\"assumed\": {}, \"label\": {\"body_exclude\": [], \"body_include\": [\"hatchback\"], \"budget_max\": 800000, \"budget_min\": null, \"excluded_features\": [], \"fuel_exclude\": [], \"fuel_include\": [\"petrol\"], \"makes_exclude\": [], \"makes_include\": [], \"models_include\": [], \"numeric_max\": {}, \"numeric_min\": {}, \"reference_models\": [], \"required_features\": [], \"seats_min\": null, \"transmission_exclude\": [], \"transmission_family\": null, \"transmission_include\": [], \"unsupported_brand\": []}, \"soft\": [], \"use_case\": null}",
+   "label": {
+    "body_exclude": [],
+    "body_include": [
+     "hatchback"
+    ],
+    "budget_max": 800000,
+    "budget_min": null,
+    "excluded_features": [],
+    "fuel_exclude": [],
+    "fuel_include": [
+     "petrol"
+    ],
+    "makes_exclude": [],
+    "makes_include": [],
+    "models_include": [],
+    "numeric_max": {},
+    "numeric_min": {},
+    "reference_models": [],
+    "required_features": [],
+    "seats_min": null,
+    "transmission_exclude": [],
+    "transmission_family": null,
+    "transmission_include": [],
+    "unsupported_brand": []
+   },
+   "label_check": null,
+   "llm": {
+    "accepted": [],
+    "cached": false,
+    "latency_ms": null,
+    "reason": "off",
+    "rejected": 0,
+    "used": false
+   },
+   "message": null,
+   "n_returned": 9,
+   "not_personalised_flag": false,
+   "paraphrase_group": null,
+   "query": "I want a petrol hatchback under 8 lakh",
+   "relaxed_response": false,
+   "top_cars": [
+    "Maruti Suzuki Swift",
+    "Hyundai Grand i10 Nios",
+    "Tata Tiago",
+    "Hyundai i20",
+    "Maruti Suzuki Baleno",
+    "Tata Altroz",
+    "Maruti Suzuki Celerio",
+    "Maruti Suzuki S-Presso"
+   ],
+   "top_models": [
+    "Swift",
+    "Grand i10 Nios",
+    "Tiago",
+    "i20",
+    "Baleno",
+    "Altroz",
+    "Celerio",
+    "S-Presso"
+   ],
+   "unverified": [],
+   "vague_flag": false,
+   "violations": []
+  },
+  {
+   "all_marked_relaxed": false,
+   "assumed": null,
+   "category": "paraphrase",
+   "corrections": [],
+   "error": null,
+   "expect": {
+    "body_include": [
+     "suv"
+    ],
+    "budget_max": 1500000,
+    "transmission_family": "automatic"
+   },
+   "has_relaxation_hints": false,
+   "id": "para-g01-a",
+   "intent_fp": "{\"assumed\": {}, \"label\": {\"body_exclude\": [], \"body_include\": [\"suv\"], \"budget_max\": 1500000, \"budget_min\": null, \"excluded_features\": [], \"fuel_exclude\": [], \"fuel_include\": [], \"makes_exclude\": [], \"makes_include\": [], \"models_include\": [], \"numeric_max\": {}, \"numeric_min\": {}, \"reference_models\": [], \"required_features\": [], \"seats_min\": null, \"transmission_exclude\": [], \"transmission_family\": \"automatic\", \"transmission_include\": [], \"unsupported_brand\": []}, \"soft\": [], \"use_case\": null}",
+   "label": {
+    "body_exclude": [],
+    "body_include": [
+     "suv"
+    ],
+    "budget_max": 1500000,
+    "budget_min": null,
+    "excluded_features": [],
+    "fuel_exclude": [],
+    "fuel_include": [],
+    "makes_exclude": [],
+    "makes_include": [],
+    "models_include": [],
+    "numeric_max": {},
+    "numeric_min": {},
+    "reference_models": [],
+    "required_features": [],
+    "seats_min": null,
+    "transmission_exclude": [],
+    "transmission_family": "automatic",
+    "transmission_include": [],
+    "unsupported_brand": []
+   },
+   "label_check": null,
+   "llm": {
+    "accepted": [],
+    "cached": false,
+    "latency_ms": null,
+    "reason": "off",
+    "rejected": 0,
+    "used": false
+   },
+   "message": null,
+   "n_returned": 9,
+   "not_personalised_flag": false,
+   "paraphrase_group": "g01",
+   "query": "automatic SUV under 15 lakh",
+   "relaxed_response": false,
+   "top_cars": [
+    "Tata Nexon",
+    "Mahindra XUV 3XO",
+    "Kia Syros",
+    "Hyundai Venue",
+    "Skoda Kylaq",
+    "Maruti Suzuki Fronx",
+    "Tata Punch EV",
+    "Maruti Suzuki Victoris"
+   ],
+   "top_models": [
+    "Nexon",
+    "XUV 3XO",
+    "Syros",
+    "Venue",
+    "Kylaq",
+    "Fronx",
+    "Punch EV",
+    "Victoris"
+   ],
+   "unverified": [],
+   "vague_flag": false,
+   "violations": []
+  },
+  {
+   "all_marked_relaxed": false,
+   "assumed": null,
+   "category": "paraphrase",
+   "corrections": [],
+   "error": null,
+   "expect": {
+    "body_include": [
+     "suv"
+    ],
+    "budget_max": 1500000,
+    "transmission_family": "automatic"
+   },
+   "has_relaxation_hints": false,
+   "id": "para-g01-b",
+   "intent_fp": "{\"assumed\": {}, \"label\": {\"body_exclude\": [], \"body_include\": [\"suv\"], \"budget_max\": 1500000, \"budget_min\": null, \"excluded_features\": [], \"fuel_exclude\": [], \"fuel_include\": [], \"makes_exclude\": [], \"makes_include\": [], \"models_include\": [], \"numeric_max\": {}, \"numeric_min\": {}, \"reference_models\": [], \"required_features\": [], \"seats_min\": null, \"transmission_exclude\": [], \"transmission_family\": \"automatic\", \"transmission_include\": [], \"unsupported_brand\": []}, \"soft\": [], \"use_case\": null}",
+   "label": {
+    "body_exclude": [],
+    "body_include": [
+     "suv"
+    ],
+    "budget_max": 1500000,
+    "budget_min": null,
+    "excluded_features": [],
+    "fuel_exclude": [],
+    "fuel_include": [],
+    "makes_exclude": [],
+    "makes_include": [],
+    "models_include": [],
+    "numeric_max": {},
+    "numeric_min": {},
+    "reference_models": [],
+    "required_features": [],
+    "seats_min": null,
+    "transmission_exclude": [],
+    "transmission_family": "automatic",
+    "transmission_include": [],
+    "unsupported_brand": []
+   },
+   "label_check": null,
+   "llm": {
+    "accepted": [],
+    "cached": false,
+    "latency_ms": null,
+    "reason": "off",
+    "rejected": 0,
+    "used": false
+   },
+   "message": null,
+   "n_returned": 9,
+   "not_personalised_flag": false,
+   "paraphrase_group": "g01",
+   "query": "15 lakh tak automatic SUV chahiye",
+   "relaxed_response": false,
+   "top_cars": [
+    "Tata Nexon",
+    "Mahindra XUV 3XO",
+    "Kia Syros",
+    "Hyundai Venue",
+    "Skoda Kylaq",
+    "Maruti Suzuki Fronx",
+    "Tata Punch EV",
+    "Maruti Suzuki Victoris"
+   ],
+   "top_models": [
+    "Nexon",
+    "XUV 3XO",
+    "Syros",
+    "Venue",
+    "Kylaq",
+    "Fronx",
+    "Punch EV",
+    "Victoris"
+   ],
+   "unverified": [],
+   "vague_flag": false,
+   "violations": []
+  },
+  {
+   "all_marked_relaxed": false,
+   "assumed": null,
+   "category": "paraphrase",
+   "corrections": [],
+   "error": null,
+   "expect": {
+    "body_include": [
+     "suv"
+    ],
+    "budget_max": 1500000,
+    "transmission_family": "automatic"
+   },
+   "has_relaxation_hints": false,
+   "id": "para-g01-c",
+   "intent_fp": "{\"assumed\": {}, \"label\": {\"body_exclude\": [], \"body_include\": [\"suv\"], \"budget_max\": 1500000, \"budget_min\": null, \"excluded_features\": [], \"fuel_exclude\": [], \"fuel_include\": [], \"makes_exclude\": [], \"makes_include\": [], \"models_include\": [], \"numeric_max\": {}, \"numeric_min\": {}, \"reference_models\": [], \"required_features\": [], \"seats_min\": null, \"transmission_exclude\": [], \"transmission_family\": \"automatic\", \"transmission_include\": [], \"unsupported_brand\": []}, \"soft\": [], \"use_case\": null}",
+   "label": {
+    "body_exclude": [],
+    "body_include": [
+     "suv"
+    ],
+    "budget_max": 1500000,
+    "budget_min": null,
+    "excluded_features": [],
+    "fuel_exclude": [],
+    "fuel_include": [],
+    "makes_exclude": [],
+    "makes_include": [],
+    "models_include": [],
+    "numeric_max": {},
+    "numeric_min": {},
+    "reference_models": [],
+    "required_features": [],
+    "seats_min": null,
+    "transmission_exclude": [],
+    "transmission_family": "automatic",
+    "transmission_include": [],
+    "unsupported_brand": []
+   },
+   "label_check": null,
+   "llm": {
+    "accepted": [],
+    "cached": false,
+    "latency_ms": null,
+    "reason": "off",
+    "rejected": 0,
+    "used": false
+   },
+   "message": null,
+   "n_returned": 9,
+   "not_personalised_flag": false,
+   "paraphrase_group": "g01",
+   "query": "I need an SUV with an automatic gearbox, maximum budget 15 lakh",
+   "relaxed_response": false,
+   "top_cars": [
+    "Tata Nexon",
+    "Mahindra XUV 3XO",
+    "Kia Syros",
+    "Hyundai Venue",
+    "Skoda Kylaq",
+    "Maruti Suzuki Fronx",
+    "Tata Punch EV",
+    "Maruti Suzuki Victoris"
+   ],
+   "top_models": [
+    "Nexon",
+    "XUV 3XO",
+    "Syros",
+    "Venue",
+    "Kylaq",
+    "Fronx",
+    "Punch EV",
+    "Victoris"
+   ],
+   "unverified": [],
+   "vague_flag": false,
+   "violations": []
+  },
+  {
+   "all_marked_relaxed": false,
+   "assumed": null,
+   "category": "hinglish",
+   "corrections": [],
+   "error": null,
+   "expect": {
+    "budget_max": 1000000
+   },
+   "has_relaxation_hints": false,
+   "id": "syn-filter-error",
+   "intent_fp": "{\"assumed\": {}, \"label\": {\"body_exclude\": [], \"body_include\": [\"sedan\"], \"budget_max\": 1200000, \"budget_min\": null, \"excluded_features\": [], \"fuel_exclude\": [], \"fuel_include\": [], \"makes_exclude\": [], \"makes_include\": [], \"models_include\": [], \"numeric_max\": {}, \"numeric_min\": {}, \"reference_models\": [], \"required_features\": [], \"seats_min\": null, \"transmission_exclude\": [], \"transmission_family\": \"automatic\", \"transmission_include\": [], \"unsupported_brand\": []}, \"soft\": [], \"use_case\": null}",
+   "label": {
+    "body_exclude": [],
+    "body_include": [
+     "sedan"
+    ],
+    "budget_max": 1000000,
+    "budget_min": null,
+    "excluded_features": [],
+    "fuel_exclude": [],
+    "fuel_include": [],
+    "makes_exclude": [],
+    "makes_include": [],
+    "models_include": [],
+    "numeric_max": {},
+    "numeric_min": {},
+    "reference_models": [],
+    "required_features": [],
+    "seats_min": null,
+    "transmission_exclude": [],
+    "transmission_family": "automatic",
+    "transmission_include": [],
+    "unsupported_brand": []
+   },
+   "label_check": null,
+   "llm": {
+    "accepted": [],
+    "cached": false,
+    "latency_ms": null,
+    "reason": "off",
+    "rejected": 0,
+    "used": false
+   },
+   "message": null,
+   "n_returned": 5,
+   "not_personalised_flag": false,
+   "paraphrase_group": null,
+   "query": "synthetic filter error",
+   "relaxed_response": false,
+   "top_cars": [
+    "Maruti Suzuki Dzire",
+    "Honda Amaze",
+    "Tata Aeris",
+    "Tata Tigor",
+    "Hyundai Aura"
+   ],
+   "top_models": [
+    "Dzire",
+    "Amaze",
+    "Aeris",
+    "Tigor",
+    "Aura"
+   ],
+   "unverified": [],
+   "vague_flag": false,
+   "violations": [
+    {
+     "car": "X / Y",
+     "constraint": "budget_max 1000000"
+    }
+   ]
+  },
+  {
+   "all_marked_relaxed": false,
+   "assumed": null,
+   "category": "over_constrained",
+   "corrections": [],
+   "error": null,
+   "expect": {
+    "body_include": [
+     "suv"
+    ],
+    "budget_max": 800000,
+    "expect_empty": true,
+    "makes_include": [
+     "Tata"
+    ],
+    "required_features": [
+     "ventilated_seats"
+    ]
+   },
+   "has_relaxation_hints": false,
+   "id": "syn-disclosure-fail",
+   "intent_fp": "{\"assumed\": {}, \"label\": {\"body_exclude\": [], \"body_include\": [\"suv\"], \"budget_max\": 800000, \"budget_min\": null, \"excluded_features\": [], \"fuel_exclude\": [], \"fuel_include\": [], \"makes_exclude\": [], \"makes_include\": [\"Tata\"], \"models_include\": [], \"numeric_max\": {}, \"numeric_min\": {}, \"reference_models\": [], \"required_features\": [\"ventilated_seats\"], \"seats_min\": null, \"transmission_exclude\": [], \"transmission_family\": null, \"transmission_include\": [], \"unsupported_brand\": []}, \"soft\": [], \"use_case\": null}",
+   "label": {
+    "body_exclude": [],
+    "body_include": [
+     "suv"
+    ],
+    "budget_max": 800000,
+    "budget_min": null,
+    "excluded_features": [],
+    "fuel_exclude": [],
+    "fuel_include": [],
+    "makes_exclude": [],
+    "makes_include": [
+     "Tata"
+    ],
+    "models_include": [],
+    "numeric_max": {},
+    "numeric_min": {},
+    "reference_models": [],
+    "required_features": [
+     "ventilated_seats"
+    ],
+    "seats_min": null,
+    "transmission_exclude": [],
+    "transmission_family": null,
+    "transmission_include": [],
+    "unsupported_brand": []
+   },
+   "label_check": null,
+   "llm": {
+    "accepted": [],
+    "cached": false,
+    "latency_ms": null,
+    "reason": "off",
+    "rejected": 0,
+    "used": false
+   },
+   "message": "No cars match.",
+   "n_returned": 1,
+   "not_personalised_flag": false,
+   "paraphrase_group": null,
+   "query": "Tata SUV with ventilated seats under 8 lakh",
+   "relaxed_response": false,
+   "top_cars": [
+    "Tata Punch"
+   ],
+   "top_models": [
+    "Punch"
+   ],
+   "unverified": [],
+   "vague_flag": false,
+   "violations": []
+  }
+ ],
+ "summary": {}
+}

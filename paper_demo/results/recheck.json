@@ -1,0 +1,263 @@
+{
+ "files": {
+  "paper_demo/results/demo_v1_heldout.json": {
+   "counts": {
+    "disclosure_fail": 0,
+    "disclosure_pass": 3,
+    "filter_error": 0,
+    "n_records": 120,
+    "over_constrained_returned_cars_non_relaxed": 3,
+    "over_constrained_total": 11,
+    "parse_error": 2,
+    "unclassified": 0,
+    "violating_queries": 2
+   },
+   "disclosure_checks": [
+    {
+     "has_disclosure_phrase": true,
+     "has_unverified_list": true,
+     "id": "h-092",
+     "n_returned": 2,
+     "n_unverified": 4,
+     "pass": true,
+     "query": "5 star adult safety hatchback under 4 lakh with ADAS"
+    },
+    {
+     "has_disclosure_phrase": true,
+     "has_unverified_list": true,
+     "id": "h-093",
+     "n_returned": 1,
+     "n_unverified": 1,
+     "pass": true,
+     "query": "electric car with 800 km range under 15 lakh"
+    },
+    {
+     "has_disclosure_phrase": true,
+     "has_unverified_list": true,
+     "id": "h-094",
+     "n_returned": 2,
+     "n_unverified": 2,
+     "pass": true,
+     "query": "SUV with 300 mm ground clearance under 8 lakh"
+    }
+   ],
+   "engine": "v3",
+   "violations": [
+    {
+     "category": "hinglish",
+     "classification": "parse_error",
+     "expect": {
+      "body_include": [
+       "sedan"
+      ],
+      "budget_around": 1200000,
+      "transmission_family": "automatic"
+     },
+     "fields": {
+      "budget_max": {
+       "expected": null,
+       "parsed": 1200000,
+       "parser_equals_expect": false,
+       "violations": [
+        "budget_around 1200000"
+       ]
+      },
+      "budget_min": {
+       "expected": null,
+       "parsed": null,
+       "parser_equals_expect": false,
+       "violations": [
+        "budget_around 1200000"
+       ]
+      }
+     },
+     "id": "h-030",
+     "label": {
+      "body_exclude": [],
+      "body_include": [
+       "sedan"
+      ],
+      "budget_max": 1200000,
+      "budget_min": null,
+      "excluded_features": [],
+      "fuel_exclude": [],
+      "fuel_include": [],
+      "makes_exclude": [],
+      "makes_include": [],
+      "models_include": [],
+      "numeric_max": {},
+      "numeric_min": {},
+      "reference_models": [],
+      "required_features": [],
+      "seats_min": null,
+      "transmission_exclude": [],
+      "transmission_family": "automatic",
+      "transmission_include": [],
+      "unsupported_brand": []
+     },
+     "n_violations": 4,
+     "query": "ek accha sedan batao automatic wala, budget 12 lakh ke aaspaas",
+     "unmapped_violations": [],
+     "violations": [
+      {
+       "car": "Dzire / ZXi+ AMT",
+       "constraint": "budget_around 1200000"
+      },
+      {
+       "car": "Aeris / Accomplished Petrol Automatic (AMT)",
+       "constraint": "budget_around 1200000"
+      },
+      {
+       "car": "Tigor / XZA+ AMT",
+       "constraint": "budget_around 1200000"
+      },
+      {
+       "car": "Aura / SX+ AMT",
+       "constraint": "budget_around 1200000"
+      }
+     ]
+    },
+    {
+     "category": "hinglish",
+     "classification": "parse_error",
+     "expect": {
+      "budget_max": 2000000,
+      "fuel_include": [
+       "hybrid"
+      ]
+     },
+     "fields": {
+      "fuel_include": {
+       "expected": [
+        "hybrid"
+       ],
+       "parsed": [
+        "petrol",
+        "hybrid"
+       ],
+       "parser_equals_expect": false,
+       "violations": [
+        "fuel_include ['hybrid']"
+       ]
+      }
+     },
+     "id": "h-035",
+     "label": {
+      "body_exclude": [],
+      "body_include": [],
+      "budget_max": 2000000,
+      "budget_min": null,
+      "excluded_features": [],
+      "fuel_exclude": [],
+      "fuel_include": [
+       "petrol",
+       "hybrid"
+      ],
+      "makes_exclude": [],
+      "makes_include": [],
+      "models_include": [],
+      "numeric_max": {},
+      "numeric_min": {},
+      "reference_models": [],
+      "required_features": [],
+      "seats_min": null,
+      "transmission_exclude": [],
+      "transmission_family": null,
+      "transmission_include": [],
+      "unsupported_brand": []
+     },
+     "n_violations": 8,
+     "query": "hybrid gaadi chahiye 20 lakh ke andar, petrol bachana hai",
+     "unmapped_violations": [],
+     "violations": [
+      {
+       "car": "XUV 3XO / AX5L Petrol 1.2L Turbo Manual",
+       "constraint": "fuel_include ['hybrid']"
+      },
+      {
+       "car": "Victoris / ZXI+ (O) MT",
+       "constraint": "fuel_include ['hybrid']"
+      },
+      {
+       "car": "Creta / King Edition Petrol 1.5L Automatic (DCT)",
+       "constraint": "fuel_include ['hybrid']"
+      },
+      {
+       "car": "Duster / Iconic TCe 160 MT",
+       "constraint": "fuel_include ['hybrid']"
+      },
+      {
+       "car": "Kylaq / Prestige Petrol Turbo Manual",
+       "constraint": "fuel_include ['hybrid']"
+      },
+      {
+       "car": "Syros / HTX(O) Petrol DCT",
+       "constraint": "fuel_include ['hybrid']"
+      },
+      {
+       "car": "Virtus / Topline Petrol 1.0L Turbo Manual",
+       "constraint": "fuel_include ['hybrid']"
+      },
+      {
+       "car": "Altroz / Accomplished+ S DCA",
+       "constraint": "fuel_include ['hybrid']"
+      }
+     ]
+    }
+   ]
+  },
+  "paper_demo/results/demo_v1_main.json": {
+   "counts": {
+    "disclosure_fail": 0,
+    "disclosure_pass": 4,
+    "filter_error": 0,
+    "n_records": 209,
+    "over_constrained_returned_cars_non_relaxed": 4,
+    "over_constrained_total": 15,
+    "parse_error": 0,
+    "unclassified": 0,
+    "violating_queries": 0
+   },
+   "disclosure_checks": [
+    {
+     "has_disclosure_phrase": true,
+     "has_unverified_list": true,
+     "id": "empty-04",
+     "n_returned": 1,
+     "n_unverified": 1,
+     "pass": true,
+     "query": "Tata SUV with ventilated seats under 8 lakh"
+    },
+    {
+     "has_disclosure_phrase": true,
+     "has_unverified_list": true,
+     "id": "empty-06",
+     "n_returned": 4,
+     "n_unverified": 4,
+     "pass": true,
+     "query": "CNG SUV with ADAS"
+    },
+    {
+     "has_disclosure_phrase": true,
+     "has_unverified_list": true,
+     "id": "empty-08",
+     "n_returned": 4,
+     "n_unverified": 4,
+     "pass": true,
+     "query": "electric car with 900 km range"
+    },
+    {
+     "has_disclosure_phrase": true,
+     "has_unverified_list": true,
+     "id": "empty-11",
+     "n_returned": 4,
+     "n_unverified": 4,
+     "pass": true,
+     "query": "sunroof hatchback under 5 lakh"
+    }
+   ],
+   "engine": "v3",
+   "violations": []
+  }
+ }
+}

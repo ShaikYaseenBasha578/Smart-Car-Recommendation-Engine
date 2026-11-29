@@ -1,0 +1,825 @@
+{
+ "files": {
+  "paper_demo/results/demo_v1_heldout.json": {
+   "categories": {
+    "hinglish": {
+     "n_cars_non_relaxed": 28,
+     "n_queries": 28,
+     "n_relaxed": 0,
+     "n_verified": 24,
+     "n_verified_ignoring_violations": 26,
+     "n_zero_violations": 26,
+     "parse": {
+      "exact_match_share": 0.9285714285714286,
+      "fn": 2,
+      "fp": 2,
+      "micro_precision": 0.9777777777777777,
+      "micro_recall": 0.9777777777777777,
+      "n_exact": 26,
+      "n_labelled": 28,
+      "tp": 88
+     }
+    },
+    "named_make_model": {
+     "n_cars_non_relaxed": 9,
+     "n_queries": 10,
+     "n_relaxed": 1,
+     "n_verified": 9,
+     "n_verified_ignoring_violations": 9,
+     "n_zero_violations": 9,
+     "parse": {
+      "exact_match_share": 0.6,
+      "fn": 0,
+      "fp": 5,
+      "micro_precision": 0.8484848484848485,
+      "micro_recall": 1.0,
+      "n_exact": 6,
+      "n_labelled": 10,
+      "tp": 28
+     }
+    },
+    "negations": {
+     "n_cars_non_relaxed": 15,
+     "n_queries": 15,
+     "n_relaxed": 0,
+     "n_verified": 15,
+     "n_verified_ignoring_violations": 15,
+     "n_zero_violations": 15,
+     "parse": {
+      "exact_match_share": 0.8666666666666667,
+      "fn": 1,
+      "fp": 2,
+      "micro_precision": 0.967741935483871,
+      "micro_recall": 0.9836065573770492,
+      "n_exact": 13,
+      "n_labelled": 15,
+      "tp": 60
+     }
+    },
+    "numeric_bounds": {
+     "n_cars_non_relaxed": 10,
+     "n_queries": 10,
+     "n_relaxed": 0,
+     "n_verified": 7,
+     "n_verified_ignoring_violations": 7,
+     "n_zero_violations": 10,
+     "parse": {
+      "exact_match_share": 1.0,
+      "fn": 0,
+      "fp": 0,
+      "micro_precision": 1.0,
+      "micro_recall": 1.0,
+      "n_exact": 10,
+      "n_labelled": 10,
+      "tp": 31
+     }
+    },
+    "over_constrained": {
+     "n_cars_non_relaxed": 4,
+     "n_queries": 10,
+     "n_relaxed": 6,
+     "n_verified": 0,
+     "n_verified_ignoring_violations": 0,
+     "n_zero_violations": 4,
+     "parse": {
+      "exact_match_share": 1.0,
+      "fn": 0,
+      "fp": 0,
+      "micro_precision": 1.0,
+      "micro_recall": 1.0,
+      "n_exact": 10,
+      "n_labelled": 10,
+      "tp": 36
+     }
+    },
+    "paraphrase": {
+     "n_cars_non_relaxed": 15,
+     "n_queries": 15,
+     "n_relaxed": 0,
+     "n_verified": 12,
+     "n_verified_ignoring_violations": 12,
+     "n_zero_violations": 15,
+     "parse": {
+      "exact_match_share": 1.0,
+      "fn": 0,
+      "fp": 0,
+      "micro_precision": 1.0,
+      "micro_recall": 1.0,
+      "n_exact": 15,
+      "n_labelled": 15,
+      "tp": 54
+     }
+    },
+    "plain_english": {
+     "n_cars_non_relaxed": 20,
+     "n_queries": 22,
+     "n_relaxed": 2,
+     "n_verified": 18,
+     "n_verified_ignoring_violations": 18,
+     "n_zero_violations": 20,
+     "parse": {
+      "exact_match_share": 0.9545454545454546,
+      "fn": 0,
+      "fp": 1,
+      "micro_precision": 0.989247311827957,
+      "micro_recall": 1.0,
+      "n_exact": 21,
+      "n_labelled": 22,
+      "tp": 92
+     }
+    },
+    "unsupported_brand": {
+     "n_cars_non_relaxed": 1,
+     "n_queries": 5,
+     "n_relaxed": 0,
+     "n_verified": 1,
+     "n_verified_ignoring_violations": 1,
+     "n_zero_violations": 1,
+     "parse": {
+      "exact_match_share": 0.8,
+      "fn": 1,
+      "fp": 0,
+      "micro_precision": 1.0,
+      "micro_recall": 0.8,
+      "n_exact": 4,
+      "n_labelled": 5,
+      "tp": 4
+     }
+    },
+    "vague": {
+     "n_cars_non_relaxed": 5,
+     "n_queries": 5,
+     "n_relaxed": 0,
+     "n_verified": 5,
+     "n_verified_ignoring_violations": 5,
+     "n_zero_violations": 5,
+     "parse": {
+      "exact_match_share": 1.0,
+      "fn": 0,
+      "fp": 0,
+      "micro_precision": null,
+      "micro_recall": null,
+      "n_exact": 5,
+      "n_labelled": 5,
+      "tp": 0
+     }
+    }
+   },
+   "engine": "v3",
+   "highlight": {
+    "hinglish": {
+     "n_cars_non_relaxed": 28,
+     "n_queries": 28,
+     "n_relaxed": 0,
+     "n_verified": 24,
+     "n_verified_ignoring_violations": 26,
+     "n_zero_violations": 26,
+     "parse": {
+      "exact_match_share": 0.9285714285714286,
+      "fn": 2,
+      "fp": 2,
+      "micro_precision": 0.9777777777777777,
+      "micro_recall": 0.9777777777777777,
+      "n_exact": 26,
+      "n_labelled": 28,
+      "tp": 88
+     }
+    },
+    "plain_english": {
+     "n_cars_non_relaxed": 20,
+     "n_queries": 22,
+     "n_relaxed": 2,
+     "n_verified": 18,
+     "n_verified_ignoring_violations": 18,
+     "n_zero_violations": 20,
+     "parse": {
+      "exact_match_share": 0.9545454545454546,
+      "fn": 0,
+      "fp": 1,
+      "micro_precision": 0.989247311827957,
+      "micro_recall": 1.0,
+      "n_exact": 21,
+      "n_labelled": 22,
+      "tp": 92
+     }
+    }
+   },
+   "overall": {
+    "n_cars_non_relaxed": 107,
+    "n_queries": 120,
+    "n_relaxed": 9,
+    "n_verified": 91,
+    "n_verified_ignoring_violations": 93,
+    "n_zero_violations": 105,
+    "parse": {
+     "exact_match_share": 0.9166666666666666,
+     "fn": 4,
+     "fp": 10,
+     "micro_precision": 0.9751861042183623,
+     "micro_recall": 0.9899244332493703,
+     "n_exact": 110,
+     "n_labelled": 120,
+     "tp": 393
+    }
+   },
+   "paraphrase_groups": {
+    "hp-1": {
+     "all_parse_exact": true,
+     "intent_fp_identical": true,
+     "labels_identical": true,
+     "n": 3,
+     "queries": [
+      {
+       "id": "h-106",
+       "parse_exact": true,
+       "query": "I'd like a petrol automatic hatchback that costs less than 8 lakh"
+      },
+      {
+       "id": "h-107",
+       "parse_exact": true,
+       "query": "8 lakh se kam mein petrol automatic hatchback chahiye"
+      },
+      {
+       "id": "h-108",
+       "parse_exact": true,
+       "query": "petrol automtic hatchbk 8L max"
+      }
+     ]
+    },
+    "hp-2": {
+     "all_parse_exact": true,
+     "intent_fp_identical": true,
+     "labels_identical": true,
+     "n": 3,
+     "queries": [
+      {
+       "id": "h-109",
+       "parse_exact": true,
+       "query": "Diesel SUV with seven seats, anything up to 25 lakh"
+      },
+      {
+       "id": "h-110",
+       "parse_exact": true,
+       "query": "25 lakh tak ki diesel SUV, 7 seater chahiye"
+      },
+      {
+       "id": "h-111",
+       "parse_exact": true,
+       "query": "disel suv 7 seatr 25 lac"
+      }
+     ]
+    },
+    "hp-3": {
+     "all_parse_exact": true,
+     "intent_fp_identical": true,
+     "labels_identical": true,
+     "n": 3,
+     "queries": [
+      {
+       "id": "h-112",
+       "parse_exact": true,
+       "query": "An electric car below 15 lakh that has a 360 degree camera"
+      },
+      {
+       "id": "h-113",
+       "parse_exact": true,
+       "query": "15 lakh ke neeche electric gaadi jisme 360 camera ho"
+      },
+      {
+       "id": "h-114",
+       "parse_exact": true,
+       "query": "electric car 15L 360 cam"
+      }
+     ]
+    },
+    "hp-4": {
+     "all_parse_exact": true,
+     "intent_fp_identical": true,
+     "labels_identical": true,
+     "n": 3,
+     "queries": [
+      {
+       "id": "h-115",
+       "parse_exact": true,
+       "query": "CNG hatchback, max budget 7 lakh"
+      },
+      {
+       "id": "h-116",
+       "parse_exact": true,
+       "query": "7 lakh tak ek CNG hatchback dikhao"
+      },
+      {
+       "id": "h-117",
+       "parse_exact": true,
+       "query": "cng hatchbck under 7 lac pls"
+      }
+     ]
+    },
+    "hp-5": {
+     "all_parse_exact": true,
+     "intent_fp_identical": true,
+     "labels_identical": true,
+     "n": 3,
+     "queries": [
+      {
+       "id": "h-118",
+       "parse_exact": true,
+       "query": "Hyundai SUV in petrol with a sunroof"
+      },
+      {
+       "id": "h-119",
+       "parse_exact": true,
+       "query": "Hyundai ki petrol SUV jisme sunroof ho"
+      },
+      {
+       "id": "h-120",
+       "parse_exact": true,
+       "query": "hyundai petrol suv sunrof"
+      }
+     ]
+    }
+   },
+   "paraphrase_summary": {
+    "groups": 5,
+    "labels_identical": 5
+   }
+  },
+  "paper_demo/results/demo_v1_main.json": {
+   "categories": {
+    "budget_phrasing": {
+     "n_cars_non_relaxed": 20,
+     "n_queries": 20,
+     "n_relaxed": 0,
+     "n_verified": 20,
+     "n_verified_ignoring_violations": 20,
+     "n_zero_violations": 20,
+     "parse": {
+      "exact_match_share": 1.0,
+      "fn": 0,
+      "fp": 0,
+      "micro_precision": 1.0,
+      "micro_recall": 1.0,
+      "n_exact": 20,
+      "n_labelled": 20,
+      "tp": 26
+     }
+    },
+    "hinglish": {
+     "n_cars_non_relaxed": 34,
+     "n_queries": 34,
+     "n_relaxed": 0,
+     "n_verified": 34,
+     "n_verified_ignoring_violations": 34,
+     "n_zero_violations": 34,
+     "parse": {
+      "exact_match_share": 1.0,
+      "fn": 0,
+      "fp": 0,
+      "micro_precision": 1.0,
+      "micro_recall": 1.0,
+      "n_exact": 34,
+      "n_labelled": 34,
+      "tp": 79
+     }
+    },
+    "named_make_model": {
+     "n_cars_non_relaxed": 15,
+     "n_queries": 15,
+     "n_relaxed": 0,
+     "n_verified": 15,
+     "n_verified_ignoring_violations": 15,
+     "n_zero_violations": 15,
+     "parse": {
+      "exact_match_share": 0.6666666666666666,
+      "fn": 0,
+      "fp": 5,
+      "micro_precision": 0.8484848484848485,
+      "micro_recall": 1.0,
+      "n_exact": 10,
+      "n_labelled": 15,
+      "tp": 28
+     }
+    },
+    "negations": {
+     "n_cars_non_relaxed": 25,
+     "n_queries": 25,
+     "n_relaxed": 0,
+     "n_verified": 25,
+     "n_verified_ignoring_violations": 25,
+     "n_zero_violations": 25,
+     "parse": {
+      "exact_match_share": 1.0,
+      "fn": 0,
+      "fp": 0,
+      "micro_precision": 1.0,
+      "micro_recall": 1.0,
+      "n_exact": 25,
+      "n_labelled": 25,
+      "tp": 46
+     }
+    },
+    "numeric_bounds": {
+     "n_cars_non_relaxed": 15,
+     "n_queries": 15,
+     "n_relaxed": 0,
+     "n_verified": 12,
+     "n_verified_ignoring_violations": 12,
+     "n_zero_violations": 15,
+     "parse": {
+      "exact_match_share": 1.0,
+      "fn": 0,
+      "fp": 0,
+      "micro_precision": 1.0,
+      "micro_recall": 1.0,
+      "n_exact": 15,
+      "n_labelled": 15,
+      "tp": 25
+     }
+    },
+    "over_constrained": {
+     "n_cars_non_relaxed": 4,
+     "n_queries": 15,
+     "n_relaxed": 11,
+     "n_verified": 0,
+     "n_verified_ignoring_violations": 0,
+     "n_zero_violations": 4,
+     "parse": {
+      "exact_match_share": 1.0,
+      "fn": 0,
+      "fp": 0,
+      "micro_precision": 1.0,
+      "micro_recall": 1.0,
+      "n_exact": 15,
+      "n_labelled": 15,
+      "tp": 48
+     }
+    },
+    "paraphrase": {
+     "n_cars_non_relaxed": 30,
+     "n_queries": 30,
+     "n_relaxed": 0,
+     "n_verified": 30,
+     "n_verified_ignoring_violations": 30,
+     "n_zero_violations": 30,
+     "parse": {
+      "exact_match_share": 1.0,
+      "fn": 0,
+      "fp": 0,
+      "micro_precision": 1.0,
+      "micro_recall": 1.0,
+      "n_exact": 30,
+      "n_labelled": 30,
+      "tp": 78
+     }
+    },
+    "plain_english": {
+     "n_cars_non_relaxed": 40,
+     "n_queries": 40,
+     "n_relaxed": 0,
+     "n_verified": 36,
+     "n_verified_ignoring_violations": 36,
+     "n_zero_violations": 40,
+     "parse": {
+      "exact_match_share": 1.0,
+      "fn": 0,
+      "fp": 0,
+      "micro_precision": 1.0,
+      "micro_recall": 1.0,
+      "n_exact": 40,
+      "n_labelled": 40,
+      "tp": 121
+     }
+    },
+    "unsupported_brand": {
+     "n_cars_non_relaxed": 0,
+     "n_queries": 5,
+     "n_relaxed": 0,
+     "n_verified": 0,
+     "n_verified_ignoring_violations": 0,
+     "n_zero_violations": 0,
+     "parse": {
+      "exact_match_share": 1.0,
+      "fn": 0,
+      "fp": 0,
+      "micro_precision": 1.0,
+      "micro_recall": 1.0,
+      "n_exact": 5,
+      "n_labelled": 5,
+      "tp": 5
+     }
+    },
+    "vague": {
+     "n_cars_non_relaxed": 10,
+     "n_queries": 10,
+     "n_relaxed": 0,
+     "n_verified": 10,
+     "n_verified_ignoring_violations": 10,
+     "n_zero_violations": 10,
+     "parse": {
+      "exact_match_share": 1.0,
+      "fn": 0,
+      "fp": 0,
+      "micro_precision": null,
+      "micro_recall": null,
+      "n_exact": 10,
+      "n_labelled": 10,
+      "tp": 0
+     }
+    }
+   },
+   "engine": "v3",
+   "highlight": {
+    "hinglish": {
+     "n_cars_non_relaxed": 34,
+     "n_queries": 34,
+     "n_relaxed": 0,
+     "n_verified": 34,
+     "n_verified_ignoring_violations": 34,
+     "n_zero_violations": 34,
+     "parse": {
+      "exact_match_share": 1.0,
+      "fn": 0,
+      "fp": 0,
+      "micro_precision": 1.0,
+      "micro_recall": 1.0,
+      "n_exact": 34,
+      "n_labelled": 34,
+      "tp": 79
+     }
+    },
+    "plain_english": {
+     "n_cars_non_relaxed": 40,
+     "n_queries": 40,
+     "n_relaxed": 0,
+     "n_verified": 36,
+     "n_verified_ignoring_violations": 36,
+     "n_zero_violations": 40,
+     "parse": {
+      "exact_match_share": 1.0,
+      "fn": 0,
+      "fp": 0,
+      "micro_precision": 1.0,
+      "micro_recall": 1.0,
+      "n_exact": 40,
+      "n_labelled": 40,
+      "tp": 121
+     }
+    }
+   },
+   "overall": {
+    "n_cars_non_relaxed": 193,
+    "n_queries": 209,
+    "n_relaxed": 11,
+    "n_verified": 182,
+    "n_verified_ignoring_violations": 182,
+    "n_zero_violations": 193,
+    "parse": {
+     "exact_match_share": 0.9760765550239234,
+     "fn": 0,
+     "fp": 5,
+     "micro_precision": 0.9891540130151844,
+     "micro_recall": 1.0,
+     "n_exact": 204,
+     "n_labelled": 209,
+     "tp": 456
+    }
+   },
+   "paraphrase_groups": {
+    "g01": {
+     "all_parse_exact": true,
+     "intent_fp_identical": true,
+     "labels_identical": true,
+     "n": 3,
+     "queries": [
+      {
+       "id": "para-g01-a",
+       "parse_exact": true,
+       "query": "automatic SUV under 15 lakh"
+      },
+      {
+       "id": "para-g01-b",
+       "parse_exact": true,
+       "query": "15 lakh tak automatic SUV chahiye"
+      },
+      {
+       "id": "para-g01-c",
+       "parse_exact": true,
+       "query": "I need an SUV with an automatic gearbox, maximum budget 15 lakh"
+      }
+     ]
+    },
+    "g02": {
+     "all_parse_exact": true,
+     "intent_fp_identical": true,
+     "labels_identical": true,
+     "n": 3,
+     "queries": [
+      {
+       "id": "para-g02-a",
+       "parse_exact": true,
+       "query": "7 seater diesel car"
+      },
+      {
+       "id": "para-g02-b",
+       "parse_exact": true,
+       "query": "diesel gaadi 7 seater wali"
+      },
+      {
+       "id": "para-g02-c",
+       "parse_exact": true,
+       "query": "I want a diesel with 7 seats"
+      }
+     ]
+    },
+    "g03": {
+     "all_parse_exact": true,
+     "intent_fp_identical": true,
+     "labels_identical": true,
+     "n": 3,
+     "queries": [
+      {
+       "id": "para-g03-a",
+       "parse_exact": true,
+       "query": "electric hatchback"
+      },
+      {
+       "id": "para-g03-b",
+       "parse_exact": true,
+       "query": "electric hatchback chahiye"
+      },
+      {
+       "id": "para-g03-c",
+       "parse_exact": true,
+       "query": "EV hatchback"
+      }
+     ]
+    },
+    "g04": {
+     "all_parse_exact": true,
+     "intent_fp_identical": true,
+     "labels_identical": true,
+     "n": 3,
+     "queries": [
+      {
+       "id": "para-g04-a",
+       "parse_exact": true,
+       "query": "CNG hatchback under 8 lakh"
+      },
+      {
+       "id": "para-g04-b",
+       "parse_exact": true,
+       "query": "8 lakh tak CNG hatchback"
+      },
+      {
+       "id": "para-g04-c",
+       "parse_exact": true,
+       "query": "hatchback with CNG, budget 8 lakh"
+      }
+     ]
+    },
+    "g05": {
+     "all_parse_exact": true,
+     "intent_fp_identical": true,
+     "labels_identical": true,
+     "n": 3,
+     "queries": [
+      {
+       "id": "para-g05-a",
+       "parse_exact": true,
+       "query": "sunroof SUV under 15 lakh"
+      },
+      {
+       "id": "para-g05-b",
+       "parse_exact": true,
+       "query": "15 lakh ke andar sunroof wali SUV"
+      },
+      {
+       "id": "para-g05-c",
+       "parse_exact": true,
+       "query": "SUV with a sunroof, budget 15 lakh"
+      }
+     ]
+    },
+    "g06": {
+     "all_parse_exact": true,
+     "intent_fp_identical": true,
+     "labels_identical": true,
+     "n": 3,
+     "queries": [
+      {
+       "id": "para-g06-a",
+       "parse_exact": true,
+       "query": "petrol automatic, no diesel"
+      },
+      {
+       "id": "para-g06-b",
+       "parse_exact": true,
+       "query": "diesel nahi chahiye, petrol automatic chahiye"
+      },
+      {
+       "id": "para-g06-c",
+       "parse_exact": true,
+       "query": "automatic petrol car, not diesel"
+      }
+     ]
+    },
+    "g07": {
+     "all_parse_exact": true,
+     "intent_fp_identical": true,
+     "labels_identical": true,
+     "n": 3,
+     "queries": [
+      {
+       "id": "para-g07-a",
+       "parse_exact": true,
+       "query": "Tata SUV"
+      },
+      {
+       "id": "para-g07-b",
+       "parse_exact": true,
+       "query": "Tata ki SUV chahiye"
+      },
+      {
+       "id": "para-g07-c",
+       "parse_exact": true,
+       "query": "SUV from Tata"
+      }
+     ]
+    },
+    "g08": {
+     "all_parse_exact": true,
+     "intent_fp_identical": true,
+     "labels_identical": true,
+     "n": 3,
+     "queries": [
+      {
+       "id": "para-g08-a",
+       "parse_exact": true,
+       "query": "5 star safety SUV under 20 lakh"
+      },
+      {
+       "id": "para-g08-b",
+       "parse_exact": true,
+       "query": "5 star safety wali SUV 20 lakh tak"
+      },
+      {
+       "id": "para-g08-c",
+       "parse_exact": true,
+       "query": "SUV with 5-star safety rating, up to 20 lakh"
+      }
+     ]
+    },
+    "g09": {
+     "all_parse_exact": true,
+     "intent_fp_identical": true,
+     "labels_identical": true,
+     "n": 3,
+     "queries": [
+      {
+       "id": "para-g09-a",
+       "parse_exact": true,
+       "query": "SUV with ADAS under 25 lakh"
+      },
+      {
+       "id": "para-g09-b",
+       "parse_exact": true,
+       "query": "ADAS wali SUV 25 lakh tak"
+      },
+      {
+       "id": "para-g09-c",
+       "parse_exact": true,
+       "query": "I want an SUV having ADAS, max 25 lakh"
+      }
+     ]
+    },
+    "g10": {
+     "all_parse_exact": true,
+     "intent_fp_identical": true,
+     "labels_identical": true,
+     "n": 3,
+     "queries": [
+      {
+       "id": "para-g10-a",
+       "parse_exact": true,
+       "query": "hybrid SUV"
+      },
+      {
+       "id": "para-g10-b",
+       "parse_exact": true,
+       "query": "hybrid SUV chahiye"
+      },
+      {
+       "id": "para-g10-c",
+       "parse_exact": true,
+       "query": "SUV with hybrid engine"
+      }
+     ]
+    }
+   },
+   "paraphrase_summary": {
+    "groups": 10,
+    "labels_identical": 10
+   }
+  }
+ }
+}

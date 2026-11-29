@@ -1,0 +1,2243 @@
+{
+ "base_url": "https://carrec.onrender.com",
+ "cold_start": {
+  "attempts": [
+   {
+    "error": "TimeoutError: The read operation timed out",
+    "ms": 30131.8,
+    "status": 0,
+    "t_s": 30.1
+   },
+   {
+    "error": null,
+    "ms": 2194.9,
+    "status": 200,
+    "t_s": 37.3
+   }
+  ],
+  "ready": true,
+  "seconds_to_200": 37.3
+ },
+ "compare": 20,
+ "comparisons": [
+  {
+   "id": "named-05",
+   "live": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Mahindra",
+      "XUV 3XO"
+     ],
+     [
+      "Skoda",
+      "Kylaq"
+     ],
+     [
+      "Kia",
+      "Syros"
+     ],
+     [
+      "Maruti Suzuki",
+      "Fronx"
+     ],
+     [
+      "Hyundai",
+      "Venue"
+     ],
+     [
+      "Toyota",
+      "Urban Cruiser Taisor"
+     ],
+     [
+      "Tata",
+      "Nexon EV"
+     ],
+     [
+      "Maruti Suzuki",
+      "Victoris"
+     ]
+    ]
+   },
+   "mismatches": [],
+   "offline": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Mahindra",
+      "XUV 3XO"
+     ],
+     [
+      "Skoda",
+      "Kylaq"
+     ],
+     [
+      "Kia",
+      "Syros"
+     ],
+     [
+      "Maruti Suzuki",
+      "Fronx"
+     ],
+     [
+      "Hyundai",
+      "Venue"
+     ],
+     [
+      "Toyota",
+      "Urban Cruiser Taisor"
+     ],
+     [
+      "Tata",
+      "Nexon EV"
+     ],
+     [
+      "Maruti Suzuki",
+      "Victoris"
+     ]
+    ]
+   },
+   "query": "cars similar to Nexon"
+  },
+  {
+   "id": "neg-01",
+   "live": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Mahindra",
+      "XUV 3XO"
+     ],
+     [
+      "Mahindra",
+      "XEV 9S"
+     ],
+     [
+      "Skoda",
+      "Kylaq"
+     ],
+     [
+      "Maruti Suzuki",
+      "Victoris"
+     ],
+     [
+      "Renault",
+      "Duster"
+     ],
+     [
+      "Hyundai",
+      "Creta"
+     ],
+     [
+      "Maruti Suzuki",
+      "Dzire"
+     ],
+     [
+      "Kia",
+      "Carens Clavis EV"
+     ]
+    ]
+   },
+   "mismatches": [],
+   "offline": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Mahindra",
+      "XUV 3XO"
+     ],
+     [
+      "Mahindra",
+      "XEV 9S"
+     ],
+     [
+      "Skoda",
+      "Kylaq"
+     ],
+     [
+      "Maruti Suzuki",
+      "Victoris"
+     ],
+     [
+      "Renault",
+      "Duster"
+     ],
+     [
+      "Hyundai",
+      "Creta"
+     ],
+     [
+      "Maruti Suzuki",
+      "Dzire"
+     ],
+     [
+      "Kia",
+      "Carens Clavis EV"
+     ]
+    ]
+   },
+   "query": "no diesel"
+  },
+  {
+   "id": "para-g03-b",
+   "live": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Tata",
+      "Tiago EV"
+     ]
+    ]
+   },
+   "mismatches": [],
+   "offline": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Tata",
+      "Tiago EV"
+     ]
+    ]
+   },
+   "query": "electric hatchback chahiye"
+  },
+  {
+   "id": "named-11",
+   "live": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Tata",
+      "Nexon"
+     ],
+     [
+      "Skoda",
+      "Kylaq"
+     ],
+     [
+      "Maruti Suzuki",
+      "Fronx"
+     ],
+     [
+      "Kia",
+      "Syros"
+     ],
+     [
+      "Toyota",
+      "Urban Cruiser Taisor"
+     ],
+     [
+      "Hyundai",
+      "Venue"
+     ],
+     [
+      "Tata",
+      "Punch EV"
+     ],
+     [
+      "Maruti Suzuki",
+      "Victoris"
+     ]
+    ]
+   },
+   "mismatches": [],
+   "offline": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Tata",
+      "Nexon"
+     ],
+     [
+      "Skoda",
+      "Kylaq"
+     ],
+     [
+      "Maruti Suzuki",
+      "Fronx"
+     ],
+     [
+      "Kia",
+      "Syros"
+     ],
+     [
+      "Toyota",
+      "Urban Cruiser Taisor"
+     ],
+     [
+      "Hyundai",
+      "Venue"
+     ],
+     [
+      "Tata",
+      "Punch EV"
+     ],
+     [
+      "Maruti Suzuki",
+      "Victoris"
+     ]
+    ]
+   },
+   "query": "like XUV 3XO under 14 lakh"
+  },
+  {
+   "id": "num-04",
+   "live": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Maruti Suzuki",
+      "Swift"
+     ],
+     [
+      "Hyundai",
+      "Grand i10 Nios"
+     ],
+     [
+      "Tata",
+      "Tiago"
+     ],
+     [
+      "Tata",
+      "Altroz"
+     ],
+     [
+      "Tata",
+      "Tiago EV"
+     ],
+     [
+      "Maruti Suzuki",
+      "S-Presso"
+     ],
+     [
+      "Maruti Suzuki",
+      "Celerio"
+     ],
+     [
+      "Maruti Suzuki",
+      "Alto K10"
+     ]
+    ]
+   },
+   "mismatches": [],
+   "offline": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Maruti Suzuki",
+      "Swift"
+     ],
+     [
+      "Hyundai",
+      "Grand i10 Nios"
+     ],
+     [
+      "Tata",
+      "Tiago"
+     ],
+     [
+      "Tata",
+      "Altroz"
+     ],
+     [
+      "Tata",
+      "Tiago EV"
+     ],
+     [
+      "Maruti Suzuki",
+      "S-Presso"
+     ],
+     [
+      "Maruti Suzuki",
+      "Celerio"
+     ],
+     [
+      "Maruti Suzuki",
+      "Alto K10"
+     ]
+    ]
+   },
+   "query": "hatchback with boot space under 300 litres"
+  },
+  {
+   "id": "budget-03",
+   "live": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Nissan",
+      "Magnite"
+     ],
+     [
+      "Tata",
+      "Tiago"
+     ],
+     [
+      "Maruti Suzuki",
+      "Dzire"
+     ],
+     [
+      "Maruti Suzuki",
+      "Swift"
+     ],
+     [
+      "Tata",
+      "Aeris"
+     ],
+     [
+      "Hyundai",
+      "Grand i10 Nios"
+     ],
+     [
+      "Toyota",
+      "Urban Cruiser Taisor"
+     ],
+     [
+      "Renault",
+      "Kiger"
+     ]
+    ]
+   },
+   "mismatches": [],
+   "offline": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Nissan",
+      "Magnite"
+     ],
+     [
+      "Tata",
+      "Tiago"
+     ],
+     [
+      "Maruti Suzuki",
+      "Dzire"
+     ],
+     [
+      "Maruti Suzuki",
+      "Swift"
+     ],
+     [
+      "Tata",
+      "Aeris"
+     ],
+     [
+      "Hyundai",
+      "Grand i10 Nios"
+     ],
+     [
+      "Toyota",
+      "Urban Cruiser Taisor"
+     ],
+     [
+      "Renault",
+      "Kiger"
+     ]
+    ]
+   },
+   "query": "below 7.5 L"
+  },
+  {
+   "id": "budget-06",
+   "live": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Mahindra",
+      "XUV 3XO"
+     ],
+     [
+      "Tata",
+      "Nexon"
+     ],
+     [
+      "Skoda",
+      "Kylaq"
+     ],
+     [
+      "Kia",
+      "Syros"
+     ],
+     [
+      "Maruti Suzuki",
+      "Fronx"
+     ],
+     [
+      "Hyundai",
+      "Venue"
+     ],
+     [
+      "Volkswagen",
+      "Virtus"
+     ],
+     [
+      "Toyota",
+      "Rumion"
+     ]
+    ]
+   },
+   "mismatches": [],
+   "offline": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Mahindra",
+      "XUV 3XO"
+     ],
+     [
+      "Tata",
+      "Nexon"
+     ],
+     [
+      "Skoda",
+      "Kylaq"
+     ],
+     [
+      "Kia",
+      "Syros"
+     ],
+     [
+      "Maruti Suzuki",
+      "Fronx"
+     ],
+     [
+      "Hyundai",
+      "Venue"
+     ],
+     [
+      "Volkswagen",
+      "Virtus"
+     ],
+     [
+      "Toyota",
+      "Rumion"
+     ]
+    ]
+   },
+   "query": "10-15 lakh"
+  },
+  {
+   "id": "neg-08",
+   "live": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Maruti Suzuki",
+      "Fronx"
+     ],
+     [
+      "Tata",
+      "Nexon"
+     ],
+     [
+      "Maruti Suzuki",
+      "Victoris"
+     ],
+     [
+      "Maruti Suzuki",
+      "Grand Vitara"
+     ],
+     [
+      "Toyota",
+      "Urban Cruiser Taisor"
+     ],
+     [
+      "Honda",
+      "Amaze"
+     ],
+     [
+      "Maruti Suzuki",
+      "Dzire"
+     ],
+     [
+      "Nissan",
+      "Magnite"
+     ]
+    ]
+   },
+   "mismatches": [],
+   "offline": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Maruti Suzuki",
+      "Fronx"
+     ],
+     [
+      "Tata",
+      "Nexon"
+     ],
+     [
+      "Maruti Suzuki",
+      "Victoris"
+     ],
+     [
+      "Maruti Suzuki",
+      "Grand Vitara"
+     ],
+     [
+      "Toyota",
+      "Urban Cruiser Taisor"
+     ],
+     [
+      "Honda",
+      "Amaze"
+     ],
+     [
+      "Maruti Suzuki",
+      "Dzire"
+     ],
+     [
+      "Nissan",
+      "Magnite"
+     ]
+    ]
+   },
+   "query": "no sunroof"
+  },
+  {
+   "id": "neg-17",
+   "live": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Skoda",
+      "Kylaq"
+     ],
+     [
+      "Mahindra",
+      "XUV 3XO"
+     ],
+     [
+      "Maruti Suzuki",
+      "Victoris"
+     ],
+     [
+      "Maruti Suzuki",
+      "Fronx"
+     ],
+     [
+      "Hyundai",
+      "Venue"
+     ],
+     [
+      "Toyota",
+      "Urban Cruiser Taisor"
+     ],
+     [
+      "Toyota",
+      "Urban Cruiser Hyryder"
+     ],
+     [
+      "Kia",
+      "Syros"
+     ]
+    ]
+   },
+   "mismatches": [],
+   "offline": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Skoda",
+      "Kylaq"
+     ],
+     [
+      "Mahindra",
+      "XUV 3XO"
+     ],
+     [
+      "Maruti Suzuki",
+      "Victoris"
+     ],
+     [
+      "Maruti Suzuki",
+      "Fronx"
+     ],
+     [
+      "Hyundai",
+      "Venue"
+     ],
+     [
+      "Toyota",
+      "Urban Cruiser Taisor"
+     ],
+     [
+      "Toyota",
+      "Urban Cruiser Hyryder"
+     ],
+     [
+      "Kia",
+      "Syros"
+     ]
+    ]
+   },
+   "query": "petrol SUV without a 360 camera"
+  },
+  {
+   "id": "budget-18",
+   "live": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Mahindra",
+      "XEV 9S"
+     ],
+     [
+      "Tata",
+      "Harrier EV"
+     ],
+     [
+      "Mahindra",
+      "XEV 9e"
+     ],
+     [
+      "Hyundai",
+      "Creta Electric"
+     ],
+     [
+      "Tata",
+      "Harrier"
+     ],
+     [
+      "Toyota",
+      "Innova Hycross"
+     ],
+     [
+      "Tata",
+      "Safari"
+     ],
+     [
+      "MG",
+      "Majestor"
+     ]
+    ]
+   },
+   "mismatches": [],
+   "offline": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Mahindra",
+      "XEV 9S"
+     ],
+     [
+      "Tata",
+      "Harrier EV"
+     ],
+     [
+      "Mahindra",
+      "XEV 9e"
+     ],
+     [
+      "Hyundai",
+      "Creta Electric"
+     ],
+     [
+      "Tata",
+      "Harrier"
+     ],
+     [
+      "Toyota",
+      "Innova Hycross"
+     ],
+     [
+      "Tata",
+      "Safari"
+     ],
+     [
+      "MG",
+      "Majestor"
+     ]
+    ]
+   },
+   "query": "over 25 lakh"
+  },
+  {
+   "id": "plain-05",
+   "live": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Tata",
+      "Punch EV"
+     ],
+     [
+      "Mahindra",
+      "XUV 3XO EV"
+     ],
+     [
+      "Tata",
+      "Tiago EV"
+     ],
+     [
+      "Tata",
+      "Nexon EV"
+     ],
+     [
+      "Kia",
+      "Syros EV"
+     ],
+     [
+      "MG",
+      "Windsor EV"
+     ],
+     [
+      "Tata",
+      "Tigor EV"
+     ]
+    ]
+   },
+   "mismatches": [],
+   "offline": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Tata",
+      "Punch EV"
+     ],
+     [
+      "Mahindra",
+      "XUV 3XO EV"
+     ],
+     [
+      "Tata",
+      "Tiago EV"
+     ],
+     [
+      "Tata",
+      "Nexon EV"
+     ],
+     [
+      "Kia",
+      "Syros EV"
+     ],
+     [
+      "MG",
+      "Windsor EV"
+     ],
+     [
+      "Tata",
+      "Tigor EV"
+     ]
+    ]
+   },
+   "query": "electric car under 15 lakh"
+  },
+  {
+   "id": "budget-08",
+   "live": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Maruti Suzuki",
+      "Celerio"
+     ],
+     [
+      "Hyundai",
+      "Exter"
+     ],
+     [
+      "Maruti Suzuki",
+      "S-Presso"
+     ],
+     [
+      "Maruti Suzuki",
+      "Alto K10"
+     ],
+     [
+      "Maruti Suzuki",
+      "Swift"
+     ],
+     [
+      "Maruti Suzuki",
+      "Baleno"
+     ],
+     [
+      "Tata",
+      "Tiago"
+     ],
+     [
+      "Renault",
+      "Kiger"
+     ]
+    ]
+   },
+   "mismatches": [],
+   "offline": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Maruti Suzuki",
+      "Celerio"
+     ],
+     [
+      "Hyundai",
+      "Exter"
+     ],
+     [
+      "Maruti Suzuki",
+      "S-Presso"
+     ],
+     [
+      "Maruti Suzuki",
+      "Alto K10"
+     ],
+     [
+      "Maruti Suzuki",
+      "Swift"
+     ],
+     [
+      "Maruti Suzuki",
+      "Baleno"
+     ],
+     [
+      "Tata",
+      "Tiago"
+     ],
+     [
+      "Renault",
+      "Kiger"
+     ]
+    ]
+   },
+   "query": "upto 6 lakhs"
+  },
+  {
+   "id": "unsup-03",
+   "live": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": []
+   },
+   "mismatches": [],
+   "offline": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": []
+   },
+   "query": "Mercedes C class"
+  },
+  {
+   "id": "neg-07",
+   "live": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Mahindra",
+      "XUV 3XO"
+     ],
+     [
+      "Tata",
+      "Nexon"
+     ],
+     [
+      "Hyundai",
+      "Creta"
+     ],
+     [
+      "Skoda",
+      "Kylaq"
+     ],
+     [
+      "Maruti Suzuki",
+      "Victoris"
+     ],
+     [
+      "Renault",
+      "Duster"
+     ],
+     [
+      "Maruti Suzuki",
+      "Dzire"
+     ],
+     [
+      "Volkswagen",
+      "Virtus"
+     ]
+    ]
+   },
+   "mismatches": [],
+   "offline": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Mahindra",
+      "XUV 3XO"
+     ],
+     [
+      "Tata",
+      "Nexon"
+     ],
+     [
+      "Hyundai",
+      "Creta"
+     ],
+     [
+      "Skoda",
+      "Kylaq"
+     ],
+     [
+      "Maruti Suzuki",
+      "Victoris"
+     ],
+     [
+      "Renault",
+      "Duster"
+     ],
+     [
+      "Maruti Suzuki",
+      "Dzire"
+     ],
+     [
+      "Volkswagen",
+      "Virtus"
+     ]
+    ]
+   },
+   "query": "not automatic"
+  },
+  {
+   "id": "hing-08",
+   "live": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Tata",
+      "Nexon"
+     ],
+     [
+      "Tata",
+      "Harrier EV"
+     ],
+     [
+      "Tata",
+      "Nexon EV"
+     ],
+     [
+      "Tata",
+      "Punch EV"
+     ],
+     [
+      "Tata",
+      "Curvv EV"
+     ],
+     [
+      "Tata",
+      "Harrier"
+     ],
+     [
+      "Tata",
+      "Punch"
+     ],
+     [
+      "Tata",
+      "Sierra"
+     ]
+    ]
+   },
+   "mismatches": [],
+   "offline": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Tata",
+      "Nexon"
+     ],
+     [
+      "Tata",
+      "Harrier EV"
+     ],
+     [
+      "Tata",
+      "Nexon EV"
+     ],
+     [
+      "Tata",
+      "Punch EV"
+     ],
+     [
+      "Tata",
+      "Curvv EV"
+     ],
+     [
+      "Tata",
+      "Harrier"
+     ],
+     [
+      "Tata",
+      "Punch"
+     ],
+     [
+      "Tata",
+      "Sierra"
+     ]
+    ]
+   },
+   "query": "Tata ki SUV chahiye"
+  },
+  {
+   "id": "hing-18",
+   "live": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Maruti Suzuki",
+      "Victoris"
+     ],
+     [
+      "Maruti Suzuki",
+      "Grand Vitara"
+     ],
+     [
+      "Renault",
+      "Duster"
+     ],
+     [
+      "Toyota",
+      "Innova Hycross"
+     ],
+     [
+      "Toyota",
+      "Urban Cruiser Hyryder"
+     ],
+     [
+      "Honda",
+      "City"
+     ],
+     [
+      "Toyota",
+      "Camry"
+     ],
+     [
+      "Maruti Suzuki",
+      "Invicto"
+     ]
+    ]
+   },
+   "mismatches": [],
+   "offline": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Maruti Suzuki",
+      "Victoris"
+     ],
+     [
+      "Maruti Suzuki",
+      "Grand Vitara"
+     ],
+     [
+      "Renault",
+      "Duster"
+     ],
+     [
+      "Toyota",
+      "Innova Hycross"
+     ],
+     [
+      "Toyota",
+      "Urban Cruiser Hyryder"
+     ],
+     [
+      "Honda",
+      "City"
+     ],
+     [
+      "Toyota",
+      "Camry"
+     ],
+     [
+      "Maruti Suzuki",
+      "Invicto"
+     ]
+    ]
+   },
+   "query": "hybrid gaadi chahiye"
+  },
+  {
+   "id": "hing-02",
+   "live": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Mahindra",
+      "XUV 3XO"
+     ],
+     [
+      "Mahindra",
+      "XEV 9S"
+     ],
+     [
+      "Skoda",
+      "Kylaq"
+     ],
+     [
+      "Maruti Suzuki",
+      "Victoris"
+     ],
+     [
+      "Renault",
+      "Duster"
+     ],
+     [
+      "Hyundai",
+      "Creta"
+     ],
+     [
+      "Maruti Suzuki",
+      "Dzire"
+     ],
+     [
+      "Kia",
+      "Carens Clavis EV"
+     ]
+    ]
+   },
+   "mismatches": [],
+   "offline": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Mahindra",
+      "XUV 3XO"
+     ],
+     [
+      "Mahindra",
+      "XEV 9S"
+     ],
+     [
+      "Skoda",
+      "Kylaq"
+     ],
+     [
+      "Maruti Suzuki",
+      "Victoris"
+     ],
+     [
+      "Renault",
+      "Duster"
+     ],
+     [
+      "Hyundai",
+      "Creta"
+     ],
+     [
+      "Maruti Suzuki",
+      "Dzire"
+     ],
+     [
+      "Kia",
+      "Carens Clavis EV"
+     ]
+    ]
+   },
+   "query": "diesel nahi chahiye"
+  },
+  {
+   "id": "hing-09",
+   "live": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Tata",
+      "Nexon"
+     ],
+     [
+      "Skoda",
+      "Kylaq"
+     ],
+     [
+      "Kia",
+      "Syros"
+     ],
+     [
+      "Maruti Suzuki",
+      "Fronx"
+     ],
+     [
+      "Maruti Suzuki",
+      "Victoris"
+     ],
+     [
+      "Hyundai",
+      "Venue"
+     ],
+     [
+      "Toyota",
+      "Urban Cruiser Taisor"
+     ],
+     [
+      "Toyota",
+      "Urban Cruiser Hyryder"
+     ]
+    ]
+   },
+   "mismatches": [],
+   "offline": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Tata",
+      "Nexon"
+     ],
+     [
+      "Skoda",
+      "Kylaq"
+     ],
+     [
+      "Kia",
+      "Syros"
+     ],
+     [
+      "Maruti Suzuki",
+      "Fronx"
+     ],
+     [
+      "Maruti Suzuki",
+      "Victoris"
+     ],
+     [
+      "Hyundai",
+      "Venue"
+     ],
+     [
+      "Toyota",
+      "Urban Cruiser Taisor"
+     ],
+     [
+      "Toyota",
+      "Urban Cruiser Hyryder"
+     ]
+    ]
+   },
+   "query": "Mahindra nahi chahiye, SUV 15 lakh tak"
+  },
+  {
+   "id": "vague-03",
+   "live": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Mahindra",
+      "XUV 3XO"
+     ],
+     [
+      "Tata",
+      "Nexon"
+     ],
+     [
+      "Mahindra",
+      "XEV 9S"
+     ],
+     [
+      "Hyundai",
+      "Creta"
+     ],
+     [
+      "Skoda",
+      "Kylaq"
+     ],
+     [
+      "Kia",
+      "Syros"
+     ],
+     [
+      "Maruti Suzuki",
+      "Victoris"
+     ],
+     [
+      "Maruti Suzuki",
+      "Dzire"
+     ]
+    ]
+   },
+   "mismatches": [],
+   "offline": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Mahindra",
+      "XUV 3XO"
+     ],
+     [
+      "Tata",
+      "Nexon"
+     ],
+     [
+      "Mahindra",
+      "XEV 9S"
+     ],
+     [
+      "Hyundai",
+      "Creta"
+     ],
+     [
+      "Skoda",
+      "Kylaq"
+     ],
+     [
+      "Kia",
+      "Syros"
+     ],
+     [
+      "Maruti Suzuki",
+      "Victoris"
+     ],
+     [
+      "Maruti Suzuki",
+      "Dzire"
+     ]
+    ]
+   },
+   "query": "suggest me a car"
+  },
+  {
+   "id": "named-09",
+   "live": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Tata",
+      "Nexon EV"
+     ]
+    ]
+   },
+   "mismatches": [],
+   "offline": {
+    "data_as_of": {
+     "exported": "2026-11-22",
+     "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+    },
+    "ignored_terms": [],
+    "relaxation_message": null,
+    "top8": [
+     [
+      "Tata",
+      "Nexon EV"
+     ]
+    ]
+   },
+   "query": "Tata Nexon EV"
+  }
+ ],
+ "data_as_of_live": {
+  "exported": "2026-11-22",
+  "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+ },
+ "data_as_of_offline": {
+  "exported": "2026-11-22",
+  "kb_phase": "kbpipe-ev_range_windsor_brochure_2026-11-22-review"
+ },
+ "dry_run": false,
+ "latency": {
+  "max_ms": 13627.5,
+  "n_errors": 0,
+  "n_ok": 50,
+  "p50_ms": 1099.0500000000002,
+  "p95_ms": 2248.8599999999997
+ },
+ "n": 50,
+ "n_compared_with_mismatch": 0,
+ "pace_s": 3.0,
+ "queries": [
+  {
+   "category": "named_make_model",
+   "id": "named-05",
+   "query": "cars similar to Nexon"
+  },
+  {
+   "category": "negations",
+   "id": "neg-01",
+   "query": "no diesel"
+  },
+  {
+   "category": "paraphrase",
+   "id": "para-g03-b",
+   "query": "electric hatchback chahiye"
+  },
+  {
+   "category": "named_make_model",
+   "id": "named-11",
+   "query": "like XUV 3XO under 14 lakh"
+  },
+  {
+   "category": "numeric_bounds",
+   "id": "num-04",
+   "query": "hatchback with boot space under 300 litres"
+  },
+  {
+   "category": "budget_phrasing",
+   "id": "budget-03",
+   "query": "below 7.5 L"
+  },
+  {
+   "category": "budget_phrasing",
+   "id": "budget-06",
+   "query": "10-15 lakh"
+  },
+  {
+   "category": "negations",
+   "id": "neg-08",
+   "query": "no sunroof"
+  },
+  {
+   "category": "negations",
+   "id": "neg-17",
+   "query": "petrol SUV without a 360 camera"
+  },
+  {
+   "category": "budget_phrasing",
+   "id": "budget-18",
+   "query": "over 25 lakh"
+  },
+  {
+   "category": "plain_english",
+   "id": "plain-05",
+   "query": "electric car under 15 lakh"
+  },
+  {
+   "category": "budget_phrasing",
+   "id": "budget-08",
+   "query": "upto 6 lakhs"
+  },
+  {
+   "category": "unsupported_brand",
+   "id": "unsup-03",
+   "query": "Mercedes C class"
+  },
+  {
+   "category": "negations",
+   "id": "neg-07",
+   "query": "not automatic"
+  },
+  {
+   "category": "hinglish",
+   "id": "hing-08",
+   "query": "Tata ki SUV chahiye"
+  },
+  {
+   "category": "hinglish",
+   "id": "hing-18",
+   "query": "hybrid gaadi chahiye"
+  },
+  {
+   "category": "hinglish",
+   "id": "hing-02",
+   "query": "diesel nahi chahiye"
+  },
+  {
+   "category": "hinglish",
+   "id": "hing-09",
+   "query": "Mahindra nahi chahiye, SUV 15 lakh tak"
+  },
+  {
+   "category": "vague",
+   "id": "vague-03",
+   "query": "suggest me a car"
+  },
+  {
+   "category": "named_make_model",
+   "id": "named-09",
+   "query": "Tata Nexon EV"
+  },
+  {
+   "category": "plain_english",
+   "id": "plain-32",
+   "query": "Maruti Suzuki automatic hatchback"
+  },
+  {
+   "category": "hinglish",
+   "id": "hing-12",
+   "query": "electric car chahiye 400 km range wali"
+  },
+  {
+   "category": "hinglish",
+   "id": "hing-11",
+   "query": "10 se 15 lakh SUV chahiye"
+  },
+  {
+   "category": "negations",
+   "id": "neg-14",
+   "query": "anything except Mahindra"
+  },
+  {
+   "category": "plain_english",
+   "id": "plain-36",
+   "query": "petrol hatchback with mileage above 20 kmpl"
+  },
+  {
+   "category": "plain_english",
+   "id": "plain-17",
+   "query": "Tata SUV under 15 lakh"
+  },
+  {
+   "category": "paraphrase",
+   "id": "para-g10-a",
+   "query": "hybrid SUV"
+  },
+  {
+   "category": "hinglish",
+   "id": "hing-07",
+   "query": "CNG gaadi 8 lakh ke andar"
+  },
+  {
+   "category": "plain_english",
+   "id": "plain-06",
+   "query": "CNG hatchback under 7 lakh"
+  },
+  {
+   "category": "hinglish",
+   "id": "hing-01",
+   "query": "10 lakh tak automatic SUV chahiye"
+  },
+  {
+   "category": "over_constrained",
+   "id": "empty-09",
+   "query": "Maruti 7 seater diesel"
+  },
+  {
+   "category": "negations",
+   "id": "neg-16",
+   "query": "SUV under 15 lakh, not Mahindra"
+  },
+  {
+   "category": "paraphrase",
+   "id": "para-g05-c",
+   "query": "SUV with a sunroof, budget 15 lakh"
+  },
+  {
+   "category": "hinglish",
+   "id": "hing-10",
+   "query": "diesel SUV chahiye lekin automatic nahi"
+  },
+  {
+   "category": "numeric_bounds",
+   "id": "num-14",
+   "query": "ground clearance under 190 mm hatchback"
+  },
+  {
+   "category": "paraphrase",
+   "id": "para-g05-b",
+   "query": "15 lakh ke andar sunroof wali SUV"
+  },
+  {
+   "category": "named_make_model",
+   "id": "named-01",
+   "query": "Hyundai Creta"
+  },
+  {
+   "category": "plain_english",
+   "id": "plain-24",
+   "query": "CNG sedan"
+  },
+  {
+   "category": "plain_english",
+   "id": "plain-22",
+   "query": "sedan under 12 lakh"
+  },
+  {
+   "category": "hinglish",
+   "id": "hing-15",
+   "query": "family ke liye 7 seater petrol"
+  },
+  {
+   "category": "paraphrase",
+   "id": "para-g07-b",
+   "query": "Tata ki SUV chahiye"
+  },
+  {
+   "category": "paraphrase",
+   "id": "para-g10-c",
+   "query": "SUV with hybrid engine"
+  },
+  {
+   "category": "numeric_bounds",
+   "id": "num-08",
+   "query": "450 litre boot SUV"
+  },
+  {
+   "category": "plain_english",
+   "id": "plain-08",
+   "query": "compact SUV with a sunroof under 15 lakh"
+  },
+  {
+   "category": "paraphrase",
+   "id": "para-g09-a",
+   "query": "SUV with ADAS under 25 lakh"
+  },
+  {
+   "category": "over_constrained",
+   "id": "empty-05",
+   "query": "pickup truck under 10 lakh"
+  },
+  {
+   "category": "paraphrase",
+   "id": "para-g03-a",
+   "query": "electric hatchback"
+  },
+  {
+   "category": "plain_english",
+   "id": "plain-21",
+   "query": "SUV with ground clearance of at least 200 mm"
+  },
+  {
+   "category": "over_constrained",
+   "id": "empty-08",
+   "query": "electric car with 900 km range"
+  },
+  {
+   "category": "hinglish",
+   "id": "hing-05",
+   "query": "automatic gaadi chahiye, manual nahi"
+  }
+ ],
+ "requests": [
+  {
+   "error": null,
+   "id": "named-05",
+   "ms": 13627.5,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "neg-01",
+   "ms": 2289.9,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "para-g03-b",
+   "ms": 269.8,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "named-11",
+   "ms": 1313.1,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "num-04",
+   "ms": 883.4,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "budget-03",
+   "ms": 1109.4,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "budget-06",
+   "ms": 2198.7,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "neg-08",
+   "ms": 1805.7,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "neg-17",
+   "ms": 1181.4,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "budget-18",
+   "ms": 880.6,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "plain-05",
+   "ms": 591.9,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "budget-08",
+   "ms": 788.5,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "unsup-03",
+   "ms": 116.1,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "neg-07",
+   "ms": 1272.9,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "hing-08",
+   "ms": 987.0,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "hing-18",
+   "ms": 700.5,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "hing-02",
+   "ms": 1883.7,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "hing-09",
+   "ms": 1420.3,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "vague-03",
+   "ms": 2888.5,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "named-09",
+   "ms": 271.2,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "plain-32",
+   "ms": 505.7,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "hing-12",
+   "ms": 1685.7,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "hing-11",
+   "ms": 1305.5,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "neg-14",
+   "ms": 1885.6,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "plain-36",
+   "ms": 1094.7,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "plain-17",
+   "ms": 1004.2,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "para-g10-a",
+   "ms": 388.6,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "hing-07",
+   "ms": 696.8,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "plain-06",
+   "ms": 494.9,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "hing-01",
+   "ms": 1042.3,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "empty-09",
+   "ms": 490.2,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "neg-16",
+   "ms": 1566.6,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "para-g05-c",
+   "ms": 1454.4,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "hing-10",
+   "ms": 969.8,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "num-14",
+   "ms": 860.2,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "para-g05-b",
+   "ms": 1274.2,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "named-01",
+   "ms": 301.1,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "plain-24",
+   "ms": 386.9,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "plain-22",
+   "ms": 686.7,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "hing-15",
+   "ms": 1103.4,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "para-g07-b",
+   "ms": 1202.0,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "para-g10-c",
+   "ms": 460.1,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "num-08",
+   "ms": 1404.0,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "plain-08",
+   "ms": 1378.3,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "para-g09-a",
+   "ms": 1405.7,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "empty-05",
+   "ms": 1186.2,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "para-g03-a",
+   "ms": 312.3,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "plain-21",
+   "ms": 1491.8,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "empty-08",
+   "ms": 379.1,
+   "ok": true,
+   "status": 200
+  },
+  {
+   "error": null,
+   "id": "hing-05",
+   "ms": 2198.5,
+   "ok": true,
+   "status": 200
+  }
+ ],
+ "seed": 1130,
+ "started_utc": "2026-11-29T19:29:17+00:00"
+}
