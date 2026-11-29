@@ -157,9 +157,12 @@ def unverified_requirements(row, expect: dict) -> list[str]:
     return out
 
 
-def matching_rows(expect: dict) -> int:
+def matching_rows(expect: dict, verifiable: bool = False) -> int:
+    """Catalogue rows with no known violation of `expect`. With verifiable=True, also none of the hard requirements
+    may be met only because a value is blank (see unverified_requirements)."""
     cat = get_catalogue()
-    return sum(1 for _, row in cat.iterrows() if not violations(row, expect))
+    return sum(1 for _, row in cat.iterrows()
+               if not violations(row, expect) and not (verifiable and unverified_requirements(row, expect)))
 
 
 def check_labels(queries) -> int:
@@ -169,8 +172,13 @@ def check_labels(queries) -> int:
         e = q["expect"]
         n = matching_rows(e)
         if e.get("expect_empty") and n:
-            print(f"LABEL PROBLEM {q['id']}: marked empty but {n} catalogue rows satisfy it: {q['query']}")
-            bad += 1
+            verified = matching_rows(e, verifiable=True)
+            if verified:
+                print(f"LABEL PROBLEM {q['id']}: marked empty but {verified} catalogue rows satisfy it: {q['query']}")
+                bad += 1
+            else:
+                print(f"NOTE {q['id']}: no catalogue row is known to satisfy it; {n} rows have a blank value for a "
+                      f"stated requirement: {q['query']}")
         elif not e.get("expect_empty") and not e.get("vague") and not e.get("unsupported_brand") and n == 0:
             print(f"LABEL PROBLEM {q['id']}: no catalogue row satisfies it: {q['query']}")
             bad += 1
@@ -529,6 +537,25 @@ def _paraphrase_stats(groups: dict) -> dict:
             "rbo_p0.9_top8": mean(r)}
 
 
+DISCLOSURE_PHRASE = "listed because the data is blank"
+
+
+def empty_outcome(r: dict) -> str:
+    """Section c: how one expect_empty query was handled."""
+    if r["n_returned"] == 0:
+        return "empty"
+    if r["relaxed_response"]:
+        return "relaxed_truthfully_labelled" if r["label_check"]["truthful"] else "relaxed_but_mislabelled"
+    if r["all_marked_relaxed"]:
+        return "relaxed_but_mislabelled"  # marked, but not in the checkable v3 form
+    # Not relaxed, but the message says the cars are listed because the data is blank, no shown car has a known
+    # violation, and every shown car is there only because of a blank value on a stated requirement.
+    if (DISCLOSURE_PHRASE in (r["message"] or "") and not r["violations"]
+            and len({u["car"] for u in r["unverified"]}) >= r["n_returned"]):
+        return "cars_shown_unverified_disclosed"
+    return "cars_returned_unmarked"
+
+
 def summarise(records: list[dict]) -> dict:
     # a. constraint satisfaction: over NON-relaxed responses that returned cars (relaxed ones are judged on labels)
     with_cars = [r for r in records if r["n_returned"] and not r["error"] and not r["relaxed_response"]]
@@ -550,17 +577,11 @@ def summarise(records: list[dict]) -> dict:
     parse = parse_accuracy(records)
     # c. empty / over-constrained handling
     empties = [r for r in records if r["expect"].get("expect_empty")]
-    empty_outcomes = {"empty": 0, "relaxed_truthfully_labelled": 0, "relaxed_but_mislabelled": 0, "cars_returned_unmarked": 0}
+    empty_outcomes = {"empty": 0, "relaxed_truthfully_labelled": 0, "relaxed_but_mislabelled": 0,
+                      "cars_shown_unverified_disclosed": 0, "cars_returned_unmarked": 0}
     empty_detail = defaultdict(list)
     for r in empties:
-        if r["n_returned"] == 0:
-            k = "empty"
-        elif r["relaxed_response"]:
-            k = "relaxed_truthfully_labelled" if r["label_check"]["truthful"] else "relaxed_but_mislabelled"
-        elif r["all_marked_relaxed"]:
-            k = "relaxed_but_mislabelled"  # marked, but not in the checkable v3 form
-        else:
-            k = "cars_returned_unmarked"
+        k = empty_outcome(r)
         empty_outcomes[k] += 1
         empty_detail[k].append(r["id"])
     non_empty_expected = [r for r in records if not r["expect"].get("expect_empty") and not r["expect"].get("unsupported_brand")]
@@ -834,6 +855,7 @@ def flat_metrics(result: dict) -> dict:
         "over-constrained: empty": oc.get("empty", oc.get("no_cars", 0) + oc.get("no_cars_with_relaxation_hints", 0)),
         "over-constrained: relaxed, truthful": oc.get("relaxed_truthfully_labelled", "-"),
         "over-constrained: relaxed, mislabelled": oc.get("relaxed_but_mislabelled", oc.get("cars_marked_relaxed", "-")),
+        "over-constrained: cars shown, unverified, disclosed": oc.get("cars_shown_unverified_disclosed", 0),
         "over-constrained: cars unmarked": oc.get("cars_returned_unmarked", 0),
         "satisfiable queries returned empty": len(eh["false_empty_on_satisfiable_queries"]),
         "vague: cars / flagged": f"{s['vague_handling']['returned_cars']} / {s['vague_handling']['flagged_vague']}",

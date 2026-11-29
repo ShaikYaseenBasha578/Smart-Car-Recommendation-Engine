@@ -42,7 +42,7 @@ A key that is absent means the query says nothing about it. Vocabulary is the ca
 | `makes_include`, `makes_exclude`, `models_include` | catalogue spelling ("Maruti Suzuki", "Scorpio-N") |
 | `reference_models` | "like X": X must not be returned; X is not a filter |
 | `numeric_min`, `numeric_max` | maps from airbags, safety_stars_adult, ev_range_km, ground_clearance_mm, boot_space_litres, mileage_kmpl, mileage_km_per_kg to a number |
-| `expect_empty` | true: nothing in the catalogue satisfies the query (verified by `--check-labels`) |
+| `expect_empty` | true: no catalogue row is known to satisfy the query (verified by `--check-labels`; rows that match only through a blank value give a NOTE, not a problem) |
 | `vague` | true: no usable constraint at all |
 | `unsupported_brand` | brand names (as the parser spells them) that the catalogue does not carry |
 
@@ -67,7 +67,11 @@ A key that is absent means the query says nothing about it. Vocabulary is the ca
   found), and exact-match rate over queries where the field is stated or produced.
 - **c. Over-constrained handling.** For `expect_empty` queries, one of: `empty` (no cars, with or without relaxation
   hints); `relaxed_truthfully_labelled`; `relaxed_but_mislabelled` (also: cars marked relaxed in a form the runner cannot
-  check); `cars_returned_unmarked` (the bad case). Also lists satisfiable queries that came back empty.
+  check); `cars_shown_unverified_disclosed` (not relaxed, but the message says the cars are "listed because the data is
+  blank", no shown car has a known violation, and each is shown only because a stated requirement is unknown);
+  `cars_returned_unmarked` (the bad case: any other non-relaxed response with cars). Result files from before the
+  disclosed outcome have no `cars_shown_unverified_disclosed` key; `--compare` reads it as 0. Also lists satisfiable
+  queries that came back empty.
 - **d. Vague / unsupported brand.** How many returned cars; whether the response carries `vague: true`; whether it is
   labelled not personalised (v3: `personalised: false`); whether the message names an unsupported brand.
 - **e. Paraphrase consistency.** For each group of three wordings, over all pairs: mean Jaccard of the top-5 model sets,
