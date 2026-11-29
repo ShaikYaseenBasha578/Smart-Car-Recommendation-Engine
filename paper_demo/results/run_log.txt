@@ -1,0 +1,207 @@
+== check-labels main
+LABEL PROBLEM empty-04: marked empty but 8 catalogue rows satisfy it: Tata SUV with ventilated seats under 8 lakh
+LABEL PROBLEM empty-06: marked empty but 21 catalogue rows satisfy it: CNG SUV with ADAS
+LABEL PROBLEM empty-08: marked empty but 26 catalogue rows satisfy it: electric car with 900 km range
+LABEL PROBLEM empty-11: marked empty but 13 catalogue rows satisfy it: sunroof hatchback under 5 lakh
+label check: 209 queries, 4 problems
+== check-labels heldout
+LABEL PROBLEM h-092: marked empty but 3 catalogue rows satisfy it: 5 star adult safety hatchback under 4 lakh with ADAS
+LABEL PROBLEM h-093: marked empty but 2 catalogue rows satisfy it: electric car with 800 km range under 15 lakh
+LABEL PROBLEM h-094: marked empty but 4 catalogue rows satisfy it: SUV with 300 mm ground clearance under 8 lakh
+label check: 120 queries, 3 problems
+== run_a main
+
+engine=v3  queries=209
+
+[a] Constraint satisfaction (non-relaxed responses only)
+  queries returning cars: 193   with zero violations: 193 (100.0%)
+  violating queries by constraint kind: {}
+  VERIFIED satisfaction (unknown on a hard requirement = not satisfied): 182 / 193 (94.3%); queries with an unverified requirement: 11 {'required_feature': 6, 'numeric_min': 3, 'numeric_max': 2}
+  relaxed responses (judged on labels): 11, truthful 11, mislabelled 0
+
+[b] Parse accuracy per field (element precision / recall; exact match where stated or produced)
+  field                        P       R    exact  active
+  budget_min              100.0%  100.0%   100.0%      10
+  budget_max              100.0%  100.0%   100.0%      84
+  fuel_include            100.0%  100.0%   100.0%      64
+  fuel_exclude            100.0%  100.0%   100.0%      11
+  body_include             95.3%  100.0%    95.3%     107
+  body_exclude            100.0%  100.0%   100.0%       4
+  transmission_family     100.0%  100.0%   100.0%      34
+  transmission_include    100.0%  100.0%   100.0%       4
+  transmission_exclude    100.0%  100.0%   100.0%       2
+  seats_min               100.0%  100.0%   100.0%      14
+  required_features       100.0%  100.0%   100.0%      25
+  excluded_features       100.0%  100.0%   100.0%       8
+  makes_include           100.0%  100.0%   100.0%      25
+  makes_exclude           100.0%  100.0%   100.0%       7
+  models_include          100.0%  100.0%   100.0%       9
+  reference_models        100.0%  100.0%   100.0%       6
+  numeric_min             100.0%  100.0%   100.0%      24
+  numeric_max             100.0%  100.0%   100.0%       7
+  unsupported_brand       100.0%  100.0%   100.0%       5
+
+[c] Over-constrained handling (15 queries): {'empty': 0, 'relaxed_truthfully_labelled': 11, 'relaxed_but_mislabelled': 0, 'cars_returned_unmarked': 4}
+    satisfiable queries that came back empty: 0 []
+
+[d] Vague queries: 10, returned cars: 10, flagged vague: 10, labelled not personalised: 10
+    Unsupported-brand-only queries: 5, returned cars: 0, message names the brand: 5
+
+[e] Paraphrase consistency (10 groups; top-5 Jaccard / top-1 agreement / RBO p=0.9 top-8)
+    all groups       groups= 10  1.000 / 1.000 / 1.000
+    identical parse  groups= 10  1.000 / 1.000 / 1.000
+    differing parse  groups=  0  n/a / n/a / n/a
+
+[f] Unknown-handling probe: 75 probes (top 5 models of 15 queries), still returned 28, dropped 47, rank worse 21, same 4, better 3, known-lacking car above 4 (newly above: 4)
+
+[g] Shortlist agreement (40 queries): recall@8 0.740, MRR 0.789
+
+wrote paper_demo/results/run_a/demo_v1_main.json
+== run_a heldout
+
+engine=v3  queries=120
+
+[a] Constraint satisfaction (non-relaxed responses only)
+  queries returning cars: 107   with zero violations: 105 (98.1%)
+  violating queries by constraint kind: {'budget_around': 1, 'fuel_include': 1}
+    h-030            4 viol  e.g. Dzire / ZXi+ AMT: budget_around 1200000  | ek accha sedan batao automatic wala, budget 12 lakh ke aaspaas
+    h-035            8 viol  e.g. XUV 3XO / AX5L Petrol 1.2L Turbo Manual: fuel_include ['hybrid']  | hybrid gaadi chahiye 20 lakh ke andar, petrol bachana hai
+  VERIFIED satisfaction (unknown on a hard requirement = not satisfied): 91 / 107 (85.0%); queries with an unverified requirement: 14 {'required_feature': 8, 'numeric_min': 7}
+  relaxed responses (judged on labels): 9, truthful 9, mislabelled 0
+
+[b] Parse accuracy per field (element precision / recall; exact match where stated or produced)
+  field                        P       R    exact  active
+  budget_min              100.0%   90.9%    90.9%      11
+  budget_max               99.0%   99.0%    99.0%      96
+  fuel_include             97.6%  100.0%    97.5%      79
+  fuel_exclude            100.0%   80.0%    75.0%       4
+  body_include             94.9%  100.0%    94.7%      75
+  body_exclude            100.0%  100.0%   100.0%       2
+  transmission_family     100.0%  100.0%   100.0%      34
+  transmission_include       n/a     n/a      n/a       0
+  transmission_exclude     66.7%  100.0%    50.0%       2
+  seats_min                93.8%  100.0%    93.8%      16
+  required_features       100.0%  100.0%   100.0%      25
+  excluded_features       100.0%  100.0%   100.0%       2
+  makes_include            91.7%  100.0%    90.0%      10
+  makes_exclude           100.0%  100.0%   100.0%       3
+  models_include          100.0%  100.0%   100.0%       4
+  reference_models        100.0%  100.0%   100.0%       4
+  numeric_min             100.0%  100.0%   100.0%      15
+  numeric_max             100.0%  100.0%   100.0%       1
+  unsupported_brand       100.0%   80.0%    80.0%       5
+
+[c] Over-constrained handling (11 queries): {'empty': 0, 'relaxed_truthfully_labelled': 8, 'relaxed_but_mislabelled': 0, 'cars_returned_unmarked': 3}
+    satisfiable queries that came back empty: 0 []
+
+[d] Vague queries: 5, returned cars: 5, flagged vague: 5, labelled not personalised: 5
+    Unsupported-brand-only queries: 5, returned cars: 1, message names the brand: 4
+
+[e] Paraphrase consistency (5 groups; top-5 Jaccard / top-1 agreement / RBO p=0.9 top-8)
+    all groups       groups=  5  1.000 / 1.000 / 1.000
+    identical parse  groups=  5  1.000 / 1.000 / 1.000
+    differing parse  groups=  0  n/a / n/a / n/a
+
+[f] Unknown-handling probe: 75 probes (top 5 models of 15 queries), still returned 28, dropped 47, rank worse 21, same 4, better 3, known-lacking car above 4 (newly above: 4)
+
+[g] Shortlist agreement: no shortlists filled in yet
+
+wrote paper_demo/results/run_a/demo_v1_heldout.json
+== final main
+
+engine=v3  queries=209
+
+[a] Constraint satisfaction (non-relaxed responses only)
+  queries returning cars: 193   with zero violations: 193 (100.0%)
+  violating queries by constraint kind: {}
+  VERIFIED satisfaction (unknown on a hard requirement = not satisfied): 182 / 193 (94.3%); queries with an unverified requirement: 11 {'required_feature': 6, 'numeric_min': 3, 'numeric_max': 2}
+  relaxed responses (judged on labels): 11, truthful 11, mislabelled 0
+
+[b] Parse accuracy per field (element precision / recall; exact match where stated or produced)
+  field                        P       R    exact  active
+  budget_min              100.0%  100.0%   100.0%      10
+  budget_max              100.0%  100.0%   100.0%      84
+  fuel_include            100.0%  100.0%   100.0%      64
+  fuel_exclude            100.0%  100.0%   100.0%      11
+  body_include             95.3%  100.0%    95.3%     107
+  body_exclude            100.0%  100.0%   100.0%       4
+  transmission_family     100.0%  100.0%   100.0%      34
+  transmission_include    100.0%  100.0%   100.0%       4
+  transmission_exclude    100.0%  100.0%   100.0%       2
+  seats_min               100.0%  100.0%   100.0%      14
+  required_features       100.0%  100.0%   100.0%      25
+  excluded_features       100.0%  100.0%   100.0%       8
+  makes_include           100.0%  100.0%   100.0%      25
+  makes_exclude           100.0%  100.0%   100.0%       7
+  models_include          100.0%  100.0%   100.0%       9
+  reference_models        100.0%  100.0%   100.0%       6
+  numeric_min             100.0%  100.0%   100.0%      24
+  numeric_max             100.0%  100.0%   100.0%       7
+  unsupported_brand       100.0%  100.0%   100.0%       5
+
+[c] Over-constrained handling (15 queries): {'empty': 0, 'relaxed_truthfully_labelled': 11, 'relaxed_but_mislabelled': 0, 'cars_returned_unmarked': 4}
+    satisfiable queries that came back empty: 0 []
+
+[d] Vague queries: 10, returned cars: 10, flagged vague: 10, labelled not personalised: 10
+    Unsupported-brand-only queries: 5, returned cars: 0, message names the brand: 5
+
+[e] Paraphrase consistency (10 groups; top-5 Jaccard / top-1 agreement / RBO p=0.9 top-8)
+    all groups       groups= 10  1.000 / 1.000 / 1.000
+    identical parse  groups= 10  1.000 / 1.000 / 1.000
+    differing parse  groups=  0  n/a / n/a / n/a
+
+[f] Unknown-handling probe: 75 probes (top 5 models of 15 queries), still returned 28, dropped 47, rank worse 21, same 4, better 3, known-lacking car above 4 (newly above: 4)
+
+[g] Shortlist agreement (40 queries): recall@8 0.740, MRR 0.789
+
+wrote paper_demo/results/demo_v1_main.json
+== final heldout
+
+engine=v3  queries=120
+
+[a] Constraint satisfaction (non-relaxed responses only)
+  queries returning cars: 107   with zero violations: 105 (98.1%)
+  violating queries by constraint kind: {'budget_around': 1, 'fuel_include': 1}
+    h-030            4 viol  e.g. Dzire / ZXi+ AMT: budget_around 1200000  | ek accha sedan batao automatic wala, budget 12 lakh ke aaspaas
+    h-035            8 viol  e.g. XUV 3XO / AX5L Petrol 1.2L Turbo Manual: fuel_include ['hybrid']  | hybrid gaadi chahiye 20 lakh ke andar, petrol bachana hai
+  VERIFIED satisfaction (unknown on a hard requirement = not satisfied): 91 / 107 (85.0%); queries with an unverified requirement: 14 {'required_feature': 8, 'numeric_min': 7}
+  relaxed responses (judged on labels): 9, truthful 9, mislabelled 0
+
+[b] Parse accuracy per field (element precision / recall; exact match where stated or produced)
+  field                        P       R    exact  active
+  budget_min              100.0%   90.9%    90.9%      11
+  budget_max               99.0%   99.0%    99.0%      96
+  fuel_include             97.6%  100.0%    97.5%      79
+  fuel_exclude            100.0%   80.0%    75.0%       4
+  body_include             94.9%  100.0%    94.7%      75
+  body_exclude            100.0%  100.0%   100.0%       2
+  transmission_family     100.0%  100.0%   100.0%      34
+  transmission_include       n/a     n/a      n/a       0
+  transmission_exclude     66.7%  100.0%    50.0%       2
+  seats_min                93.8%  100.0%    93.8%      16
+  required_features       100.0%  100.0%   100.0%      25
+  excluded_features       100.0%  100.0%   100.0%       2
+  makes_include            91.7%  100.0%    90.0%      10
+  makes_exclude           100.0%  100.0%   100.0%       3
+  models_include          100.0%  100.0%   100.0%       4
+  reference_models        100.0%  100.0%   100.0%       4
+  numeric_min             100.0%  100.0%   100.0%      15
+  numeric_max             100.0%  100.0%   100.0%       1
+  unsupported_brand       100.0%   80.0%    80.0%       5
+
+[c] Over-constrained handling (11 queries): {'empty': 0, 'relaxed_truthfully_labelled': 8, 'relaxed_but_mislabelled': 0, 'cars_returned_unmarked': 3}
+    satisfiable queries that came back empty: 0 []
+
+[d] Vague queries: 5, returned cars: 5, flagged vague: 5, labelled not personalised: 5
+    Unsupported-brand-only queries: 5, returned cars: 1, message names the brand: 4
+
+[e] Paraphrase consistency (5 groups; top-5 Jaccard / top-1 agreement / RBO p=0.9 top-8)
+    all groups       groups=  5  1.000 / 1.000 / 1.000
+    identical parse  groups=  5  1.000 / 1.000 / 1.000
+    differing parse  groups=  0  n/a / n/a / n/a
+
+[f] Unknown-handling probe: 75 probes (top 5 models of 15 queries), still returned 28, dropped 47, rank worse 21, same 4, better 3, known-lacking car above 4 (newly above: 4)
+
+[g] Shortlist agreement: no shortlists filled in yet
+
+wrote paper_demo/results/demo_v1_heldout.json

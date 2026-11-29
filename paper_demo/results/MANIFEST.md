@@ -37,4 +37,4 @@ These files are the only source of evaluation numbers for the demo paper. Plan: 
 | `slices.json` | `2431e2aeae80d0169433cbdc44a8a80eaa3238dcc2d8cdbafd05bc828eb229db` |
 | `relax_stats.json` | `f90ec65eddd3813fec75de8bef47e17dd47c5434ddffa9ea8553360c9351598a` |
 | `live_check.json` | `191997126d98ebee89294dfc061f73a68eacd3fba57c293923d07ba1f84c9962` (contains timings, so it is not reproducible byte for byte) |
-| `run.log` | the console output of the label checks and the eval runs |
+| `run_log.txt` | the console output of the label checks and the eval runs (renamed from run.log, which `*.log` in .gitignore hides) |
