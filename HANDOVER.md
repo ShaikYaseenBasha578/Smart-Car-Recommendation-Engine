@@ -434,3 +434,5 @@ Done on 17 Nov and no longer open: `kb/kbpipe` pushed (plan decision U1); `KB_CH
     - `scratch/carrec_kb_idemp.db`;
     - the Google Drive copy `~/My Drive/CarRec_backups/` (owner chose to keep it).
   - The backup names listed in CLAUDE.md now refer to files in the Trash. Once the Trash is emptied they are gone. Each phase's report and `KB_CHANGELOG.md` still describe what changed.
+- **29 Nov:** the Trash was emptied by the owner. 23 merged local branches and 21 merged GitHub branches were deleted (owner-approved). `paper/v0` is now on GitHub (7 paper commits were local only; scanned for secrets first). Focus moves to the paper.
+  - **Blind expert review of the paper:** `knowledge_base/reports/plans/PAPER_REVIEW_2026-11-29.md`. Verdict: continue with changes. The key items: an instructed-disclosure condition, the app as a non-LLM baseline, splitting SILENT_VIOLATION (11 of 29 pilot cases hinge on body type alone), two blind labellers, at least 4 models, and real Hinglish. Top alternative direction: a benchmark/resource paper; most certain: a demo paper. Nothing built yet; the owner chooses.
