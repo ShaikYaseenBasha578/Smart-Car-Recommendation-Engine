@@ -13,6 +13,18 @@ Inputs read for this plan (all read-only):
 
 Production KB: not opened.
 
+**Update (same day): the owner's extra context.** It came through the research-paper session, which now keeps the research paper only.
+- **Ownership.** This demo-paper session owns the demo paper end to end: the plan now, then the build once the owner approves it.
+- **Coding rule.** Sonnet subagents write all code (eval scripts, figure and screencast scripts, LaTeX). Opus designs, reviews code quality and runs the tests and eval itself; a subagent's report is never taken as proof. Haiku never verifies.
+- **Owner's draft title and abstract** ("CarRec: A Car Recommender That Never Hides What It Relaxed"):
+  - It is weighed against the eval results in §1. Its title is kept as the main alternative.
+  - Its abstract's "explanations pass a checker before they are shown" is true in the code but off on the live site, so the abstract says "cite the facts they rest on" unless E4 turns the checker on.
+- **Branches.**
+  - The demo paper's sources go on its own branch, `paper/demo`, in the app repository (§6.1), in a new worktree `~/carrec_worktrees/paper-demo`.
+  - `paper/v1` and `~/carrec_worktrees/paper-v1` belong to the research paper and are never touched.
+  - Plans go on `kb/kbpipe`, committing only this file and retrying on `index.lock`.
+- **No shared numbers.** The research paper's rule baseline runs on a catalogue exported from its new frozen v1 KB snapshot. This paper reports the live app on its live catalogue (`data_as_of` recorded). Neither reports the other's numbers as its own. The research paper is cited as companion work, and so are any of its numbers this paper mentions (§0, §5).
+
 Evidence tags: **[VERIFIED]** = checked in this session (file + key, or page read). **[REPORTED-ONLY]** = stated somewhere else, not re-checked. **[CONTRADICTED]** = a source says otherwise.
 
 ---
@@ -37,7 +49,9 @@ Evidence tags: **[VERIFIED]** = checked in this session (file + key, or page rea
 
 **Title (proposed):** *CarRec: A Constraint-Faithful Car Recommender That Says What It Could Not Do*
 
-Alternative: *Never Silently Wrong: A Provenance-Aware Recommender for Buying a New Car in India*.
+Alternatives:
+- the owner's *CarRec: A Car Recommender That Never Hides What It Relaxed*. It is shorter and catchier, but it covers relaxation only, not the "Not verified" and "Didn't use" disclosures. It is equally good if the owner prefers it (E1).
+- *Never Silently Wrong: A Provenance-Aware Recommender for Buying a New Car in India*.
 
 **Abstract (100 words):**
 > Shoppers state hard requirements ("diesel automatic, 7 seats, under 8 lakh"), but recommenders and LLM assistants often return cars that break them without saying so. We demonstrate CarRec, a live recommender over 1,556 new-car variants on sale in India. It parses English and Hinglish queries into hard constraints. It never shows a car that silently breaks one. When nothing fits, it finds the cheapest named relaxation and labels each car with exactly what it breaks. Missing data is shown as "Not verified", never as a yes or no. Explanations cite the facts they rest on. An offline evaluation on 329 labelled queries finds zero unlabelled relaxations.
@@ -217,7 +231,7 @@ From `eval/results/audit_fix_v3_main.json` (209 queries) and `audit_fix_v3_heldo
 
 ## 6. Order, effort, owner role, risks
 
-### 6.1 Order (each step planned briefly and approved before building; Sonnet subagents build, Opus designs and reviews)
+### 6.1 Order (each step planned briefly and approved before building; Sonnet subagents write all code; Opus designs, reviews code quality and runs the tests and eval; Haiku never verifies)
 | # | Step | Agent effort | Owner |
 |---|---|---|---|
 | 0 | Approve this plan and E1–E9 | — | approve |
@@ -278,7 +292,7 @@ Approvals of E1–E9; uploading the video; the arXiv submission and endorsement;
 
 | # | Decision | Recommendation |
 |---|---|---|
-| E1 | Do the demo paper at all, framed as "constraint-faithful, says what it could not do"; title as in §1 | yes |
+| E1 | Do the demo paper at all, framed as "constraint-faithful, says what it could not do"; title: §1's, or your "Never Hides What It Relaxed" | yes; either title works, §1's covers all three disclosures |
 | E2 | No user study for arXiv v1 (§3.3) | yes; optional 5–8 person think-aloud later |
 | E3 | Render cold start: state it, or a paid instance during venue review | state it; upgrade only during review |
 | E4 | Run N5 (RAG eval, free tier, unattended) and, if it passes, turn on `RAG_EXPLAIN` live (you set the key in the dashboard) | run N5; decide live after its result |
