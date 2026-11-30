@@ -137,3 +137,22 @@ Builds 1 and 2 both edit `run.py`, so they run one after the other. 3f touches o
 **Cost:** about 15 free smoke-test calls. Everything else is build time.
 
 **Owner time:** approve this plan and T1–T5.
+
+## 4. Changes after the smoke test (30 Nov 2026, owner decisions)
+- **The smoke test** (1 grounded query × 5 models, two turns) found four problems [VERIFIED: `paper/outputs/smoke_v1/` in the paper-v1 worktree]:
+  - Forms were rejected over extra `meets` keys. Fixed: forms now list only the query's keys.
+  - Mistral Large 4 spent its whole 2,000-token budget reasoning and returned empty content. Fixed: 8,192 tokens.
+  - gpt-oss turn 2 got 413s near Groq's 8K tokens/min ceiling. Fixed: retried after 60 s.
+  - Groq's free tier caps gpt-oss-120b and Qwen at 200K tokens/day each. That is not enough for the run.
+- **Commits** on `paper/v1`: 319fb3b and f55de4f.
+- **Approved: `disclosed_by_value`.** It is a new pair class: the reply states the true KB value for a field, and that value visibly fails the requirement. It counts as disclosed and is reported as its own sub-class. Prompted by C054 in the 2f regression (`reports/paper/PAPER_V1_STEP2F_REGRESSION_2026-11-30.md`).
+- **Extractors:** Nemotron 3 Ultra and StepFun Step 5, both on free NIM. StepFun replaces Qwen, which NIM does not serve and which would be billed on a Groq paid tier.
+- **Roster, option F2 (free):**
+  - **Change:** gpt-oss-120b is dropped. The fourth subject is GLM 5.3 Flash (Zhipu, NIM, about 155 s per reply in a test call).
+  - **Why:** Option A, Groq's Developer tier, was unavailable, because Groq paused upgrades on 30 Nov. Free gpt-oss routes are too small:
+    - Groq: 200K tokens/day;
+    - SambaNova: 20 requests/day;
+    - Cloudflare: a shared 10K neurons/day.
+  - **Roster:** Gemini 3.1 Flash-Lite (Google), GLM 5.3 Flash (Zhipu), Mistral Large 4 (Mistral) and MiniMax M3.1 Flash (MiniMax); Gemma 4 31B is optional.
+  - **Kimi K3.1 Pro:** it timed out again (240 s).
+  - **gpt-oss later:** it can come back as a fifth subject if a paid route opens (arXiv v2 or the venue version).
