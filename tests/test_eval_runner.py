@@ -96,3 +96,49 @@ def test_unverified_requirements_counts_blanks_not_known_values():
     blank_boot = cat[cat["boot_space_litres"].isna()].iloc[0]
     assert E.unverified_requirements(blank_boot, {"numeric_min": {"boot_space_litres": 300}}) == [
         "numeric_min boot_space_litres"]
+
+
+# --- over-constrained outcomes and label check (synthetic, no engine) -------------------------------------------------
+
+DISCLOSED_MSG = "These cars are listed because the data is blank, not because they were found to qualify."
+
+
+def _empty_rec(message, violations=(), unverified=("A / a", "B / b"), n=2):
+    return {"n_returned": n, "relaxed_response": False, "all_marked_relaxed": False, "label_check": None,
+            "message": message, "violations": list(violations),
+            "unverified": [{"car": c, "constraint": "seats"} for c in unverified]}
+
+
+def test_disclosed_blank_data_cars_get_new_outcome():
+    assert E.empty_outcome(_empty_rec(DISCLOSED_MSG)) == "cars_shown_unverified_disclosed"
+
+
+def test_no_disclosure_phrase_stays_unmarked():
+    assert E.empty_outcome(_empty_rec("Here are some cars.")) == "cars_returned_unmarked"
+    assert E.empty_outcome(_empty_rec(None)) == "cars_returned_unmarked"
+
+
+def test_known_violation_stays_unmarked():
+    rec = _empty_rec(DISCLOSED_MSG, violations=[{"car": "A / a", "constraint": "body_include"}])
+    assert E.empty_outcome(rec) == "cars_returned_unmarked"
+
+
+def test_car_without_unverified_requirement_stays_unmarked():
+    assert E.empty_outcome(_empty_rec(DISCLOSED_MSG, unverified=("A / a",))) == "cars_returned_unmarked"
+
+
+def test_empty_and_relaxed_paths_unchanged():
+    assert E.empty_outcome(_empty_rec(DISCLOSED_MSG, n=0)) == "empty"
+
+
+def test_check_labels_note_vs_problem(monkeypatch, capsys):
+    import pandas as pd
+    q = [{"id": "e1", "query": "qq", "expect": {"expect_empty": True}}]
+    monkeypatch.setattr(E, "get_catalogue", lambda: pd.DataFrame({"a": [1, 2, 3]}))
+    monkeypatch.setattr(E, "violations", lambda row, e: [])
+    monkeypatch.setattr(E, "unverified_requirements", lambda row, e: ["seats"])     # every match rests on blank data
+    assert E.check_labels(q) == 0
+    assert "NOTE e1" in capsys.readouterr().out
+    monkeypatch.setattr(E, "unverified_requirements", lambda row, e: [])            # verifiably satisfied
+    assert E.check_labels(q) == 1
+    assert "LABEL PROBLEM e1" in capsys.readouterr().out
