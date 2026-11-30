@@ -1,0 +1,1039 @@
+{
+ "queries": 140,
+ "queries_with_cars": 140,
+ "errors": 0,
+ "cars_total": 913,
+ "cars_passed": 774,
+ "car_pass_rate": 0.8478,
+ "queries_all_cars_passed": 107,
+ "queries_some_cars_passed": 19,
+ "queries_no_car_passed": 14,
+ "query_pass_rate": 0.7643,
+ "whole_call_fallback_reasons": {
+  "invalid_json": 6
+ },
+ "car_failure_reasons": {
+  "invalid_json": 41,
+  "absence_claim": 31,
+  "number_not_in_cited": 20,
+  "attribute_not_in_facts": 17,
+  "query_only_citation": 16,
+  "safety_claim_without_ncap_fact": 12,
+  "fit_claim_with_unmet_requirement": 10,
+  "comparison_not_in_facts": 8,
+  "feature_not_in_cited": 4
+ },
+ "cached_answers": 4,
+ "live_latency_ms": {
+  "calls": 136,
+  "p50": 1970.2,
+  "p95": 2691.3,
+  "max": 3749.6,
+  "over_ms": {
+   "2000": 62,
+   "4000": 0,
+   "6000": 0,
+   "8000": 0
+  }
+ },
+ "per_query": [
+  {
+   "id": "empty-01",
+   "cars": 1,
+   "passed": 1,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "empty-02",
+   "cars": 2,
+   "passed": 2,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "empty-03",
+   "cars": 4,
+   "passed": 3,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "empty-05",
+   "cars": 8,
+   "passed": 0,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "empty-07",
+   "cars": 6,
+   "passed": 0,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "empty-09",
+   "cars": 2,
+   "passed": 1,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "empty-10",
+   "cars": 8,
+   "passed": 5,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "empty-12",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "empty-13",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "empty-14",
+   "cars": 5,
+   "passed": 5,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "empty-15",
+   "cars": 1,
+   "passed": 1,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-019",
+   "cars": 8,
+   "passed": 0,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-020",
+   "cars": 3,
+   "passed": 2,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-084",
+   "cars": 2,
+   "passed": 2,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-086",
+   "cars": 3,
+   "passed": 1,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-087",
+   "cars": 3,
+   "passed": 1,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-088",
+   "cars": 2,
+   "passed": 1,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-089",
+   "cars": 2,
+   "passed": 2,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-091",
+   "cars": 2,
+   "passed": 0,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-095",
+   "cars": 1,
+   "passed": 0,
+   "status": "fallback",
+   "reason": "invalid_json"
+  },
+  {
+   "id": "h-023",
+   "cars": 9,
+   "passed": 9,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-032",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-033",
+   "cars": 6,
+   "passed": 6,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-034",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-035",
+   "cars": 8,
+   "passed": 7,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-036",
+   "cars": 8,
+   "passed": 0,
+   "status": "fallback",
+   "reason": "invalid_json"
+  },
+  {
+   "id": "h-038",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-040",
+   "cars": 8,
+   "passed": 7,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-041",
+   "cars": 9,
+   "passed": 9,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-045",
+   "cars": 7,
+   "passed": 5,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-046",
+   "cars": 9,
+   "passed": 9,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-049",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-077",
+   "cars": 1,
+   "passed": 1,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-078",
+   "cars": 1,
+   "passed": 1,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-082",
+   "cars": 1,
+   "passed": 1,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-085",
+   "cars": 4,
+   "passed": 4,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-052",
+   "cars": 7,
+   "passed": 7,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-054",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-059",
+   "cars": 8,
+   "passed": 0,
+   "status": "fallback",
+   "reason": "invalid_json"
+  },
+  {
+   "id": "h-061",
+   "cars": 6,
+   "passed": 6,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-062",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-064",
+   "cars": 9,
+   "passed": 9,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-067",
+   "cars": 9,
+   "passed": 9,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-069",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-072",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-075",
+   "cars": 9,
+   "passed": 9,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-090",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-094",
+   "cars": 2,
+   "passed": 1,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-106",
+   "cars": 9,
+   "passed": 9,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-108",
+   "cars": 9,
+   "passed": 9,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-117",
+   "cars": 5,
+   "passed": 5,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-118",
+   "cars": 7,
+   "passed": 0,
+   "status": "fallback",
+   "reason": "invalid_json"
+  },
+  {
+   "id": "h-119",
+   "cars": 7,
+   "passed": 7,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-120",
+   "cars": 7,
+   "passed": 7,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-002",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-006",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-007",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-008",
+   "cars": 3,
+   "passed": 3,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-009",
+   "cars": 5,
+   "passed": 5,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-011",
+   "cars": 9,
+   "passed": 9,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-014",
+   "cars": 4,
+   "passed": 4,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-021",
+   "cars": 1,
+   "passed": 1,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "h-022",
+   "cars": 4,
+   "passed": 4,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "budget-01",
+   "cars": 9,
+   "passed": 9,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "budget-05",
+   "cars": 9,
+   "passed": 1,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "budget-07",
+   "cars": 9,
+   "passed": 9,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "budget-10",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "budget-16",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "budget-18",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "budget-19",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "budget-20",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "hing-02",
+   "cars": 8,
+   "passed": 5,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "hing-04",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "hing-06",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "hing-12",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "hing-14",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "hing-18",
+   "cars": 9,
+   "passed": 9,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "hing-22",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "hing-23",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "hing-24",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "hing-25",
+   "cars": 8,
+   "passed": 7,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "hing-26",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "hing-28",
+   "cars": 1,
+   "passed": 1,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "hing-31",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "hing-34",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "named-02",
+   "cars": 1,
+   "passed": 1,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "named-03",
+   "cars": 1,
+   "passed": 1,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "named-04",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "named-05",
+   "cars": 9,
+   "passed": 9,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "named-08",
+   "cars": 1,
+   "passed": 1,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "named-12",
+   "cars": 1,
+   "passed": 1,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "neg-01",
+   "cars": 8,
+   "passed": 5,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "neg-02",
+   "cars": 8,
+   "passed": 1,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "neg-05",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "neg-07",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "neg-10",
+   "cars": 9,
+   "passed": 0,
+   "status": "fallback",
+   "reason": "invalid_json"
+  },
+  {
+   "id": "neg-13",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "neg-15",
+   "cars": 8,
+   "passed": 6,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "neg-18",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "neg-20",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "neg-23",
+   "cars": 8,
+   "passed": 0,
+   "status": "fallback",
+   "reason": "invalid_json"
+  },
+  {
+   "id": "neg-24",
+   "cars": 6,
+   "passed": 0,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "num-03",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "num-06",
+   "cars": 9,
+   "passed": 9,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "num-07",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "num-10",
+   "cars": 8,
+   "passed": 0,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "num-11",
+   "cars": 8,
+   "passed": 0,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "num-15",
+   "cars": 9,
+   "passed": 9,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "empty-04",
+   "cars": 1,
+   "passed": 1,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "empty-11",
+   "cars": 4,
+   "passed": 4,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "para-g02-a",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "para-g02-b",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "para-g03-c",
+   "cars": 1,
+   "passed": 1,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "para-g04-b",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "para-g04-c",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "para-g06-b",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "para-g06-c",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "para-g07-b",
+   "cars": 8,
+   "passed": 0,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "para-g08-a",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "para-g09-b",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "para-g09-c",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "para-g10-b",
+   "cars": 5,
+   "passed": 5,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "para-g10-c",
+   "cars": 5,
+   "passed": 5,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "plain-01",
+   "cars": 9,
+   "passed": 9,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "plain-04",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "plain-05",
+   "cars": 7,
+   "passed": 7,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "plain-06",
+   "cars": 5,
+   "passed": 5,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "plain-11",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "plain-12",
+   "cars": 5,
+   "passed": 5,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "plain-13",
+   "cars": 6,
+   "passed": 6,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "plain-17",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "plain-18",
+   "cars": 5,
+   "passed": 5,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "plain-19",
+   "cars": 8,
+   "passed": 7,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "plain-22",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "plain-23",
+   "cars": 8,
+   "passed": 8,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "plain-26",
+   "cars": 4,
+   "passed": 4,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "plain-27",
+   "cars": 9,
+   "passed": 6,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "plain-29",
+   "cars": 7,
+   "passed": 7,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "plain-32",
+   "cars": 6,
+   "passed": 6,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "id": "plain-36",
+   "cars": 9,
+   "passed": 9,
+   "status": "ok",
+   "reason": null
+  }
+ ],
+ "stats": {
+  "called": 136,
+  "tokens_in": 708466,
+  "tokens_out": 64001,
+  "cars_seen": 913,
+  "cars_passed": 774,
+  "fail_fit_claim_with_unmet_requirement": 10,
+  "fail_absence_claim": 31,
+  "fail_number_not_in_cited": 20,
+  "fallback_invalid_json": 6,
+  "fail_invalid_json": 41,
+  "fail_comparison_not_in_facts": 8,
+  "fail_safety_claim_without_ncap_fact": 12,
+  "fail_attribute_not_in_facts": 17,
+  "cache_hits": 4,
+  "fail_query_only_citation": 16,
+  "fail_feature_not_in_cited": 4
+ }
+}

@@ -38,3 +38,15 @@ These files are the only source of evaluation numbers for the demo paper. Plan: 
 | `relax_stats.json` | `f90ec65eddd3813fec75de8bef47e17dd47c5434ddffa9ea8553360c9351598a` |
 | `live_check.json` | `191997126d98ebee89294dfc061f73a68eacd3fba57c293923d07ba1f84c9962` (contains timings, so it is not reproducible byte for byte) |
 | `run_log.txt` | the console output of the label checks and the eval runs (renamed from run.log, which `*.log` in .gitignore hides) |
+
+## Step 3 (cited explanations), 30 Nov 2026
+`eval/rag_eval.py --pace 6 --max-wait 1800 --queries paper_demo/rag/queries_step3.jsonl --cache ~/carrec_saved/demo_paper/rag_cache_step3.json --sheet-size 1000000 ...`, with `LLM_PARSER_PROVIDER=gemini` and `LLM_PARSER_MODEL=gemini-3.5-flash-lite`. The cache was seeded from `~/carrec_saved/rag_cache_2026-11-22.json` (4 hits). Then `paper_demo/rag/build_sheet.py --n-pass 100 --max-fail 50 --seed 1130` and `score_blind.py`.
+
+| File | SHA-256 |
+|---|---|
+| `rag_eval_summary.json` | `823defe6d4d2bc164a04d95535b449a1ea32fa3df027b972a59dc256e6a295fe` |
+| `rag_blind_score.json` | `f57e195205b296dbeba40c56328df619f96ab37523c94b93cfe2a14322033c85` |
+| `rag_blind_table.csv` | `77768320cfb437783b7e2863157a2857bfd8aa5ab5297070ed9b7f7a3ed36997` |
+| (local) `rag_cache_step3.json` | `5e72da2ed5fd951f3fb9e2589aa21c1012fdc67393ede63456fcb3423f03423f` |
+| (local) `blind_sheet.csv` | `7ee8ea6402482f47b894255bcf95e22ab903e6dae25a217ebda93fee4b26a982` |
+| (local) `blind_judgements.csv` | `085270ab94b9bbc45b21049a2010d23a3654c18e9af3f39c1bf9bc8a7c53285d` |

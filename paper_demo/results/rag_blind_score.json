@@ -1,0 +1,76 @@
+{
+ "checker_passed": {
+  "n": 100,
+  "supported": 99,
+  "share_supported": 0.99,
+  "unsupported": 1,
+  "share_unsupported": 0.01,
+  "contradicted": 0,
+  "share_contradicted": 0.0,
+  "wilson95_share_supported": [
+   0.9455,
+   0.9982
+  ]
+ },
+ "checker_failed": {
+  "n": 50,
+  "supported": 43,
+  "share_supported": 0.86,
+  "unsupported": 6,
+  "share_unsupported": 0.12,
+  "contradicted": 1,
+  "share_contradicted": 0.02,
+  "over_blocking_share_supported": 0.86,
+  "by_reason": {
+   "absence_claim": {
+    "n": 12,
+    "supported": 12,
+    "unsupported": 0,
+    "contradicted": 0
+   },
+   "attribute_not_in_facts": {
+    "n": 10,
+    "supported": 10,
+    "unsupported": 0,
+    "contradicted": 0
+   },
+   "comparison_not_in_facts": {
+    "n": 2,
+    "supported": 2,
+    "unsupported": 0,
+    "contradicted": 0
+   },
+   "feature_not_in_cited": {
+    "n": 1,
+    "supported": 1,
+    "unsupported": 0,
+    "contradicted": 0
+   },
+   "fit_claim_with_unmet_requirement": {
+    "n": 5,
+    "supported": 3,
+    "unsupported": 1,
+    "contradicted": 1
+   },
+   "number_not_in_cited": {
+    "n": 11,
+    "supported": 7,
+    "unsupported": 4,
+    "contradicted": 0
+   },
+   "query_only_citation": {
+    "n": 8,
+    "supported": 8,
+    "unsupported": 0,
+    "contradicted": 0
+   },
+   "safety_claim_without_ncap_fact": {
+    "n": 8,
+    "supported": 7,
+    "unsupported": 1,
+    "contradicted": 0
+   }
+  }
+ },
+ "gate_precision_ok": true
+}
