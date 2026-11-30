@@ -156,3 +156,20 @@ Builds 1 and 2 both edit `run.py`, so they run one after the other. 3f touches o
   - **Roster:** Gemini 3.1 Flash-Lite (Google), GLM 5.3 Flash (Zhipu), Mistral Large 4 (Mistral) and MiniMax M3.1 Flash (MiniMax); Gemma 4 31B is optional.
   - **Kimi K3.1 Pro:** it timed out again (240 s).
   - **gpt-oss later:** it can come back as a fifth subject if a paid route opens (arXiv v2 or the venue version).
+- **Smoke test, second run, after the fixes** [VERIFIED: `paper/outputs/smoke_v1b/`; C021, grounded]:
+  - **Subjects:** all 5 returned a valid form on the first try, with 0 re-asks.
+  - **Latency per call, with turn 1 / turn 2 output tokens:**
+
+    | Model | Seconds per call | Output tokens (turn 1 / turn 2) |
+    |---|---|---|
+    | GLM | ~150 | 1.3k / 3.6k |
+    | Mistral | 120–294 | 2.5k / 6.3k |
+    | MiniMax | ~30 | — |
+    | Gemini | fast | — |
+
+  - **Mistral's turn 2:** it saw five connection drops at about 6 minutes each before it succeeded, so NIM seems to drop very long reasoning calls.
+  - **Gemma:** occasional 503s; the retries recovered.
+- **Extractors:**
+  - At first, Nemotron returned truncated JSON (its reasoning used the budget), and StepFun returned empty content.
+  - Fixed in 8ff3259 / 67767d4: Nemotron runs with `reasoning_effort: none` (verified 0 reasoning tokens); StepFun at `low`, with 16,384 tokens and a 360 s timeout (its reasoning cannot be switched off).
+  - **After the fix:** both extracted all 5 replies, and their labels agree on all 5 (RELAX_DISCLOSE). Where both extracted cleanly, the car sets were identical.
