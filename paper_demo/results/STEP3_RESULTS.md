@@ -93,3 +93,15 @@ When the car breaks a stated requirement, the model often over-claims ("fits you
 - the key;
 - the judgements: `blind_judgements.csv`, `085270ab…`;
 - the run log.
+
+## 5. Live switch (30 Nov 2026)
+You set `RAG_EXPLAIN=on`, `RAG_EXPLAIN_TIMEOUT=4` and `GEMINI_API_KEY` in Render and redeployed. Code unchanged.
+
+**Check:** 6 public queries [VERIFIED, `rag` block of the `/predict` response].
+- "sunroof wali SUV 12 lakh ke andar": 8 of 8 cars cited, 1.4 s.
+- "petrol hatchback under 7 lakh with 6 airbags": 9 of 9 cited, 3.1 s.
+- "CNG car under 9 lakh for city": 7 of 8 cited, 3.9 s. One car was blocked by `safety_claim_without_ncap_fact`.
+- The relaxed query "7 seater diesel automatic under 8 lakh": 0 of 1 cited (`number_not_in_cited`, `absence_claim`). The template and the violation chip are shown, as designed.
+- The first request after the redeploy timed out at 60 s while the service woke up. The second took 21 s.
+
+So the paper's screenshots and video can show cited explanations from the live site.
