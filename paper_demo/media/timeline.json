@@ -1,0 +1,80 @@
+{
+  "base_url": "https://carrec.onrender.com",
+  "viewport": [
+    1920,
+    1080
+  ],
+  "cards": {
+    "title": {
+      "start": 0.05,
+      "end": 8.07
+    },
+    "end": {
+      "start": 170.03,
+      "end": 179.49
+    }
+  },
+  "scenes": [
+    {
+      "scene": 1,
+      "name": "hinglish",
+      "query": "sunroof wali SUV 12 lakh ke andar",
+      "start": 8.08,
+      "end": 34.48,
+      "caption": "Plain Hinglish in, requirements out: CarRec shows what it understood before the cars.",
+      "check_pass": true,
+      "warnings": []
+    },
+    {
+      "scene": 2,
+      "name": "relaxation",
+      "query": "7 seater diesel automatic under 8 lakh",
+      "start": 34.48,
+      "end": 63.53,
+      "caption": "When nothing fits, CarRec names the smallest change it made - here, any fuel type.",
+      "check_pass": true,
+      "warnings": []
+    },
+    {
+      "scene": 3,
+      "name": "not_verified",
+      "query": "sunroof hatchback under 5 lakh",
+      "start": 63.53,
+      "end": 92.1,
+      "caption": "A blank in the data is never a pass: the car is marked Not verified, and we say so.",
+      "check_pass": true,
+      "warnings": []
+    },
+    {
+      "scene": 4,
+      "name": "didnt_use",
+      "query": "sunroof wali SUV 12 lakh ke andar convertible",
+      "start": 92.1,
+      "end": 118.89,
+      "caption": "Words the catalogue cannot filter on, like convertible, are shown as Didn't use.",
+      "check_pass": true,
+      "warnings": []
+    },
+    {
+      "scene": 5,
+      "name": "cited_explanation",
+      "query": "sunroof wali SUV 12 lakh ke andar",
+      "start": 118.89,
+      "end": 144.88,
+      "caption": "Every sentence of the explanation carries numbered sources you can open.",
+      "check_pass": true,
+      "warnings": []
+    },
+    {
+      "scene": 6,
+      "name": "car_page",
+      "query": "sunroof wali SUV 12 lakh ke andar",
+      "start": 144.88,
+      "end": 170.03,
+      "caption": "The car page lists every variant, with a source link and the date the data was updated.",
+      "check_pass": true,
+      "warnings": []
+    }
+  ],
+  "duration_s": 179.49
+}

@@ -1,0 +1,282 @@
+{
+  "base_url": "https://carrec.onrender.com",
+  "all_pass": true,
+  "scenes": {
+    "1": {
+      "found": {
+        "understood_chips": [
+          "Under ₹12L",
+          "SUV",
+          "Sunroof"
+        ],
+        "card_count": 8,
+        "top_car": "Mahindra XUV 3XO",
+        "top_unmet_chips": []
+      },
+      "expectations": [
+        {
+          "name": "understood strip visible",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "strip names SUV",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "strip names sunroof",
+          "pass": true,
+          "detail": "Under ₹12L | SUV | Sunroof"
+        },
+        {
+          "name": "strip names the 12 lakh budget",
+          "pass": true,
+          "detail": "Under ₹12L | SUV | Sunroof"
+        },
+        {
+          "name": "at least 3 cards",
+          "pass": true,
+          "detail": "8"
+        },
+        {
+          "name": "top card meets everything (no unmet chip)",
+          "pass": true,
+          "detail": "[]"
+        }
+      ],
+      "warnings": [],
+      "pass": true,
+      "page_errors": [],
+      "files": [
+        "s1_hinglish_viewport.png",
+        "s1_hinglish_strip.png",
+        "s1_hinglish_strip_top_card.png"
+      ],
+      "scene": 1,
+      "name": "hinglish",
+      "query": "sunroof wali SUV 12 lakh ke andar"
+    },
+    "2": {
+      "found": {
+        "banner_text": "No car matches everything you asked for. We relaxed: any fuel type Or drop one requirement instead: Without budget · 9 models Without transmission · 1 model",
+        "relaxed_pills": [
+          "any fuel type"
+        ],
+        "top_car": "Nissan Gravite",
+        "top_unmet_chips": [
+          "Not met: Petrol, not diesel"
+        ],
+        "top_match_label": [
+          "Meets 3 of 4 requirements"
+        ]
+      },
+      "expectations": [
+        {
+          "name": "relaxation banner visible",
+          "pass": true,
+          "detail": "No car matches everything you asked for. We relaxed: any fuel type Or drop one requirement instead: Without budget · 9 models Without transmission · 1 model"
+        },
+        {
+          "name": "banner says what was relaxed",
+          "pass": true,
+          "detail": "['any fuel type']"
+        },
+        {
+          "name": "a violation chip (Not met: ...) on the top card",
+          "pass": true,
+          "detail": "['Not met: Petrol, not diesel']"
+        }
+      ],
+      "warnings": [],
+      "pass": true,
+      "page_errors": [],
+      "files": [
+        "s2_relaxation_viewport.png",
+        "s2_relaxation_banner.png",
+        "s2_relaxation_chip.png",
+        "s2_relaxation_banner_top_card.png"
+      ],
+      "scene": 2,
+      "name": "relaxation",
+      "query": "7 seater diesel automatic under 8 lakh"
+    },
+    "3": {
+      "found": {
+        "notice_text": [
+          "Requirements not confirmed\n\nNo car is confirmed to have all of: under ₹5 lakh, hatchback, sunroof. These cars are listed because the data is blank, not because they were found to qualify. Not confirmed in our data for the cars shown: sunroof."
+        ],
+        "top_unmet_chips": [
+          "Not verified: sunroof"
+        ],
+        "top_match_label": [
+          "Confirmed on 2 of 3 requirements"
+        ],
+        "top_car": "Maruti Suzuki Celerio"
+      },
+      "expectations": [
+        {
+          "name": "the 'data is blank' message is shown",
+          "pass": true,
+          "detail": "['Requirements not confirmed\\n\\nNo car is confirmed to have all of: under ₹5 lakh, hatchback, sunroof. These cars are listed because the data is blank, not because they were found to qualify. Not confirmed in our data for the cars shown: su"
+        },
+        {
+          "name": "a 'Not verified' chip on the top card",
+          "pass": true,
+          "detail": "['Not verified: sunroof']"
+        },
+        {
+          "name": "the card does not claim it meets everything",
+          "pass": true,
+          "detail": "['Confirmed on 2 of 3 requirements']"
+        }
+      ],
+      "warnings": [],
+      "pass": true,
+      "page_errors": [],
+      "files": [
+        "s3_not_verified_viewport.png",
+        "s3_not_verified_banner.png",
+        "s3_not_verified_chip.png",
+        "s3_not_verified_banner_top_card.png"
+      ],
+      "scene": 3,
+      "name": "not_verified",
+      "query": "sunroof hatchback under 5 lakh"
+    },
+    "4": {
+      "found": {
+        "ignored_chips": [
+          "Didn't use: convertible"
+        ],
+        "understood_chips": [
+          "Under ₹12L",
+          "SUV",
+          "Sunroof",
+          "Didn't use: convertible"
+        ],
+        "card_count": 8
+      },
+      "expectations": [
+        {
+          "name": "a 'Didn't use: convertible' chip",
+          "pass": true,
+          "detail": "[\"Didn't use: convertible\"]"
+        },
+        {
+          "name": "the Hinglish requirements are still understood (SUV, sunroof, 12 lakh)",
+          "pass": true,
+          "detail": "Under ₹12L | SUV | Sunroof | Didn't use: convertible"
+        },
+        {
+          "name": "results are still shown",
+          "pass": true,
+          "detail": "8"
+        }
+      ],
+      "warnings": [],
+      "pass": true,
+      "page_errors": [],
+      "files": [
+        "s4_didnt_use_viewport.png",
+        "s4_didnt_use_strip.png",
+        "s4_didnt_use_strip_top_card.png"
+      ],
+      "scene": 4,
+      "name": "didnt_use",
+      "query": "sunroof wali SUV 12 lakh ke andar convertible"
+    },
+    "5": {
+      "found": {
+        "cited_text_present": true,
+        "cited_text": "This SUV is available with an ex-showroom price of ₹11.9 lakh (₹1,190,500).12 It features a sunroof as part of its comfort amenities.34",
+        "citation_markers": 4,
+        "note": [
+          "Written by AI from the numbered sources, and checked against them before showing."
+        ],
+        "sources": [
+          "Price · CarRec catalogue",
+          "Body type · CarRec catalogue",
+          "Comfort features · CarRec catalogue",
+          "Requirement met"
+        ]
+      },
+      "expectations": [
+        {
+          "name": "cited sentences are present",
+          "pass": true,
+          "detail": "This SUV is available with an ex-showroom price of ₹11.9 lakh (₹1,190,500).12 It features a sunroof as part of its comfort amenities.34"
+        },
+        {
+          "name": "sentences carry numbered citation markers",
+          "pass": true,
+          "detail": "4"
+        },
+        {
+          "name": "numbered sources are expanded and visible",
+          "pass": true,
+          "detail": "['Price · CarRec catalogue', 'Body type · CarRec catalogue', 'Comfort features · CarRec catalogue', 'Requirement met']"
+        },
+        {
+          "name": "every source row has a label",
+          "pass": true,
+          "detail": "['Price · CarRec catalogue', 'Body type · CarRec catalogue', 'Comfort features · CarRec catalogue', 'Requirement met']"
+        }
+      ],
+      "warnings": [],
+      "pass": true,
+      "page_errors": [],
+      "files": [
+        "s5_cited_explanation_viewport.png",
+        "s5_cited_explanation_why.png",
+        "s5_cited_explanation_card.png"
+      ],
+      "scene": 5,
+      "name": "cited_explanation",
+      "query": "sunroof wali SUV 12 lakh ke andar"
+    },
+    "6": {
+      "found": {
+        "heading": "Mahindra XUV 3XO",
+        "variant_rows": 49,
+        "data_stamp": "Prices and specs updated 22 Nov 2026",
+        "source_link": "https://www.cardekho.com/mahindra/xuv-3xo",
+        "expected_car": "Mahindra XUV 3XO"
+      },
+      "expectations": [
+        {
+          "name": "car page shows the same car as scene 1's top card",
+          "pass": true,
+          "detail": "Mahindra XUV 3XO vs Mahindra XUV 3XO"
+        },
+        {
+          "name": "variant table has rows",
+          "pass": true,
+          "detail": "49"
+        },
+        {
+          "name": "a source link (https) is present",
+          "pass": true,
+          "detail": "https://www.cardekho.com/mahindra/xuv-3xo"
+        },
+        {
+          "name": "data_as_of stamp is shown",
+          "pass": true,
+          "detail": "Prices and specs updated 22 Nov 2026"
+        }
+      ],
+      "warnings": [],
+      "pass": true,
+      "page_errors": [],
+      "files": [
+        "s6_car_page_viewport.png",
+        "s6_car_page_variants.png",
+        "s6_car_page_footer.png",
+        "s6_car_page_head.png"
+      ],
+      "scene": 6,
+      "name": "car_page",
+      "query": "sunroof wali SUV 12 lakh ke andar"
+    }
+  }
+}

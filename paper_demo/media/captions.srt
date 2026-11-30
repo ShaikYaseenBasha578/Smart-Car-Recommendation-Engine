@@ -1,0 +1,24 @@
+1
+00:00:08,880 --> 00:00:34,080
+Plain Hinglish in, requirements out: CarRec shows what it understood before the cars.
+
+2
+00:00:35,280 --> 00:01:03,130
+When nothing fits, CarRec names the smallest change it made - here, any fuel type.
+
+3
+00:01:04,330 --> 00:01:31,700
+A blank in the data is never a pass: the car is marked Not verified, and we say so.
+
+4
+00:01:32,900 --> 00:01:58,490
+Words the catalogue cannot filter on, like convertible, are shown as Didn't use.
+
+5
+00:01:59,690 --> 00:02:24,480
+Every sentence of the explanation carries numbered sources you can open.
+
+6
+00:02:25,680 --> 00:02:49,630
+The car page lists every variant, with a source link and the date the data was updated.
+

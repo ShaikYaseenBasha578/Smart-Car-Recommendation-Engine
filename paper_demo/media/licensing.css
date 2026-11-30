@@ -1,0 +1,28 @@
+/* Injected at capture time only (never part of the app). Hides third-party content that is not ours to republish:
+   car photos (manufacturer brochure images), reviewer quotes/notes and owner notes/themes (Autocar India, CarWale).
+   Kept visible on purpose: cited explanation sentences, numbered source rows, fact labels, specs, prices, chips, banners. */
+
+/* 1. Car photos -> a neutral light-grey box with the same footprint (the app has no body-type silhouette asset). */
+.car-photo img, .detail-photo img, .compare-car img { visibility: hidden !important; }
+.car-photo figcaption, .detail-photo figcaption { display: none !important; }
+.car-photo, .detail-photo { background: #ececea !important; }
+.car-photo::after, .detail-photo::after {
+  content: "Photo hidden"; position: absolute; inset: 0; display: grid; place-items: center;
+  font: 500 12px/1 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: 0.04em; color: #8a8a86;
+  pointer-events: none;
+}
+
+/* 2. Expert quotes and notes, owner notes and themes: removed from the layout (the grids/sections around them go too). */
+.v3-more .evi-grid, .v3-more .caveats,
+.detail-reviews .evi-grid, .detail-reviews .caveats,
+.evi, .v3-quote, .line-note, .line-meta, .owner-summary, .caveat-pill { display: none !important; }
+/* the expanded panel keeps only the ratings line (scores, not review text); with nothing left it disappears */
+.v3-more:not(:has(> p.ratings)) { display: none !important; }
+/* the car page's reviews section keeps its heading and ratings line only if it still has the ratings line */
+.detail-reviews:not(:has(> p.ratings)) { display: none !important; }
+/* the footer line that names the review sources talks about the hidden notes */
+p.sources { display: none !important; }
+/* the "Reviews (n)" toggle counts hidden review items: hidden too, unless the card has cited sources behind it */
+.car--v3:not(:has(.why-sources)) .btn-reviews { display: none !important; }
+/* the section menu's "Reviews" tab points at the hidden reviews section */
+.section-menu li:has(> a[data-section-link="detail-reviews"]) { display: none !important; }
