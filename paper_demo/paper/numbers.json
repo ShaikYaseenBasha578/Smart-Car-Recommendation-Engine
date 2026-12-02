@@ -89,6 +89,11 @@
   "source": "paper_demo/results/demo_v1_main.json",
   "key_path": "summary.verified_satisfaction.queries_with_unverified"
  },
+ "MainNoCars": {
+  "value": "5",
+  "source": "paper_demo/results/demo_v1_main.json",
+  "key_path": "records[].n_returned == 0"
+ },
  "MainRelaxedN": {
   "value": "11",
   "source": "paper_demo/results/demo_v1_main.json",
@@ -253,6 +258,11 @@
   "value": "14",
   "source": "paper_demo/results/demo_v1_heldout.json",
   "key_path": "summary.verified_satisfaction.queries_with_unverified"
+ },
+ "HeldNoCars": {
+  "value": "4",
+  "source": "paper_demo/results/demo_v1_heldout.json",
+  "key_path": "records[].n_returned == 0"
  },
  "HeldRelaxedN": {
   "value": "9",

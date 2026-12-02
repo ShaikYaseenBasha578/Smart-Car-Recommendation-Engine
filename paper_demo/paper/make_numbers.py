@@ -68,6 +68,7 @@ def main():
         add(P + "Verified", vs["queries_verified"], F, "summary.verified_satisfaction.queries_verified")
         add(P + "VerifiedPct", pct(vs["queries_verified"], vs["queries_with_cars"]), F, "queries_verified / queries_with_cars")
         add(P + "Unverified", vs["queries_with_unverified"], F, "summary.verified_satisfaction.queries_with_unverified")
+        add(P + "NoCars", sum(1 for r in d["records"] if not r["n_returned"]), F, "records[].n_returned == 0")
         rr = s["relaxed_responses"]
         add(P + "RelaxedN", rr["n"], F, "summary.relaxed_responses.n")
         add(P + "RelaxedTruthful", rr["truthfully_labelled"], F, "summary.relaxed_responses.truthfully_labelled")

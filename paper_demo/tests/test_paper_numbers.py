@@ -59,6 +59,7 @@ def expected():
         e[P + "Verified"] = vs["queries_verified"]
         e[P + "VerifiedPct"] = r(100 * vs["queries_verified"] / vs["queries_with_cars"], 1)
         e[P + "Unverified"] = vs["queries_with_unverified"]
+        e[P + "NoCars"] = len([q for q in J(ROOT / F)["records"] if q["n_returned"] == 0])
         e[P + "RelaxedN"] = s["relaxed_responses"]["n"]
         e[P + "RelaxedTruthful"] = s["relaxed_responses"]["truthfully_labelled"]
         e[P + "OverN"] = eh["expect_empty_queries"]
@@ -135,7 +136,7 @@ def test_numbers_json_agrees_with_tex():
 
 def test_known_values():
     got = parse_tex()
-    known = dict(MainVerified=182, HeldVerified=91, HeldNoViolation=105, RelaxedTotal=20, RagCarsPassed=774,
+    known = dict(MainNoCars=5, HeldNoCars=4, MainVerified=182, HeldVerified=91, HeldNoViolation=105, RelaxedTotal=20, RagCarsPassed=774,
                  RagCarsTotal=913, RagPassedSupported=99, LiveCompareMatch=20)
     assert {k: got[k] for k in known} == {k: str(v) for k, v in known.items()}
 

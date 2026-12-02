@@ -28,7 +28,7 @@ screen, or marks a value that is missing from the data as \emph{Not verified}. A
 cannot filter on are shown back as \emph{Didn't use}. Optional LLM explanations must cite the facts the engine
 holds for each car and pass a deterministic checker, or the card keeps a template explanation. On
 \MainN{} plus \HeldN{} labelled queries the filter made no errors on the requirements it parsed and all \RelaxedTotal{} relaxed answers were
-labelled truthfully; a blind reader judged \RagPassedSupported{} of \RagPassedN{} checker-passed sentences
+labelled truthfully; a blind LLM reader judged \RagPassedSupported{} of \RagPassedN{} checker-passed sentences
 supported by their cited facts.
 \end{abstract}
 \maketitle
@@ -48,8 +48,8 @@ CarRec is a web recommender built around one rule: \emph{never silently violate 
 contribution is not any single mechanism. Telling the user which attributes an item misses goes back to
 compromise-driven case retrieval~\cite{McSherry2003Similarity,McSherry2005Explanation}, and naming the relaxation
 used when nothing fits is long established~\cite{varges2006interactive,jannach2009relax,huang2026macs}. To our
-knowledge, none of the systems we reviewed also keeps a missing value distinct from a ``no'' and shows it to the
-user, states per item \emph{how far} each requirement is missed, reports the query terms it could not use, and
+knowledge, none of the systems we reviewed also shows the user which requirements of a recommended item are
+unknown in its data, states per item \emph{how far} each requirement is missed, reports the query terms it could not use, and
 gates generated explanations with a deterministic, fact-cited checker. CarRec combines these in a live system
 for Indian car buyers that accepts code-mixed Hinglish queries.
 
@@ -57,6 +57,12 @@ The demo is live at \url{https://carrec.onrender.com}; a three-minute video is a
 \url{https://youtu.be/5TtCZUljiKE}; the code is public (MIT) at
 \url{https://github.com/ShaikYaseenBasha578/Smart-Car-Recommendation-Engine}, and the version described here is
 tagged \texttt{demo-v1}.
+
+\textbf{Audience and demo.} The demo is aimed at researchers and practitioners who build recommenders or
+LLM shopping assistants for domains with hard constraints and incomplete data. At the booth, visitors type their
+own requirements in English or Hinglish, try requests that nothing satisfies, and open any chip or numbered source
+to see the evidence behind it; the site is kept warm during the session, and the video is the fallback if the
+network fails.
 
 \section{System}
 Figure~\ref{fig:pipeline} shows the path of a query. \textbf{Data.} The catalogue holds \CatVariants{} priced
@@ -179,7 +185,7 @@ sentence true; Section~\ref{sec:eval} measures how well they do.
 
 \section{Evaluation}\label{sec:eval}
 \textbf{Setup.} All offline numbers come from one frozen run of the engine on the catalogue above (the
-engine code of tag \texttt{demo-v1}, which adds only an evaluation-script change), with the rule parser and no
+tag \texttt{demo-v1} has the same engine code; it was cut after a later change to an evaluation script), with the rule parser and no
 network; runs were repeated and gave byte-identical results. Two query sets with hard-constraint labels were
 written for this project, by the author with an AI assistant: a main set (\MainN{} queries) and a second set
 (\HeldN{}) written later, without reference to the engine code. Some labels were corrected after the first
@@ -188,8 +194,10 @@ a held-out test. A car \emph{violates} a requirement only if its
 known value breaks it; it is \emph{verified} only if every requirement is known to be met.
 
 \begin{table}[t]
-  \caption{Constraint handling on the two query sets (rule parser, no network). ``Nothing fits'' queries have
-  no car known to meet every requirement.}
+  \caption{Constraint handling on the two query sets (rule parser, no network). Rows ``answered'', ``relaxed''
+  and ``no cars'' partition the queries. ``Nothing fits'' queries have no car known to meet every requirement;
+  the second set has one relaxed answer to a satisfiable query, caused by a parse error. Jaccard@5: overlap of
+  the top five models across the three wordings of each paraphrase group.}
   \label{tab:main}
   \small
   \begin{tabular}{@{}p{1.75in}rr@{}}
@@ -201,6 +209,7 @@ known value breaks it; it is \emph{verified} only if every requirement is known 
     \quad no known violation & \MainNoViolation{} (\MainNoViolationPct\%) & \HeldNoViolation{} (\HeldNoViolationPct\%) \\
     \quad every requirement verified & \MainVerified{} (\MainVerifiedPct\%) & \HeldVerified{} (\HeldVerifiedPct\%) \\
     Relaxed, truthfully labelled & \MainRelaxedTruthful/\MainRelaxedN & \HeldRelaxedTruthful/\HeldRelaxedN \\
+    No cars (e.g.\ unsupported brand) & \MainNoCars & \HeldNoCars \\
     ``Nothing fits'' queries & \MainOverN & \HeldOverN \\
     \quad relaxed and labelled & \MainOverRelaxed & \HeldOverRelaxed \\
     \quad blank-data cars, disclosed & \MainOverBlank & \HeldOverBlank \\
@@ -228,8 +237,9 @@ verified. On the second set's \HeldHingN{} Hinglish queries, parse precision and
 \HeldHingParseR{}, and \HeldHingNoViolation{} answers broke no requirement; both violations of the second set are
 Hinglish parse errors. The samples are small.
 
-\textbf{Live system.} \LiveCompareMatch{} of \LiveCompareTotal{} sampled queries gave identical top results,
-relaxation messages and \emph{Didn't use} terms on the live site and offline. Over \LiveN{} live requests, made before the LLM explanations were switched on, the
+\textbf{Live system.} Before the LLM explanations were switched on, \LiveCompareMatch{} of
+\LiveCompareTotal{} sampled queries gave identical top results, relaxation messages and \emph{Didn't use} terms
+on the live site and offline. Over \LiveN{} live requests, made before the LLM explanations were switched on, the
 median response took \LivePFifty{}\,s and the 95th percentile \LivePNinetyFive{}\,s from the author's machine;
 with explanations on, a response can take up to the four-second explanation timeout longer. The free hosting
 tier sleeps when idle: after a pause the site answered only \LiveColdStart{}\,s after the first attempt, which
@@ -238,8 +248,9 @@ timed out.
 \textbf{Cited explanations.} On \RagQueries{} queries (all relaxed answers plus a stratified sample), the
 checker passed the LLM text of \RagCarsPassed{} of \RagCarsTotal{} cars (\RagPassRate\%; \RagPassRateExclInvalid\%
 excluding \RagInvalidJson{} cars whose response was not valid JSON). The median call took \RagLatPFifty{}\,s and
-the 95th percentile \RagLatPNinetyFive{}\,s. A fresh reader that saw only the query, the car, each sentence and its cited
-facts, not the checker's verdict, judged \RagPassedSupported{} of \RagPassedN{} sentences from passed cars supported
+the 95th percentile \RagLatPNinetyFive{}\,s. A fresh LLM reader (from the same model family as the assistant that helped
+build the system) that saw only the query, the car, each sentence and its cited facts, not the checker's
+verdict, judged \RagPassedSupported{} of \RagPassedN{} sentences from passed cars supported
 (Wilson \RagWilsonLow--\RagWilsonHigh\%) and \RagPassedContradicted{} contradicted; the one unsupported sentence
 claimed a fit to a requirement that no cited fact covered. Of \RagBlockedN{} sentences from blocked cars,
 \RagBlockedSupported{} were supported on their own: the checker blocks a whole car when any sentence fails, so
@@ -249,7 +260,8 @@ cards keep the template and their chips.
 \textbf{Limitations.} The guarantee is relative to the parsed request, so parse errors still reach the user,
 though the strip of understood requirements shows them; besides the two above, \q{kia seltos jaisi koi aur gaadi}
 (``another car like the Kia Seltos'') was also read as a Kia requirement, which forced an unneeded relaxation. The query sets and labels were written for this
-project rather than drawn from real users, and the blind reader is an LLM, not a person; there is no user study. The catalogue covers \CatBrands{} brands,
+project rather than drawn from real users, and the blind reader is an LLM, not a person; there is no user study, and we do not compare CarRec here with
+LLM assistants or car portals on the same queries (the companion study below does the former). The catalogue covers \CatBrands{} brands,
 mileage is unknown for many petrol, diesel and hybrid variants, and prices are ex-showroom figures that can lag
 the market.
 
