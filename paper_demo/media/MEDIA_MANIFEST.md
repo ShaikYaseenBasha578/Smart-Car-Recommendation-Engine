@@ -18,7 +18,7 @@
 6. Car page: Mahindra XUV 3XO, variant table, data stamp, CarDekho link
 
 ## Video
-- **File:** `~/carrec_saved/demo_paper/video/carrec_demo.mp4`, 2:59.4, 1920×1080, H.264, captions burnt in. It is not committed (14.7 MB); the owner uploads it, unlisted.
+- **File:** `~/carrec_saved/demo_paper/video/carrec_demo.mp4`, 2:59.4, 1920×1080, H.264, captions burnt in. It is not committed (14.7 MB). The owner uploaded it on 2 Dec 2026 as an unlisted YouTube video: **https://youtu.be/5TtCZUljiKE** (title "CarRec Demo"; the link resolves).
 - **Timeline:** in `timeline.json`. Captions are in `captions.srt`.
 - **The run used `record.py --base-url https://carrec.onrender.com`.**
 
