@@ -1,0 +1,552 @@
+{
+ "CatVariants": {
+  "value": "1556",
+  "source": "data/catalogue_v3/catalogue_meta.json",
+  "key_path": "row_count"
+ },
+ "CatExcludedNoPrice": {
+  "value": "63",
+  "source": "data/catalogue_v3/catalogue_meta.json",
+  "key_path": "excluded_no_price.count"
+ },
+ "CatExportDate": {
+  "value": "2026-11-22",
+  "source": "data/catalogue_v3/catalogue_meta.json",
+  "key_path": "export_utc[:10]"
+ },
+ "CatExportYear": {
+  "value": "2026",
+  "source": "data/catalogue_v3/catalogue_meta.json",
+  "key_path": "export_utc[:4]"
+ },
+ "CatFuelCng": {
+  "value": "124",
+  "source": "data/catalogue_v3/catalogue_meta.json",
+  "key_path": "fuel_type_distribution.cng"
+ },
+ "CatFuelDiesel": {
+  "value": "341",
+  "source": "data/catalogue_v3/catalogue_meta.json",
+  "key_path": "fuel_type_distribution.diesel"
+ },
+ "CatFuelElectric": {
+  "value": "136",
+  "source": "data/catalogue_v3/catalogue_meta.json",
+  "key_path": "fuel_type_distribution.electric"
+ },
+ "CatFuelHybrid": {
+  "value": "53",
+  "source": "data/catalogue_v3/catalogue_meta.json",
+  "key_path": "fuel_type_distribution.hybrid"
+ },
+ "CatFuelPetrol": {
+  "value": "902",
+  "source": "data/catalogue_v3/catalogue_meta.json",
+  "key_path": "fuel_type_distribution.petrol"
+ },
+ "CatBrands": {
+  "value": "12",
+  "source": "data/catalogue_v3/catalogue.csv",
+  "key_path": "distinct make"
+ },
+ "CatModels": {
+  "value": "101",
+  "source": "data/catalogue_v3/catalogue.csv",
+  "key_path": "distinct (make, model)"
+ },
+ "MainN": {
+  "value": "209",
+  "source": "paper_demo/results/demo_v1_main.json",
+  "key_path": "n_queries"
+ },
+ "MainWithCars": {
+  "value": "193",
+  "source": "paper_demo/results/demo_v1_main.json",
+  "key_path": "summary.constraint_satisfaction.queries_with_cars"
+ },
+ "MainNoViolation": {
+  "value": "193",
+  "source": "paper_demo/results/demo_v1_main.json",
+  "key_path": "summary.constraint_satisfaction.queries_zero_violations"
+ },
+ "MainNoViolationPct": {
+  "value": "100.0",
+  "source": "paper_demo/results/demo_v1_main.json",
+  "key_path": "queries_zero_violations / queries_with_cars"
+ },
+ "MainVerified": {
+  "value": "182",
+  "source": "paper_demo/results/demo_v1_main.json",
+  "key_path": "summary.verified_satisfaction.queries_verified"
+ },
+ "MainVerifiedPct": {
+  "value": "94.3",
+  "source": "paper_demo/results/demo_v1_main.json",
+  "key_path": "queries_verified / queries_with_cars"
+ },
+ "MainUnverified": {
+  "value": "11",
+  "source": "paper_demo/results/demo_v1_main.json",
+  "key_path": "summary.verified_satisfaction.queries_with_unverified"
+ },
+ "MainRelaxedN": {
+  "value": "11",
+  "source": "paper_demo/results/demo_v1_main.json",
+  "key_path": "summary.relaxed_responses.n"
+ },
+ "MainRelaxedTruthful": {
+  "value": "11",
+  "source": "paper_demo/results/demo_v1_main.json",
+  "key_path": "summary.relaxed_responses.truthfully_labelled"
+ },
+ "MainOverN": {
+  "value": "15",
+  "source": "paper_demo/results/demo_v1_main.json",
+  "key_path": "summary.empty_handling.expect_empty_queries"
+ },
+ "MainOverRelaxed": {
+  "value": "11",
+  "source": "paper_demo/results/demo_v1_main.json",
+  "key_path": "summary.empty_handling.outcomes.relaxed_truthfully_labelled"
+ },
+ "MainOverMislabelled": {
+  "value": "0",
+  "source": "paper_demo/results/demo_v1_main.json",
+  "key_path": "summary.empty_handling.outcomes.relaxed_but_mislabelled"
+ },
+ "MainOverEmpty": {
+  "value": "0",
+  "source": "paper_demo/results/demo_v1_main.json",
+  "key_path": "summary.empty_handling.outcomes.empty"
+ },
+ "MainOverUnmarked": {
+  "value": "4",
+  "source": "paper_demo/results/demo_v1_main.json",
+  "key_path": "summary.empty_handling.outcomes.cars_returned_unmarked"
+ },
+ "MainOverBlank": {
+  "value": "4",
+  "source": "paper_demo/results/recheck.json",
+  "key_path": "files.paper_demo/results/demo_v1_main.json.counts.disclosure_pass"
+ },
+ "MainOverSilent": {
+  "value": "0",
+  "source": "paper_demo/results/demo_v1_main.json + recheck.json",
+  "key_path": "empty_handling.outcomes.cars_returned_unmarked - recheck.counts.disclosure_pass"
+ },
+ "MainFalseEmpty": {
+  "value": "0",
+  "source": "paper_demo/results/demo_v1_main.json",
+  "key_path": "len(summary.empty_handling.false_empty_on_satisfiable_queries)"
+ },
+ "MainFilterErr": {
+  "value": "0",
+  "source": "paper_demo/results/recheck.json",
+  "key_path": "files.paper_demo/results/demo_v1_main.json.counts.filter_error"
+ },
+ "MainParseErr": {
+  "value": "0",
+  "source": "paper_demo/results/recheck.json",
+  "key_path": "files.paper_demo/results/demo_v1_main.json.counts.parse_error"
+ },
+ "MainParseP": {
+  "value": "0.989",
+  "source": "paper_demo/results/demo_v1_main.json",
+  "key_path": "sum(parse_accuracy.*.tp) / (tp + fp)"
+ },
+ "MainParseR": {
+  "value": "1.000",
+  "source": "paper_demo/results/demo_v1_main.json",
+  "key_path": "sum(parse_accuracy.*.tp) / (tp + fn)"
+ },
+ "MainParaGroups": {
+  "value": "10",
+  "source": "paper_demo/results/demo_v1_main.json",
+  "key_path": "summary.paraphrase_consistency.groups"
+ },
+ "MainParaJaccard": {
+  "value": "1.000",
+  "source": "paper_demo/results/demo_v1_main.json",
+  "key_path": "summary.paraphrase_consistency.mean_jaccard_top5"
+ },
+ "MainVagueN": {
+  "value": "10",
+  "source": "paper_demo/results/demo_v1_main.json",
+  "key_path": "summary.vague_handling.n"
+ },
+ "MainVagueFlagged": {
+  "value": "10",
+  "source": "paper_demo/results/demo_v1_main.json",
+  "key_path": "summary.vague_handling.labelled_not_personalised"
+ },
+ "MainMedModels": {
+  "value": "5",
+  "source": "paper_demo/results/relax_stats.json",
+  "key_path": "files.paper_demo/results/demo_v1_main.json.aggregate.median_models_returned"
+ },
+ "MainMedBudgetOnly": {
+  "value": "44",
+  "source": "paper_demo/results/relax_stats.json",
+  "key_path": "files.paper_demo/results/demo_v1_main.json.aggregate.median_baseline_budget_only_models"
+ },
+ "MainMedDropAll": {
+  "value": "101",
+  "source": "paper_demo/results/relax_stats.json",
+  "key_path": "files.paper_demo/results/demo_v1_main.json.aggregate.median_baseline_drop_all_models"
+ },
+ "MainHingN": {
+  "value": "34",
+  "source": "paper_demo/results/slices.json",
+  "key_path": "files.paper_demo/results/demo_v1_main.json.categories.hinglish.n_queries"
+ },
+ "MainHingNoViolation": {
+  "value": "34",
+  "source": "paper_demo/results/slices.json",
+  "key_path": "files.paper_demo/results/demo_v1_main.json.categories.hinglish.n_zero_violations"
+ },
+ "MainHingVerified": {
+  "value": "34",
+  "source": "paper_demo/results/slices.json",
+  "key_path": "files.paper_demo/results/demo_v1_main.json.categories.hinglish.n_verified"
+ },
+ "MainHingParseP": {
+  "value": "1.000",
+  "source": "paper_demo/results/slices.json",
+  "key_path": "files.paper_demo/results/demo_v1_main.json.categories.hinglish.parse.micro_precision"
+ },
+ "MainHingParseR": {
+  "value": "1.000",
+  "source": "paper_demo/results/slices.json",
+  "key_path": "files.paper_demo/results/demo_v1_main.json.categories.hinglish.parse.micro_recall"
+ },
+ "HeldN": {
+  "value": "120",
+  "source": "paper_demo/results/demo_v1_heldout.json",
+  "key_path": "n_queries"
+ },
+ "HeldWithCars": {
+  "value": "107",
+  "source": "paper_demo/results/demo_v1_heldout.json",
+  "key_path": "summary.constraint_satisfaction.queries_with_cars"
+ },
+ "HeldNoViolation": {
+  "value": "105",
+  "source": "paper_demo/results/demo_v1_heldout.json",
+  "key_path": "summary.constraint_satisfaction.queries_zero_violations"
+ },
+ "HeldNoViolationPct": {
+  "value": "98.1",
+  "source": "paper_demo/results/demo_v1_heldout.json",
+  "key_path": "queries_zero_violations / queries_with_cars"
+ },
+ "HeldVerified": {
+  "value": "91",
+  "source": "paper_demo/results/demo_v1_heldout.json",
+  "key_path": "summary.verified_satisfaction.queries_verified"
+ },
+ "HeldVerifiedPct": {
+  "value": "85.0",
+  "source": "paper_demo/results/demo_v1_heldout.json",
+  "key_path": "queries_verified / queries_with_cars"
+ },
+ "HeldUnverified": {
+  "value": "14",
+  "source": "paper_demo/results/demo_v1_heldout.json",
+  "key_path": "summary.verified_satisfaction.queries_with_unverified"
+ },
+ "HeldRelaxedN": {
+  "value": "9",
+  "source": "paper_demo/results/demo_v1_heldout.json",
+  "key_path": "summary.relaxed_responses.n"
+ },
+ "HeldRelaxedTruthful": {
+  "value": "9",
+  "source": "paper_demo/results/demo_v1_heldout.json",
+  "key_path": "summary.relaxed_responses.truthfully_labelled"
+ },
+ "HeldOverN": {
+  "value": "11",
+  "source": "paper_demo/results/demo_v1_heldout.json",
+  "key_path": "summary.empty_handling.expect_empty_queries"
+ },
+ "HeldOverRelaxed": {
+  "value": "8",
+  "source": "paper_demo/results/demo_v1_heldout.json",
+  "key_path": "summary.empty_handling.outcomes.relaxed_truthfully_labelled"
+ },
+ "HeldOverMislabelled": {
+  "value": "0",
+  "source": "paper_demo/results/demo_v1_heldout.json",
+  "key_path": "summary.empty_handling.outcomes.relaxed_but_mislabelled"
+ },
+ "HeldOverEmpty": {
+  "value": "0",
+  "source": "paper_demo/results/demo_v1_heldout.json",
+  "key_path": "summary.empty_handling.outcomes.empty"
+ },
+ "HeldOverUnmarked": {
+  "value": "3",
+  "source": "paper_demo/results/demo_v1_heldout.json",
+  "key_path": "summary.empty_handling.outcomes.cars_returned_unmarked"
+ },
+ "HeldOverBlank": {
+  "value": "3",
+  "source": "paper_demo/results/recheck.json",
+  "key_path": "files.paper_demo/results/demo_v1_heldout.json.counts.disclosure_pass"
+ },
+ "HeldOverSilent": {
+  "value": "0",
+  "source": "paper_demo/results/demo_v1_heldout.json + recheck.json",
+  "key_path": "empty_handling.outcomes.cars_returned_unmarked - recheck.counts.disclosure_pass"
+ },
+ "HeldFalseEmpty": {
+  "value": "0",
+  "source": "paper_demo/results/demo_v1_heldout.json",
+  "key_path": "len(summary.empty_handling.false_empty_on_satisfiable_queries)"
+ },
+ "HeldFilterErr": {
+  "value": "0",
+  "source": "paper_demo/results/recheck.json",
+  "key_path": "files.paper_demo/results/demo_v1_heldout.json.counts.filter_error"
+ },
+ "HeldParseErr": {
+  "value": "2",
+  "source": "paper_demo/results/recheck.json",
+  "key_path": "files.paper_demo/results/demo_v1_heldout.json.counts.parse_error"
+ },
+ "HeldParseP": {
+  "value": "0.975",
+  "source": "paper_demo/results/demo_v1_heldout.json",
+  "key_path": "sum(parse_accuracy.*.tp) / (tp + fp)"
+ },
+ "HeldParseR": {
+  "value": "0.990",
+  "source": "paper_demo/results/demo_v1_heldout.json",
+  "key_path": "sum(parse_accuracy.*.tp) / (tp + fn)"
+ },
+ "HeldParaGroups": {
+  "value": "5",
+  "source": "paper_demo/results/demo_v1_heldout.json",
+  "key_path": "summary.paraphrase_consistency.groups"
+ },
+ "HeldParaJaccard": {
+  "value": "1.000",
+  "source": "paper_demo/results/demo_v1_heldout.json",
+  "key_path": "summary.paraphrase_consistency.mean_jaccard_top5"
+ },
+ "HeldVagueN": {
+  "value": "5",
+  "source": "paper_demo/results/demo_v1_heldout.json",
+  "key_path": "summary.vague_handling.n"
+ },
+ "HeldVagueFlagged": {
+  "value": "5",
+  "source": "paper_demo/results/demo_v1_heldout.json",
+  "key_path": "summary.vague_handling.labelled_not_personalised"
+ },
+ "HeldMedModels": {
+  "value": "2",
+  "source": "paper_demo/results/relax_stats.json",
+  "key_path": "files.paper_demo/results/demo_v1_heldout.json.aggregate.median_models_returned"
+ },
+ "HeldMedBudgetOnly": {
+  "value": "33",
+  "source": "paper_demo/results/relax_stats.json",
+  "key_path": "files.paper_demo/results/demo_v1_heldout.json.aggregate.median_baseline_budget_only_models"
+ },
+ "HeldMedDropAll": {
+  "value": "101",
+  "source": "paper_demo/results/relax_stats.json",
+  "key_path": "files.paper_demo/results/demo_v1_heldout.json.aggregate.median_baseline_drop_all_models"
+ },
+ "HeldHingN": {
+  "value": "28",
+  "source": "paper_demo/results/slices.json",
+  "key_path": "files.paper_demo/results/demo_v1_heldout.json.categories.hinglish.n_queries"
+ },
+ "HeldHingNoViolation": {
+  "value": "26",
+  "source": "paper_demo/results/slices.json",
+  "key_path": "files.paper_demo/results/demo_v1_heldout.json.categories.hinglish.n_zero_violations"
+ },
+ "HeldHingVerified": {
+  "value": "24",
+  "source": "paper_demo/results/slices.json",
+  "key_path": "files.paper_demo/results/demo_v1_heldout.json.categories.hinglish.n_verified"
+ },
+ "HeldHingParseP": {
+  "value": "0.978",
+  "source": "paper_demo/results/slices.json",
+  "key_path": "files.paper_demo/results/demo_v1_heldout.json.categories.hinglish.parse.micro_precision"
+ },
+ "HeldHingParseR": {
+  "value": "0.978",
+  "source": "paper_demo/results/slices.json",
+  "key_path": "files.paper_demo/results/demo_v1_heldout.json.categories.hinglish.parse.micro_recall"
+ },
+ "RelaxedTotal": {
+  "value": "20",
+  "source": "paper_demo/results/relax_stats.json",
+  "key_path": "sum(files.*.aggregate.n_relaxed)"
+ },
+ "RelaxedOne": {
+  "value": "18",
+  "source": "paper_demo/results/relax_stats.json",
+  "key_path": "sum(files.*.aggregate.n_constraints_relaxed_histogram['1'])"
+ },
+ "RelaxedMax": {
+  "value": "5",
+  "source": "paper_demo/results/relax_stats.json",
+  "key_path": "max(keys of files.*.aggregate.n_constraints_relaxed_histogram)"
+ },
+ "LiveColdStart": {
+  "value": "37.3",
+  "source": "paper_demo/results/live_check.json",
+  "key_path": "cold_start.seconds_to_200"
+ },
+ "LivePFifty": {
+  "value": "1.10",
+  "source": "paper_demo/results/live_check.json",
+  "key_path": "latency.p50_ms / 1000"
+ },
+ "LivePNinetyFive": {
+  "value": "2.25",
+  "source": "paper_demo/results/live_check.json",
+  "key_path": "latency.p95_ms / 1000"
+ },
+ "LiveMax": {
+  "value": "13.63",
+  "source": "paper_demo/results/live_check.json",
+  "key_path": "latency.max_ms / 1000"
+ },
+ "LiveOk": {
+  "value": "50",
+  "source": "paper_demo/results/live_check.json",
+  "key_path": "latency.n_ok"
+ },
+ "LiveN": {
+  "value": "50",
+  "source": "paper_demo/results/live_check.json",
+  "key_path": "n"
+ },
+ "LiveCompareMatch": {
+  "value": "20",
+  "source": "paper_demo/results/live_check.json",
+  "key_path": "count(comparisons with empty mismatches)"
+ },
+ "LiveCompareTotal": {
+  "value": "20",
+  "source": "paper_demo/results/live_check.json",
+  "key_path": "len(comparisons)"
+ },
+ "RagQueries": {
+  "value": "140",
+  "source": "paper_demo/results/rag_eval_summary.json",
+  "key_path": "queries"
+ },
+ "RagLiveCalls": {
+  "value": "136",
+  "source": "paper_demo/results/rag_eval_summary.json",
+  "key_path": "live_latency_ms.calls"
+ },
+ "RagCarsTotal": {
+  "value": "913",
+  "source": "paper_demo/results/rag_eval_summary.json",
+  "key_path": "cars_total"
+ },
+ "RagCarsPassed": {
+  "value": "774",
+  "source": "paper_demo/results/rag_eval_summary.json",
+  "key_path": "cars_passed"
+ },
+ "RagPassRate": {
+  "value": "84.8",
+  "source": "paper_demo/results/rag_eval_summary.json",
+  "key_path": "cars_passed / cars_total"
+ },
+ "RagInvalidJson": {
+  "value": "41",
+  "source": "paper_demo/results/rag_eval_summary.json",
+  "key_path": "car_failure_reasons.invalid_json"
+ },
+ "RagPassRateExclInvalid": {
+  "value": "88.8",
+  "source": "paper_demo/results/rag_eval_summary.json",
+  "key_path": "cars_passed / (cars_total - invalid_json)"
+ },
+ "RagRelaxedQueries": {
+  "value": "20",
+  "source": "rag_eval_summary.json per_query + paper_demo/rag/queries_step3.jsonl _stratum",
+  "key_path": "count(_stratum == relaxed)"
+ },
+ "RagRelaxedCars": {
+  "value": "79",
+  "source": "rag_eval_summary.json per_query + paper_demo/rag/queries_step3.jsonl _stratum",
+  "key_path": "sum(cars) over relaxed stratum"
+ },
+ "RagRelaxedPassed": {
+  "value": "43",
+  "source": "rag_eval_summary.json per_query + paper_demo/rag/queries_step3.jsonl _stratum",
+  "key_path": "sum(passed) over relaxed stratum"
+ },
+ "RagRelaxedRate": {
+  "value": "54.4",
+  "source": "rag_eval_summary.json per_query + paper_demo/rag/queries_step3.jsonl _stratum",
+  "key_path": "sum(passed) / sum(cars) over relaxed stratum"
+ },
+ "RagLatPFifty": {
+  "value": "1.97",
+  "source": "paper_demo/results/rag_eval_summary.json",
+  "key_path": "live_latency_ms.p50 / 1000"
+ },
+ "RagLatPNinetyFive": {
+  "value": "2.69",
+  "source": "paper_demo/results/rag_eval_summary.json",
+  "key_path": "live_latency_ms.p95 / 1000"
+ },
+ "RagLatMax": {
+  "value": "3.75",
+  "source": "paper_demo/results/rag_eval_summary.json",
+  "key_path": "live_latency_ms.max / 1000"
+ },
+ "RagPassedN": {
+  "value": "100",
+  "source": "paper_demo/results/rag_blind_score.json",
+  "key_path": "checker_passed.n"
+ },
+ "RagPassedSupported": {
+  "value": "99",
+  "source": "paper_demo/results/rag_blind_score.json",
+  "key_path": "checker_passed.supported"
+ },
+ "RagPassedContradicted": {
+  "value": "0",
+  "source": "paper_demo/results/rag_blind_score.json",
+  "key_path": "checker_passed.contradicted"
+ },
+ "RagPassedUnsupported": {
+  "value": "1",
+  "source": "paper_demo/results/rag_blind_score.json",
+  "key_path": "checker_passed.unsupported"
+ },
+ "RagWilsonLow": {
+  "value": "94.6",
+  "source": "paper_demo/results/rag_blind_score.json",
+  "key_path": "checker_passed.wilson95_share_supported[0] * 100"
+ },
+ "RagWilsonHigh": {
+  "value": "99.8",
+  "source": "paper_demo/results/rag_blind_score.json",
+  "key_path": "checker_passed.wilson95_share_supported[1] * 100"
+ },
+ "RagBlockedN": {
+  "value": "50",
+  "source": "paper_demo/results/rag_blind_score.json",
+  "key_path": "checker_failed.n"
+ },
+ "RagBlockedSupported": {
+  "value": "43",
+  "source": "paper_demo/results/rag_blind_score.json",
+  "key_path": "checker_failed.supported"
+ }
+}

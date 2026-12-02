@@ -1,0 +1,31 @@
+% Figure 1 body (included inside \begin{figure}...\end{figure} in main.tex). Needs \usepackage{tikz} and
+% \usetikzlibrary{positioning,arrows.meta,fit,calc}.
+\begin{tikzpicture}[
+  font=\sffamily\fontsize{6.6}{7.6}\selectfont,
+  node distance=3.6mm,
+  box/.style={draw, rounded corners=1.2pt, line width=0.4pt, align=center, inner sep=2.2pt,
+              minimum height=6.2mm, text width=47mm},
+  side/.style={box, dashed, text width=22mm, fill=black!5},
+  main/.style={box, fill=black!3},
+  ui/.style={box, fill=black!12},
+  arr/.style={-{Stealth[length=1.6mm,width=1.3mm]}, line width=0.4pt},
+  lab/.style={font=\sffamily\fontsize{5.8}{6.6}\selectfont\itshape, inner sep=1pt}]
+  \node[main] (q) {\textbf{Query} (English / Hinglish)};
+  \node[main, below=of q] (p) {\textbf{Rule parser}\\(optional LLM, quoted spans only)};
+  \node[main, below=of p] (f) {\textbf{Filter}: hard limits; features and numeric limits\\are tri-state: met $\rightarrow$ kept; known-false $\rightarrow$ removed;\\unknown $\rightarrow$ kept as \emph{Not verified}};
+  \node[main, below=of f] (s) {\textbf{Score + diversify}};
+  \node[main, below=of s] (e) {\textbf{Explain}: template;\\optional LLM text, shown only if the checker passes};
+  \node[ui, below=of e] (c) {\textbf{Card}: chips (\emph{Not met} / \emph{Not verified} /\\\emph{Didn't use}) + cited sources};
+  \node[side, right=5mm of s] (r) {\textbf{Nothing fits?}\\Lowest-cost named relaxation};
+  \node[side, right=5mm of p, yshift=2mm] (kb) {\textbf{Provenance KB}\\$\rightarrow$ catalogue export (unverified fields)};
+  \coordinate (fin) at ($(f.east)+(0,2.4mm)$);
+  \coordinate (fout) at ($(f.east)+(0,-2.4mm)$);
+  \draw[arr] (q) -- (p);
+  \draw[arr] (p) -- (f);
+  \draw[arr] (f) -- (s);
+  \draw[arr] (s) -- (e);
+  \draw[arr] (e) -- (c);
+  \draw[arr] ($(kb.south)+(-4mm,0)$) |- (fin);
+  \draw[arr] (fout) -| node[lab, above, pos=0.12] {empty} ($(r.north)+(4mm,0)$);
+  \draw[arr] (r.west) -- (s.east);
+\end{tikzpicture}

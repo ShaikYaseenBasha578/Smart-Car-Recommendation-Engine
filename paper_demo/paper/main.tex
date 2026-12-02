@@ -1,0 +1,275 @@
+\documentclass[sigconf,nonacm]{acmart}
+% arXiv version: nonacm removes the ACM copyright/venue block. acmart errors without a \country in the
+% affiliation, so an empty \country{} is given (no city, no email).
+\settopmatter{printacmref=false}
+\usepackage{xurl}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc}
+\input{numbers.tex}
+% Quoted query text: digits inside \q{...} are exempt from the digit check (check_digits.py).
+\newcommand{\q}[1]{\textit{``#1''}}
+\newcommand{\chip}[1]{\textsf{\small #1}}
+% All numbers in the prose come from numbers.tex macros; see make_numbers.py.
+
+\begin{document}
+\setlength{\emergencystretch}{1.5em}
+\title{CarRec: A Car Recommender That Says What It Could Not Do}
+\author{Shaik Yaseen Basha}
+\affiliation{\institution{Independent researcher}\country{}}
+
+\begin{abstract}
+Car buyers state hard requirements (a budget, a fuel, a gearbox, a seat count), yet recommenders and chat
+assistants often return cars that break them without saying so, or treat a missing specification as a
+``no''. We demonstrate CarRec, a live recommender over \CatVariants{} variants of \CatModels{} new-car models
+sold in India. It parses English and Hinglish (Hindi--English) queries into hard constraints and never shows
+a car that silently breaks one: every card either meets each parsed requirement, names the requirement it
+misses and by how much inside a named, lowest-cost relaxation, or marks a value that is missing from the data
+as \emph{Not verified}. Words it cannot act on are shown back as \emph{Didn't use}. Optional LLM explanations
+must cite catalogue facts and pass a deterministic checker, or the card keeps a template explanation. On
+\MainN{} plus \HeldN{} labelled queries the filter made no errors and all \RelaxedTotal{} relaxed answers were
+labelled truthfully; a blind reader judged \RagPassedSupported{} of \RagPassedN{} checker-passed sentences
+supported by their cited facts.
+\end{abstract}
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+A shopper who types \q{7 seater diesel automatic under 8 lakh} has stated four hard requirements. When no car
+meets all four, a recommender has three honest options: return nothing, say which requirement it gave up, or
+show cars whose fit is unknown and say so. The dishonest option, showing the closest cars as if they fit, is
+easy to fall into: ranking pipelines optimise a score, not a contract, and LLM assistants tend to answer
+fluently whether or not a match exists. A second, quieter failure is the missing value. Specification data for
+new cars is incomplete (in our catalogue, many cars have no published figure for one feature or another), and
+a system that reads a blank as ``no'' hides good cars, while one that reads it as ``yes'' makes promises it
+cannot keep.
+
+CarRec is a web recommender built around one rule: \emph{never silently violate a stated requirement}. Its
+contribution is not any single mechanism. Telling the user which attributes an item misses goes back to
+compromise-driven case retrieval~\cite{McSherry2003Similarity,McSherry2005Explanation}, and naming the relaxation
+used when nothing fits is long established~\cite{varges2006interactive,jannach2009relax,huang2026macs}. To our
+knowledge, none of the systems we reviewed also keeps a missing value distinct from a ``no'' and shows it to the
+user, states per item \emph{how far} each requirement is missed, reports the query terms it could not use, and
+gates generated explanations with a deterministic, fact-cited checker. CarRec combines these in a live system
+for Indian car buyers that accepts code-mixed Hinglish queries.
+
+The demo is live at \url{https://carrec.onrender.com}; a three-minute video is at
+\url{https://youtu.be/5TtCZUljiKE}; the code is public (MIT) at
+\url{https://github.com/ShaikYaseenBasha578/Smart-Car-Recommendation-Engine}, and the version described here is
+tagged \texttt{demo-v1}.
+
+\section{System}
+Figure~\ref{fig:pipeline} shows the path of a query. \textbf{Data.} The catalogue holds \CatVariants{} priced
+variants of \CatModels{} models from \CatBrands{} brands, exported on \CatExportDate{} from a separate,
+provenance-tracked knowledge base in which each value keeps its source, and values found to be wrong are
+quarantined rather than deleted. Every cell that is blank or quarantined in the export is listed in the row's
+\emph{unverified fields}; the app treats these as unknown, never as false. Each response carries the export
+date.
+
+\textbf{Parsing.} A rule parser reads English and Hinglish phrasing (\q{sunroof wali SUV 12 lakh ke andar},
+that is, \q{an SUV with a sunroof under 12 lakh}) into hard constraints: budget, body, fuel, gearbox family or exact
+type, seats, required and excluded features, makes and models, numeric minimums and maximums (airbags, range,
+ground clearance, boot space, mileage), and ``similar to'' a named model. An optional LLM parser is consulted
+only when the rules leave words unexplained, and any hard constraint it adds must quote the query words that
+state it; any failure falls back to the rules.
+
+\textbf{Filtering, relaxation, ranking.} Budget, body, fuel, gearbox, seats and makes are hard filters. Features
+and numeric limits are tri-state: a car that meets the requirement is kept, a car known to break it is
+removed, and a car whose value is unknown is kept and labelled. Units are never mixed (a CNG car's mileage in
+km/kg is never compared with a km/l limit). If nothing passes, the relaxation search of
+Section~\ref{sec:hood} runs. Remaining cars are scored on specifications and on expert and owner ratings,
+weighted by how much evidence each car has, and spread across models so that one model does not fill the
+list.
+
+\begin{figure}[t]
+  \centering
+  \input{fig1.tex}
+  \caption{From query to card. Dashed boxes are a side input (the provenance-tracked catalogue) and the
+  branch taken when no car passes the filter.}
+  \label{fig:pipeline}
+\end{figure}
+
+\section{What the User Sees}
+Figure~\ref{fig:scenes} shows three of the six scenes in the video; each can be reproduced on the live site
+with the quoted query.
+
+\emph{Relaxation} (panel a): \q{7 seater diesel automatic under 8 lakh} has no exact match. The banner names
+the change made (here, \chip{any fuel type}) and offers the alternative of dropping one other requirement, with
+the number of models each would give. Each card keeps its own chip for what it misses (\chip{Not met: Petrol,
+not diesel}) and a line counting how many requirements it meets.
+
+\emph{Not verified} (panel b): for \q{sunroof hatchback under 5 lakh}, no car in the catalogue is \emph{known} to
+have a sunroof at that price, but some have no sunroof value at all. CarRec shows them, says plainly that they
+are listed because the data is blank, and marks each card \chip{Not verified: sunroof}.
+
+\emph{Didn't use} (panel c): the strip above the results shows what was understood (the budget, \chip{SUV}, \chip{Sunroof}); a word the catalogue cannot filter on, such as \emph{convertible}, appears as
+\chip{Didn't use: convertible} instead of being dropped silently.
+
+The other scenes show a cited explanation, in which each sentence carries numbered sources that open to the
+catalogue fields they rest on, and a car page that lists every variant with a link to its source and the date
+the data was updated. Car photos and review text are hidden in the figure and the video for licensing; the
+live site shows them.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig2.pdf}
+  \caption{Three scenes from the live system (photos hidden). (a) Nothing fits: the named relaxation and the
+  per-car unmet requirement. (b) Blank data is not a pass: the message says so and the card is marked
+  \emph{Not verified}. (c) The understood requirements of a Hinglish query and an unusable word shown as
+  \emph{Didn't use}.}
+  \label{fig:scenes}
+\end{figure*}
+
+\section{Under the Hood}\label{sec:hood}
+\textbf{Relaxation.} Each constraint the parser produced can be relaxed by one or more \emph{moves}, whose costs
+encode an order of willingness (Table~\ref{tab:cost}). The search tries every single move and every pair of
+moves on different constraints, re-running the same filter each time; it never re-implements the filter. It
+takes the cheapest relaxation that returns cars, preferring, among near-ties, one that returns a few models
+rather than one. Lowering the seat minimum is tried only if nothing else works, and if no single move or pair
+works, moves are applied cumulatively and the response says that the result is far from the request. For each
+shown car, the system then recomputes exactly which of the relaxed constraints that car breaks and by how much
+(an amount over budget in rupees, a value below a minimum, a different fuel or body) and shows only those.
+
+% digits-ok-begin (values quoted from services/recsys/relax.py docstring, verified against generate_moves)
+\begin{table}[t]
+  \caption{Relaxation cost order (lower is tried first). A pair of moves on different constraints costs the
+  sum. Excluded features, bodies, fuels and makes, and upper limits, have moves at the same levels.}
+  \label{tab:cost}
+  \small
+  \begin{tabular}{@{}p{2.2in}r@{}}
+    \toprule
+    Move & Cost \\
+    \midrule
+    Budget up 5\% / 10\% / 20\% & 1.0 / 1.1 / 1.2 \\
+    No minimum price & 1.5 \\
+    Drop one required feature or numeric minimum & 2.0 \\
+    Specific gearbox type to its family & 3.0 \\
+    Any body type & 4.0 \\
+    Any fuel type & 5.0 \\
+    Drop the transmission-family requirement & 5.5 \\
+    Other makes / drop ``similar to'' & 6.0 \\
+    Other models & 6.5 \\
+    No maximum budget (fallback only) & 8.0 \\
+    Lower the seat minimum by $k$ (last resort) & $9.0 + k$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+% digits-ok-end
+
+\textbf{Didn't use.} After parsing, the words the parser consumed are blanked out of the query. A fixed
+allow-list of attributes the catalogue cannot filter on (body styles such as convertible or pickup,
+drivetrain, colour, captain seats, fast charging, and similar) is matched against what remains, and only those
+matches are reported, so filler words never appear as \emph{Didn't use}.
+
+\textbf{Explanations.} Every card has a template explanation built only from the numbers used in scoring, with
+unknowns listed. Optionally, an LLM (Gemini Flash-Lite in the deployment) writes one to three sentences per car,
+each ending with the ids of the catalogue facts it rests on. A deterministic checker accepts a car's text only
+if every sentence cites facts that exist for that car; every number appears in the cited facts; no other make
+or model is named; safety and crash-test wording cites a crash-test fact; comparatives and named features
+appear in the cited facts; absence claims cite an \emph{unknown} fact; a claim that the car fits the request
+is made only when every requirement is met; and no sentence rests on the query alone. A car whose text fails
+any rule, or every car when the call fails or times out, keeps the template. The LLM therefore cannot add a
+number, a rival's name or a fit claim that the data does not support.
+
+\section{Evaluation}
+\textbf{Setup.} All offline numbers come from one frozen run of the code tagged \texttt{demo-v1} on the
+catalogue above, with the rule parser and no network; runs were repeated and gave byte-identical results. Two
+query sets were written by the author with hard-constraint labels: a main set (\MainN{} queries) and a second
+set (\HeldN{}) written later, blind to the engine code. The second set was then used while fixing the parser,
+so it is a second development set rather than a held-out test. A car \emph{violates} a requirement only if its
+known value breaks it; it is \emph{verified} only if every requirement is known to be met.
+
+\begin{table}[t]
+  \caption{Constraint handling on the two query sets (rule parser, no network). ``Nothing fits'' queries have
+  no car known to meet every requirement.}
+  \label{tab:main}
+  \small
+  \begin{tabular}{@{}p{1.75in}rr@{}}
+    \toprule
+    & Main & Second \\
+    \midrule
+    Queries & \MainN & \HeldN \\
+    Answered with cars (not relaxed) & \MainWithCars & \HeldWithCars \\
+    \quad no known violation & \MainNoViolation{} (\MainNoViolationPct\%) & \HeldNoViolation{} (\HeldNoViolationPct\%) \\
+    \quad every requirement verified & \MainVerified{} (\MainVerifiedPct\%) & \HeldVerified{} (\HeldVerifiedPct\%) \\
+    Relaxed, truthfully labelled & \MainRelaxedTruthful/\MainRelaxedN & \HeldRelaxedTruthful/\HeldRelaxedN \\
+    ``Nothing fits'' queries & \MainOverN & \HeldOverN \\
+    \quad relaxed and labelled & \MainOverRelaxed & \HeldOverRelaxed \\
+    \quad blank-data cars, disclosed & \MainOverBlank & \HeldOverBlank \\
+    \quad silent & \MainOverSilent & \HeldOverSilent \\
+    Filter errors & \MainFilterErr & \HeldFilterErr \\
+    Parse errors causing a violation & \MainParseErr & \HeldParseErr \\
+    Parse precision / recall & \MainParseP{} / \MainParseR & \HeldParseP{} / \HeldParseR \\
+    Paraphrase groups (Jaccard@5) & \MainParaGroups{} (\MainParaJaccard) & \HeldParaGroups{} (\HeldParaJaccard) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Never silent.} Table~\ref{tab:main} gives the results. No answer broke a requirement that the parser had
+read correctly: on the second set, the \HeldParseErr{} answers that did break one came from parse errors
+(\q{budget 12 lakh ke aaspaas}, \q{around 12 lakh}, read as a maximum; \q{petrol bachana hai}, ``want to save
+petrol'', read as a petrol requirement). All \RelaxedTotal{} relaxed answers named exactly the constraints each
+shown car breaks, and no ``nothing fits'' query was answered silently. \RelaxedOne{} of the \RelaxedTotal{}
+relaxations gave up a single requirement; the largest gave up \RelaxedMax{} and was flagged as far from the
+request. The median relaxed answer showed \MainMedModels{} models on the main set and \HeldMedModels{} on the
+second, each carrying its chip, where a fallback that keeps only the budget would have shown
+\MainMedBudgetOnly{} and \HeldMedBudgetOnly{} unlabelled models.
+
+\textbf{Hinglish.} On the \MainHingN{} Hinglish queries of the main set, parsing was exact and every answer
+verified. On the second set's \HeldHingN{} Hinglish queries, parse precision and recall were \HeldHingParseP{} and
+\HeldHingParseR{}, and \HeldHingNoViolation{} answers broke no requirement; both violations of the second set are
+Hinglish parse errors. The samples are small.
+
+\textbf{Live system.} \LiveCompareMatch{} of \LiveCompareTotal{} sampled queries gave identical top results,
+relaxation messages and \emph{Didn't use} terms on the live site and offline. Over \LiveN{} live requests, the
+median response took \LivePFifty{}\,s and the 95th percentile \LivePNinetyFive{}\,s from the author's machine;
+the free hosting tier sleeps when idle, and the first request after a pause took \LiveColdStart{}\,s.
+
+\textbf{Cited explanations.} On \RagQueries{} queries (all relaxed answers plus a stratified sample), the
+checker passed the LLM text of \RagCarsPassed{} of \RagCarsTotal{} cars (\RagPassRate\%; \RagPassRateExclInvalid\%
+excluding \RagInvalidJson{} cars whose response was not valid JSON). The median call took \RagLatPFifty{}\,s and
+the 95th percentile \RagLatPNinetyFive{}\,s. A fresh reader that saw only each sentence and its cited facts,
+not the checker's verdict, judged \RagPassedSupported{} of \RagPassedN{} sentences from passed cars supported
+(Wilson \RagWilsonLow--\RagWilsonHigh\%) and \RagPassedContradicted{} contradicted; the one unsupported sentence
+claimed a fit to a requirement that no cited fact covered. Of \RagBlockedN{} sentences from blocked cars,
+\RagBlockedSupported{} were supported on their own: the checker blocks a whole car when any sentence fails, so
+sound sentences are lost with it. On relaxed answers, only \RagRelaxedRate\% of cars passed, because the LLM
+tends to claim a fit the car does not have; those cards keep the template and their chips.
+
+\textbf{Limitations.} The guarantee is relative to the parsed request, so parse errors still reach the user,
+though the strip of understood requirements shows them. The query sets and labels were written by the author,
+and the blind reader is an LLM, not a person; there is no user study. The catalogue covers \CatBrands{} brands,
+mileage is unknown for many petrol, diesel and hybrid variants, and prices are ex-showroom figures that can lag
+the market.
+
+\section{Related Systems and Conclusion}
+Constraint-based recommenders have long explained failures and relaxations: McSherry's compromise-driven
+retrieval tells the user which query attributes each recommended case differs on~\cite{McSherry2003Similarity,
+McSherry2005Explanation}, Jannach computes minimal relaxations in a deployed product advisor~\cite{jannach2009relax},
+and Varges et al.\ verbalise the relaxation in spoken dialogue~\cite{varges2006interactive}. Recent LLM work
+revisits the problem: MACS enforces constraints in code and discloses which ones it loosened for the whole
+response~\cite{huang2026macs}; AWARE-US learns which constraint a user would give up in a car
+catalogue~\cite{kurmaz2026awareus}; \texorpdfstring{$\tau$}{tau}-Rec checks recommendations against constraint
+predicates and expects abstention on impossible tasks~\cite{narasimhan2026taurec}; ShoppingComp scores per-product
+requirement checklists~\cite{tou2026shoppingcomp}; and VERITYGATE gates LLM narrations of structured outputs on
+declared evidence, entities and numbers~\cite{gupta2026veritygate}. Code-mixed Hinglish has been handled in
+e-commerce search by translation~\cite{kulkarni2022codemix}, where CarRec parses it directly into constraints.
+Toolkit demos such as RecAI~\cite{lian2024recai} and CRSLab~\cite{zhou2021crslab} target building recommenders
+rather than this contract with the user. CarRec's contribution is the combination in one live system: unknowns
+shown as unknown, per-car violations with their size, unused words reported back, and LLM text that must pass a
+deterministic, fact-cited check. A companion study (in preparation) uses CarRec's filter and relaxation as a
+rule baseline when measuring how often LLM recommenders disclose such violations.
+
+\textbf{Availability.} The site, video and code are linked in Section~\ref{sec:intro}. The code is MIT-licensed; the catalogue's
+specification layer is released with it. The repository also holds third-party review scores and short attributed
+excerpts that the ranking reads; they remain their publishers' content, are used for this non-commercial demo, and
+are not part of the released dataset.
+
+\section*{GenAI Usage Disclosure}
+The author directed the work and reviewed its claims. Claude (Anthropic) was used to write and test code,
+including the evaluation scripts, to run the evaluation, and to draft and edit this paper; every number in the
+text is generated from the saved result files by a script. In the deployed system, Gemini (Google) writes the
+optional explanations described in Section~\ref{sec:hood}; it wrote nothing in this paper. The blind reader in
+the evaluation was an LLM (Claude), not a person.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{refs}
+\end{document}
