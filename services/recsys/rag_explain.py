@@ -365,6 +365,9 @@ def _generate(query: str, contexts: Dict[str, CarContext], intent: Any, client: 
                 if llm_parse._eval_wait(delay):
                     continue
             info["reason"] = exc.reason
+            if exc.detail:
+                info["detail"] = exc.detail  # e.g. "403 PERMISSION_DENIED": code and status token only
+            log.info("rag explain fallback: %s %s", exc.reason, exc.detail or "")
             return None, info
     llm_parse._note_success()
     for k, v in (("tokens_in", res.tokens_in), ("tokens_out", res.tokens_out)):
@@ -411,6 +414,8 @@ def attach(cards: List[dict], rows: List[Any], intent: Any, requirements: List[s
         results: Dict[str, dict] = {}
         if raw is None:
             info["reason"] = gen["reason"] or "no_answer"
+            if gen.get("detail"):
+                info["detail"] = gen["detail"]
             results = {cid: {"passed": False, "reasons": [info["reason"]], "sentences": None, "raw": None} for cid in contexts}
             _inc("fallback_" + str(info["reason"]))
         else:

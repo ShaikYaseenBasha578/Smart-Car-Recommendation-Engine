@@ -359,6 +359,14 @@ def test_whole_call_falls_back_to_templates(monkeypatch, exc, reason):
     assert [c["match_reasons"] for c in resp["recommendations"]] == [c["match_reasons"] for c in base["recommendations"]]
 
 
+def test_http_error_detail_reaches_the_response(monkeypatch):
+    resp = run(Failing(L.LLMError("http_error", detail="403 PERMISSION_DENIED")), monkeypatch)
+    assert resp["rag"]["reason"] == "http_error" and resp["rag"]["detail"] == "403 PERMISSION_DENIED"
+    L.clear_cache()
+    resp = run(Failing(L.LLMError("timeout")), monkeypatch)
+    assert resp["rag"]["reason"] == "timeout" and "detail" not in resp["rag"]
+
+
 def test_bad_json_and_bad_shape_fall_back(monkeypatch):
     resp = run(Raw("not json at all"), monkeypatch)
     assert resp["rag"]["reason"] == "invalid_json" and not any("explanation_rag" in c for c in resp["recommendations"])
