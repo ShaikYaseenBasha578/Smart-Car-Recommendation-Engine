@@ -747,11 +747,13 @@ def merge(rules: dict, verdict: dict) -> dict:
 class LLMError(Exception):
     """A failure to get an answer; `reason` is the fallback label (timeout, quota, http_error, no_key, ...)."""
 
-    def __init__(self, reason: str, retry_after: Optional[float] = None, cooldown: bool = False):
+    def __init__(self, reason: str, retry_after: Optional[float] = None, cooldown: bool = False,
+                 detail: Optional[str] = None):
         super().__init__(reason)
         self.reason = reason
         self.retry_after = retry_after  # seconds from a Retry-After header, when the provider sent one
         self.cooldown = cooldown        # True for 429 / 503: stop calling for a while
+        self.detail = detail            # HTTP errors only: "<code>" or "<code> <STATUS>"; never message, URL or key
 
 
 class ClientResult:
@@ -760,6 +762,24 @@ class ClientResult:
 
 
 UA = "carrec-recsys/1.0"
+
+
+_STATUS_TOKEN = re.compile(r"[A-Z][A-Z_]{1,39}")
+
+
+def _http_error_detail(exc: "urllib.error.HTTPError") -> str:
+    """"<code>" plus the provider's error status token when the body has one (Gemini/Google: error.status, e.g.
+    PERMISSION_DENIED or FAILED_PRECONDITION). Only an upper-case enum token is kept: never the message text, the
+    URL, headers or the key, so the detail is safe to return in a response."""
+    detail = str(exc.code)
+    try:
+        payload = json.loads((exc.read() or b"")[:4096].decode("utf-8", "replace"))
+        status = payload.get("error", {}).get("status") if isinstance(payload, dict) else None
+        if isinstance(status, str) and _STATUS_TOKEN.fullmatch(status):
+            detail += " " + status
+    except Exception:  # noqa: BLE001 - a missing or odd body only drops the token
+        pass
+    return detail
 
 
 def _post_json(url: str, headers: dict, body: dict, timeout: float) -> dict:
@@ -771,7 +791,7 @@ def _post_json(url: str, headers: dict, body: dict, timeout: float) -> dict:
     except urllib.error.HTTPError as exc:
         retry_after = parse_retry_after(exc.headers.get("Retry-After") if exc.headers is not None else None)
         raise LLMError("quota" if exc.code == 429 else "http_error", retry_after=retry_after,
-                       cooldown=exc.code in (429, 503)) from None  # never echo headers/URL
+                       cooldown=exc.code in (429, 503), detail=_http_error_detail(exc)) from None  # never echo headers/URL
     except (TimeoutError, OSError) as exc:  # URLError and socket.timeout are OSErrors
         raise LLMError("timeout" if "timed out" in str(exc).lower() else "network_error") from None
     except ValueError:
@@ -928,7 +948,7 @@ def _refine(query: str, rules: dict, residual: str, client: Any) -> Tuple[dict, 
                     if _eval_wait(delay):  # eval only: wait out the cool-down and ask the same query again
                         continue
                 _stats.fallback(exc.reason)
-                log.info("llm parser fallback: %s", exc.reason)
+                log.info("llm parser fallback: %s %s", exc.reason, exc.detail or "")
                 return rules, _info(reason=exc.reason, latency_ms=None if latency_ms is None else round(latency_ms, 1))
         _note_success()
         for k, v in (("tokens_in", res.tokens_in), ("tokens_out", res.tokens_out)):

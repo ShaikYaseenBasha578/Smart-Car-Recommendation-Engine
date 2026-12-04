@@ -391,6 +391,35 @@ def test_http_errors_map_to_reasons(monkeypatch):
     assert e.value.reason == "http_error"
 
 
+def test_http_error_detail_keeps_code_and_status_token_only(monkeypatch):
+    import io
+    import urllib.error
+    import urllib.request
+
+    def raiser(code, body):
+        def f(*a, **k):
+            raise urllib.error.HTTPError("https://u?key=SECRET", code, "x", {}, io.BytesIO(body))
+        return f
+
+    google = b'{"error": {"code": 403, "message": "Method doesn\'t allow unregistered callers. key=SECRET", "status": "PERMISSION_DENIED"}}'
+    monkeypatch.setattr(urllib.request, "urlopen", raiser(403, google))
+    with pytest.raises(L.LLMError) as e:
+        L._post_json("https://u", {}, {}, 1.0)
+    assert e.value.reason == "http_error" and e.value.detail == "403 PERMISSION_DENIED"
+    assert "SECRET" not in e.value.detail and "callers" not in e.value.detail
+
+    for body in (b"", b"not json", b'{"error": {"status": "not an enum; key=SECRET"}}', b'[1, 2]'):
+        monkeypatch.setattr(urllib.request, "urlopen", raiser(400, body))
+        with pytest.raises(L.LLMError) as e:
+            L._post_json("https://u", {}, {}, 1.0)
+        assert e.value.detail == "400"
+
+    monkeypatch.setattr(urllib.request, "urlopen", raiser(429, b'{"error": {"status": "RESOURCE_EXHAUSTED"}}'))
+    with pytest.raises(L.LLMError) as e:
+        L._post_json("https://u", {}, {}, 1.0)
+    assert e.value.reason == "quota" and e.value.detail == "429 RESOURCE_EXHAUSTED" and e.value.cooldown
+
+
 def test_total_deadline_enforced():
     import time
     with pytest.raises(L.LLMError) as e:
