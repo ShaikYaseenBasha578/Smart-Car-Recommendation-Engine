@@ -420,6 +420,33 @@ def test_http_error_detail_keeps_code_and_status_token_only(monkeypatch):
     assert e.value.reason == "quota" and e.value.detail == "429 RESOURCE_EXHAUSTED" and e.value.cooldown
 
 
+def test_http_error_detail_keeps_a_safe_provider_message_only(monkeypatch):
+    import io
+    import urllib.error
+    import urllib.request
+
+    def detail_for(message):
+        body = json.dumps({"error": {"code": 400, "message": message, "status": "FAILED_PRECONDITION"}}).encode()
+
+        def f(*a, **k):
+            raise urllib.error.HTTPError("https://u?key=SECRET", 400, "x", {}, io.BytesIO(body))
+        monkeypatch.setattr(urllib.request, "urlopen", f)
+        with pytest.raises(L.LLMError) as e:
+            L._post_json("https://u", {}, {}, 1.0)
+        return e.value.detail
+
+    assert detail_for("User location is not supported for the API use.") == \
+        "400 FAILED_PRECONDITION: User location is not supported for the API use."
+    for unsafe in ("API key not valid. Please pass a valid API key.",
+                   "See https://ai.google.dev/errors for details",
+                   "Token AIzaSyA1234567890abcdefghijklmnopqrstu rejected",
+                   "Project 123456789012 has billing disabled",
+                   "x" * 201, "quota <exceeded>", 42, None):
+        d = detail_for(unsafe)
+        assert d == "400 FAILED_PRECONDITION", (unsafe, d)
+    assert detail_for("first line ok.\nsecond line key=SECRET") == "400 FAILED_PRECONDITION: first line ok."
+
+
 def test_total_deadline_enforced():
     import time
     with pytest.raises(L.LLMError) as e:

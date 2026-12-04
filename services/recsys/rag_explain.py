@@ -366,7 +366,7 @@ def _generate(query: str, contexts: Dict[str, CarContext], intent: Any, client: 
                     continue
             info["reason"] = exc.reason
             if exc.detail:
-                info["detail"] = exc.detail  # e.g. "403 PERMISSION_DENIED": code and status token only
+                info["detail"] = exc.detail  # e.g. "403 PERMISSION_DENIED[: <safe message>]"; see llm_parse._http_error_detail
             log.info("rag explain fallback: %s %s", exc.reason, exc.detail or "")
             return None, info
     llm_parse._note_success()
