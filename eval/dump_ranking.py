@@ -74,7 +74,7 @@ def _diff(a, b, path="", tol=1e-9):
         for i, (x, y) in enumerate(zip(a, b)):
             yield from _diff(x, y, f"{path}[{i}]", tol)
     elif isinstance(a, float) and isinstance(b, float):
-        if abs(a - b) > tol and not (a != a and b != b):
+        if (a != a) != (b != b) or abs(a - b) > tol:
             yield f"{path}: {a} vs {b}"
     elif a != b:
         yield f"{path}: {a!r} vs {b!r}"
