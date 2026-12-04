@@ -753,7 +753,7 @@ class LLMError(Exception):
         self.reason = reason
         self.retry_after = retry_after  # seconds from a Retry-After header, when the provider sent one
         self.cooldown = cooldown        # True for 429 / 503: stop calling for a while
-        self.detail = detail            # HTTP errors only: "<code>" or "<code> <STATUS>"; never message, URL or key
+        self.detail = detail            # HTTP errors only: "<code>[ <STATUS>][: <safe message>]"; never URL or key
 
 
 class ClientResult:
@@ -765,18 +765,38 @@ UA = "carrec-recsys/1.0"
 
 
 _STATUS_TOKEN = re.compile(r"[A-Z][A-Z_]{1,39}")
+# a provider message is kept only if it is one short line of plain words: no URLs, no "key", no long tokens or ids
+_SAFE_MESSAGE = re.compile(r"[A-Za-z0-9 .,;:'()\-]{1,200}")
+_UNSAFE_IN_MESSAGE = re.compile(r"key|aiza|http|www\.|[A-Za-z0-9_\-]{25,}|\d{6,}", re.I)
+
+
+def _safe_message(message: object) -> str:
+    """The provider's human message (e.g. "User location is not supported for the API use.") when it passes the
+    allow-list above, else ""."""
+    if not isinstance(message, str):
+        return ""
+    line = message.strip().splitlines()[0].strip() if message.strip() else ""
+    if _SAFE_MESSAGE.fullmatch(line) and not _UNSAFE_IN_MESSAGE.search(line):
+        return line
+    return ""
 
 
 def _http_error_detail(exc: "urllib.error.HTTPError") -> str:
     """"<code>" plus the provider's error status token when the body has one (Gemini/Google: error.status, e.g.
-    PERMISSION_DENIED or FAILED_PRECONDITION). Only an upper-case enum token is kept: never the message text, the
-    URL, headers or the key, so the detail is safe to return in a response."""
+    PERMISSION_DENIED or FAILED_PRECONDITION), plus ": <message>" when the provider's message passes
+    _safe_message. Never the URL, headers, the key, or a message that mentions a key, a URL or a long token, so the
+    detail is safe to return in a response."""
     detail = str(exc.code)
     try:
         payload = json.loads((exc.read() or b"")[:4096].decode("utf-8", "replace"))
-        status = payload.get("error", {}).get("status") if isinstance(payload, dict) else None
+        error = payload.get("error", {}) if isinstance(payload, dict) else {}
+        error = error if isinstance(error, dict) else {}
+        status = error.get("status")
         if isinstance(status, str) and _STATUS_TOKEN.fullmatch(status):
             detail += " " + status
+        message = _safe_message(error.get("message"))
+        if message:
+            detail += ": " + message
     except Exception:  # noqa: BLE001 - a missing or odd body only drops the token
         pass
     return detail
