@@ -1,6 +1,6 @@
 # Plan: demo paper, the reviewer's top request (a comparison table), 7 Dec 2026
 
-**Status:** a proposal for the owner. Nothing is built. Decisions K1–K6 are in §6.
+**Status:** approved by the owner on 7 Dec 2026 ("go ahead with the portal comparison now"), K1–K6 as recommended. The owner also asked the research session for its full-run date.
 
 **The request:** the blind CIKM review (`paper_demo/paper/BLIND_REVIEW.md` §7 #1, weakness W1) asks for "one small comparison table". It would run 1–2 LLM assistants, a portal filter, or both, on the "nothing fits" and relaxation queries. For each, it reports:
 - silent violations;
@@ -95,3 +95,17 @@ The table addresses the comparison and the ablation the reviewer asked for. It d
 | K6 | Do this before the arXiv v1 submission rather than in a v2 | before v1. It is about half a day, and v1 is what admissions readers see |
 
 **Next after approval:** build steps 1–7, then a short report with the table and the re-review score. Then the arXiv submission (step 7 of the main plan) as before.
+
+## 7. Facet read (K2), 7 Dec 2026
+- **What was read:** CarWale's `robots.txt` (it does not disallow `/new-cars/`), then `/new-cars/` (HTTP 200). Only the filter menu was read, no car data.
+- **Facets listed:**
+  - Budget: buckets from "Under 5 Lakh" to "Under 30 Lakh", plus Luxury;
+  - Body Type: 11 values;
+  - Fuel: Petrol, Diesel, CNG, Electric, Hybrid;
+  - Transmission: Automatic, Manual;
+  - Seating: 5, 6, 7 or 8 seats.
+
+  Brands appear as a separate list. **There is no Features facet on the static page.** A JavaScript panel may offer more; that was not checked.
+- **How the build uses this:**
+  - P1 and P2 filter on **every** gold requirement, as if each one were a facet. That is the most generous reading.
+  - The "dropped terms" column counts gold requirements outside the listed set (budget, body, fuel, transmission, seats, brand): terms a user of the listed menu could not set.
