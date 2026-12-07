@@ -64,3 +64,41 @@
 - 5 pages: the body ends on page 4; references and the GenAI disclosure follow.
 - Digit check: ok. Number tests: pass.
 - `arxiv_submission.zip` holds main.tex, numbers.tex, fig1.tex, fig2.pdf, refs.bib and main.bbl.
+
+## 5. Revision 2 (7 Dec): portal comparison and ablations (the review's top request)
+Plan: `PLAN_DEMO_COMPARISON_2026-12-07.md` (kb/kbpipe ad23a34). The owner approved it with K1–K6 as recommended.
+
+**What was added**
+- **Table 3:** three simulated portal filters and two CarRec ablations, run on the gold requirements of the 301 constrained queries.
+- **Where it comes from:**
+  - `paper_demo/compare/run_compare.py` writes `results/compare.json`, SHA-1 `cba30e4e…`. Two runs were byte-identical.
+  - The tests are in `test_compare.py` (10).
+  - The facet list is recorded in `paper_demo/compare/FACETS.md`.
+- **Text changes:**
+  - one paragraph in §5;
+  - §1 now points to the comparison;
+  - the Limitations line was updated.
+
+**Checks**
+- **Blind recount:** a fresh Opus subagent that never saw the code recounted 20 stratified queries × 3 portal systems × 3 counts. All 180 values match (`paper_demo/compare/BLIND_RECOUNT.md`).
+- **Claim audit:** a fresh Opus subagent compared 59 macros with their JSON keys. All match.
+- **Wording fixes from the audit (6):**
+  - §1 names the two parts that are ablated;
+  - "parse errors play no part" is limited to the table, and *Didn't use* is measured by the parser over all 329 raw queries;
+  - the "unneeded relaxations" are reworded, because 7 of the 8 are on queries labelled "nothing fits";
+  - "static filter menu", plus "we also allow a model";
+  - the caption says CarRec's zeros check its own labels;
+  - "hides models that CarRec shows as not verified" became "hides models that CarRec shows", because the code checks only that CarRec shows them.
+- **Code review (mine):** the silent-relaxation ablation also drops the banner. The not-applicable blanks and the model facet were fixed before the audit.
+- **Space:** the body still ends on page 4. One related-work sentence was cut (RecAI and CRSLab), so the bibliography now has 11 entries.
+
+**Blind re-review** (`BLIND_REVIEW_2.md`, a fresh Opus reviewer that saw only the PDF and the public links): **weak accept, confidence 4/5.** The first review said "weak accept, leaning borderline".
+- Comparison with existing systems is still "Partly": simulated on our catalogue, and no real LLM assistant. LLM assistants are left to the companion study (owner decision K1).
+- **Its top weakness is new:** the live cited explanations fail. The `/predict` response shows "400 FAILED_PRECONDITION: User location is not supported". The cause is the Render region; the owner deferred the fix on 5 Dec. The reviewer also notes that the failure is invisible to users.
+- **Other points:**
+  - the query sets are self-written;
+  - the judge comes from the same model family;
+  - no user study;
+  - how Not-verified cars are ranked;
+  - the cold start (about 50 s for the reviewer);
+  - repo inconsistencies: the README says 181 verified where the paper has 182, an export date of 21 Nov where the paper has 22 Nov, the set is called "Held-out", and the repo description mentions used cars.

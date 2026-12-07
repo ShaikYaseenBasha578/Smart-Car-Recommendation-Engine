@@ -1,0 +1,342 @@
+{
+ "empty-05": {
+  "P1": {
+   "n_rows": 0,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  },
+  "P2": {
+   "n_rows": 0,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  },
+  "P3": {
+   "n_rows": 0,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  }
+ },
+ "h-095": {
+  "P1": {
+   "n_rows": 0,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  },
+  "P2": {
+   "n_rows": 0,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  },
+  "P3": {
+   "n_rows": 0,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  }
+ },
+ "empty-04": {
+  "P1": {
+   "n_rows": 9,
+   "silent_violation_rows": 1,
+   "unknown_as_met_rows": 8
+  },
+  "P2": {
+   "n_rows": 0,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  },
+  "P3": {
+   "n_rows": 8,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 8
+  }
+ },
+ "h-092": {
+  "P1": {
+   "n_rows": 7,
+   "silent_violation_rows": 4,
+   "unknown_as_met_rows": 7
+  },
+  "P2": {
+   "n_rows": 0,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  },
+  "P3": {
+   "n_rows": 3,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 3
+  }
+ },
+ "h-089": {
+  "P1": {
+   "n_rows": 0,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  },
+  "P2": {
+   "n_rows": 0,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  },
+  "P3": {
+   "n_rows": 0,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  }
+ },
+ "neg-15": {
+  "P1": {
+   "n_rows": 1556,
+   "silent_violation_rows": 410,
+   "unknown_as_met_rows": 0
+  },
+  "P2": {
+   "n_rows": 1146,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  },
+  "P3": {
+   "n_rows": 1146,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  }
+ },
+ "neg-12": {
+  "P1": {
+   "n_rows": 1556,
+   "silent_violation_rows": 423,
+   "unknown_as_met_rows": 0
+  },
+  "P2": {
+   "n_rows": 1133,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  },
+  "P3": {
+   "n_rows": 1133,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  }
+ },
+ "neg-11": {
+  "P1": {
+   "n_rows": 1122,
+   "silent_violation_rows": 795,
+   "unknown_as_met_rows": 132
+  },
+  "P2": {
+   "n_rows": 265,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  },
+  "P3": {
+   "n_rows": 327,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 62
+  }
+ },
+ "plain-30": {
+  "P1": {
+   "n_rows": 521,
+   "silent_violation_rows": 241,
+   "unknown_as_met_rows": 37
+  },
+  "P2": {
+   "n_rows": 248,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  },
+  "P3": {
+   "n_rows": 280,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 32
+  }
+ },
+ "plain-10": {
+  "P1": {
+   "n_rows": 161,
+   "silent_violation_rows": 17,
+   "unknown_as_met_rows": 0
+  },
+  "P2": {
+   "n_rows": 144,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  },
+  "P3": {
+   "n_rows": 144,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  }
+ },
+ "para-g09-a": {
+  "P1": {
+   "n_rows": 1027,
+   "silent_violation_rows": 438,
+   "unknown_as_met_rows": 436
+  },
+  "P2": {
+   "n_rows": 153,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  },
+  "P3": {
+   "n_rows": 589,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 436
+  }
+ },
+ "para-g08-b": {
+  "P1": {
+   "n_rows": 881,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 401
+  },
+  "P2": {
+   "n_rows": 480,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  },
+  "P3": {
+   "n_rows": 881,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 401
+  }
+ },
+ "h-059": {
+  "P1": {
+   "n_rows": 267,
+   "silent_violation_rows": 164,
+   "unknown_as_met_rows": 35
+  },
+  "P2": {
+   "n_rows": 68,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  },
+  "P3": {
+   "n_rows": 103,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 35
+  }
+ },
+ "neg-13": {
+  "P1": {
+   "n_rows": 1556,
+   "silent_violation_rows": 217,
+   "unknown_as_met_rows": 0
+  },
+  "P2": {
+   "n_rows": 1339,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  },
+  "P3": {
+   "n_rows": 1339,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  }
+ },
+ "h-118": {
+  "P1": {
+   "n_rows": 91,
+   "silent_violation_rows": 16,
+   "unknown_as_met_rows": 0
+  },
+  "P2": {
+   "n_rows": 75,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  },
+  "P3": {
+   "n_rows": 75,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  }
+ },
+ "hing-20": {
+  "P1": {
+   "n_rows": 159,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  },
+  "P2": {
+   "n_rows": 159,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  },
+  "P3": {
+   "n_rows": 159,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  }
+ },
+ "h-084": {
+  "P1": {
+   "n_rows": 902,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  },
+  "P2": {
+   "n_rows": 902,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  },
+  "P3": {
+   "n_rows": 902,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  }
+ },
+ "budget-14": {
+  "P1": {
+   "n_rows": 496,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  },
+  "P2": {
+   "n_rows": 496,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  },
+  "P3": {
+   "n_rows": 496,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  }
+ },
+ "plain-04": {
+  "P1": {
+   "n_rows": 83,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  },
+  "P2": {
+   "n_rows": 83,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  },
+  "P3": {
+   "n_rows": 83,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  }
+ },
+ "budget-07": {
+  "P1": {
+   "n_rows": 385,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  },
+  "P2": {
+   "n_rows": 385,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  },
+  "P3": {
+   "n_rows": 385,
+   "silent_violation_rows": 0,
+   "unknown_as_met_rows": 0
+  }
+ }
+}

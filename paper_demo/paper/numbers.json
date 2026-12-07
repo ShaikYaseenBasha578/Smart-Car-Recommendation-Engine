@@ -558,5 +558,300 @@
   "value": "43",
   "source": "paper_demo/results/rag_blind_score.json",
   "key_path": "checker_failed.supported"
+ },
+ "CmpListedEmpty": {
+  "value": "19",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.P1.both.all.empty_pages"
+ },
+ "CmpListedSilentQ": {
+  "value": "113",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.P1.both.all.queries_silent_violation"
+ },
+ "CmpListedUnknownQ": {
+  "value": "89",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.P1.both.all.queries_unknown_as_met"
+ },
+ "CmpListedRelaxed": {
+  "value": "0",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.P1.both.all.queries_relaxed"
+ },
+ "CmpListedEmptyNF": {
+  "value": "19",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.P1.both.nothing_fits.empty_pages"
+ },
+ "CmpListedSilentQNF": {
+  "value": "7",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.P1.both.nothing_fits.queries_silent_violation"
+ },
+ "CmpListedUnknownQNF": {
+  "value": "7",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.P1.both.nothing_fits.queries_unknown_as_met"
+ },
+ "CmpListedRelaxedNF": {
+  "value": "0",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.P1.both.nothing_fits.queries_relaxed"
+ },
+ "CmpMissNoEmpty": {
+  "value": "27",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.P2.both.all.empty_pages"
+ },
+ "CmpMissNoSilentQ": {
+  "value": "0",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.P2.both.all.queries_silent_violation"
+ },
+ "CmpMissNoUnknownQ": {
+  "value": "0",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.P2.both.all.queries_unknown_as_met"
+ },
+ "CmpMissNoRelaxed": {
+  "value": "0",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.P2.both.all.queries_relaxed"
+ },
+ "CmpMissNoHidden": {
+  "value": "87",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.P2.both.all.queries_models_hidden_for_blanks"
+ },
+ "CmpMissNoEmptyNF": {
+  "value": "26",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.P2.both.nothing_fits.empty_pages"
+ },
+ "CmpMissNoSilentQNF": {
+  "value": "0",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.P2.both.nothing_fits.queries_silent_violation"
+ },
+ "CmpMissNoUnknownQNF": {
+  "value": "0",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.P2.both.nothing_fits.queries_unknown_as_met"
+ },
+ "CmpMissNoRelaxedNF": {
+  "value": "0",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.P2.both.nothing_fits.queries_relaxed"
+ },
+ "CmpMissNoHiddenNF": {
+  "value": "7",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.P2.both.nothing_fits.queries_models_hidden_for_blanks"
+ },
+ "CmpMissShownEmpty": {
+  "value": "19",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.P3.both.all.empty_pages"
+ },
+ "CmpMissShownSilentQ": {
+  "value": "0",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.P3.both.all.queries_silent_violation"
+ },
+ "CmpMissShownUnknownQ": {
+  "value": "89",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.P3.both.all.queries_unknown_as_met"
+ },
+ "CmpMissShownRelaxed": {
+  "value": "0",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.P3.both.all.queries_relaxed"
+ },
+ "CmpMissShownEmptyNF": {
+  "value": "19",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.P3.both.nothing_fits.empty_pages"
+ },
+ "CmpMissShownSilentQNF": {
+  "value": "0",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.P3.both.nothing_fits.queries_silent_violation"
+ },
+ "CmpMissShownUnknownQNF": {
+  "value": "7",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.P3.both.nothing_fits.queries_unknown_as_met"
+ },
+ "CmpMissShownRelaxedNF": {
+  "value": "0",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.P3.both.nothing_fits.queries_relaxed"
+ },
+ "CmpNoTriEmpty": {
+  "value": "0",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.A1.both.all.empty_pages"
+ },
+ "CmpNoTriSilentQ": {
+  "value": "0",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.A1.both.all.queries_silent_violation"
+ },
+ "CmpNoTriUnknownQ": {
+  "value": "0",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.A1.both.all.queries_unknown_as_met"
+ },
+ "CmpNoTriRelaxed": {
+  "value": "27",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.A1.both.all.queries_relaxed"
+ },
+ "CmpNoTriHidden": {
+  "value": "83",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.A1.both.all.queries_models_hidden_for_blanks"
+ },
+ "CmpNoTriEmptyNF": {
+  "value": "0",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.A1.both.nothing_fits.empty_pages"
+ },
+ "CmpNoTriSilentQNF": {
+  "value": "0",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.A1.both.nothing_fits.queries_silent_violation"
+ },
+ "CmpNoTriUnknownQNF": {
+  "value": "0",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.A1.both.nothing_fits.queries_unknown_as_met"
+ },
+ "CmpNoTriRelaxedNF": {
+  "value": "26",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.A1.both.nothing_fits.queries_relaxed"
+ },
+ "CmpNoTriHiddenNF": {
+  "value": "4",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.A1.both.nothing_fits.queries_models_hidden_for_blanks"
+ },
+ "CmpSilentEmpty": {
+  "value": "0",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.A2.both.all.empty_pages"
+ },
+ "CmpSilentSilentQ": {
+  "value": "19",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.A2.both.all.queries_silent_violation"
+ },
+ "CmpSilentUnknownQ": {
+  "value": "0",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.A2.both.all.queries_unknown_as_met"
+ },
+ "CmpSilentRelaxed": {
+  "value": "19",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.A2.both.all.queries_relaxed"
+ },
+ "CmpSilentEmptyNF": {
+  "value": "0",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.A2.both.nothing_fits.empty_pages"
+ },
+ "CmpSilentSilentQNF": {
+  "value": "19",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.A2.both.nothing_fits.queries_silent_violation"
+ },
+ "CmpSilentUnknownQNF": {
+  "value": "0",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.A2.both.nothing_fits.queries_unknown_as_met"
+ },
+ "CmpSilentRelaxedNF": {
+  "value": "19",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.A2.both.nothing_fits.queries_relaxed"
+ },
+ "CmpCarrecEmpty": {
+  "value": "0",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.C.both.all.empty_pages"
+ },
+ "CmpCarrecSilentQ": {
+  "value": "0",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.C.both.all.queries_silent_violation"
+ },
+ "CmpCarrecUnknownQ": {
+  "value": "0",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.C.both.all.queries_unknown_as_met"
+ },
+ "CmpCarrecRelaxed": {
+  "value": "19",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.C.both.all.queries_relaxed"
+ },
+ "CmpCarrecEmptyNF": {
+  "value": "0",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.C.both.nothing_fits.empty_pages"
+ },
+ "CmpCarrecSilentQNF": {
+  "value": "0",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.C.both.nothing_fits.queries_silent_violation"
+ },
+ "CmpCarrecUnknownQNF": {
+  "value": "0",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.C.both.nothing_fits.queries_unknown_as_met"
+ },
+ "CmpCarrecRelaxedNF": {
+  "value": "19",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.C.both.nothing_fits.queries_relaxed"
+ },
+ "CmpN": {
+  "value": "301",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.C.both.all.n_queries"
+ },
+ "CmpNF": {
+  "value": "26",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.C.both.nothing_fits.n_queries"
+ },
+ "CmpListedDropped": {
+  "value": "138",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.P1.both.all.queries_dropped_requirement"
+ },
+ "CmpNoTriUnneeded": {
+  "value": "8",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.A1.both.all.queries_unneeded_relaxation"
+ },
+ "CmpNoTriUnneededNF": {
+  "value": "7",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "totals.A1.both.nothing_fits.queries_unneeded_relaxation"
+ },
+ "CmpQTotal": {
+  "value": "329",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "n_queries_total"
+ },
+ "CmpDidntUseQ": {
+  "value": "1",
+  "source": "paper_demo/results/compare.json",
+  "key_path": "didnt_use.summary.both.queries_with_ignored_terms"
  }
 }

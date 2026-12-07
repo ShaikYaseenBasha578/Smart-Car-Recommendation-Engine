@@ -51,7 +51,8 @@ used when nothing fits is long established~\cite{varges2006interactive,jannach20
 knowledge, none of the systems we reviewed also shows the user which requirements of a recommended item are
 unknown in its data, states per item \emph{how far} each requirement is missed, reports the query terms it could not use, and
 gates generated explanations with a deterministic, fact-cited checker. CarRec combines these in a live system
-for Indian car buyers that accepts code-mixed Hinglish queries.
+for Indian car buyers that accepts code-mixed Hinglish queries, and Section~\ref{sec:eval} measures what its unknown
+marks and relaxation labels add, against portal-style filters.
 
 The demo is live at \url{https://carrec.onrender.com}; a three-minute video is at
 \url{https://youtu.be/5TtCZUljiKE}; the code is public (MIT) at
@@ -232,6 +233,41 @@ request. The median relaxed answer showed \MainMedModels{} models on the main se
 second, each carrying its chip, where a fallback that keeps only the budget would have shown
 \MainMedBudgetOnly{} and \HeldMedBudgetOnly{} unlabelled models.
 
+\begin{table}[t]
+  \caption{Portal-style filters and ablations on the gold requirements of all \CmpN{} constrained queries of
+  both sets (\CmpNF{} labelled ``nothing fits''). Counts are queries with: an empty page; a shown car that breaks a
+  requirement with no label; a shown car of unknown fit, neither marked nor named in a relaxation; a model CarRec
+  shows, missing (for a portal, because of a blank). CarRec's zeros check its own labels.}
+  \label{tab:compare}
+  \small
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}p{1.45in}rrrr@{}}
+    \toprule
+    & Empty & Silent & Unknown & Hidden \\
+    \midrule
+    Portal, listed facets & \CmpListedEmpty & \CmpListedSilentQ & \CmpListedUnknownQ & -- \\
+    Portal, all facets, blank${}={}$no & \CmpMissNoEmpty & \CmpMissNoSilentQ & \CmpMissNoUnknownQ & \CmpMissNoHidden \\
+    Portal, all facets, blank${}={}$yes & \CmpMissShownEmpty & \CmpMissShownSilentQ & \CmpMissShownUnknownQ & -- \\
+    CarRec, blank${}={}$no & \CmpNoTriEmpty & \CmpNoTriSilentQ & \CmpNoTriUnknownQ & \CmpNoTriHidden \\
+    CarRec, silent relaxation & \CmpSilentEmpty & \CmpSilentSilentQ & \CmpSilentUnknownQ & -- \\
+    CarRec & \CmpCarrecEmpty & \CmpCarrecSilentQ & \CmpCarrecUnknownQ & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Against portal-style filters.} Table~\ref{tab:compare} runs every system on the queries' gold
+requirements, so parse errors play no part in it; the portals are simulated on our catalogue. They may not
+relax, but get exact budget ranges and every gearbox type. A filter with only the facets on the static filter
+menu of CarWale's new-car page (budget, body, fuel, gearbox, seats, make; we also allow a model) cannot express
+some requirement in \CmpListedDropped{} queries, and in \CmpListedSilentQ{} it shows cars that break one,
+unlabelled. With a facet for every requirement, a filter must still decide what a blank means: ``no'' hides
+models that CarRec shows in \CmpMissNoHidden{} queries and leaves every query labelled ``nothing fits'' with an
+empty page; ``yes'' shows unknowns as matches in \CmpMissShownUnknownQ{}. Without its unknown marks (blanks read
+as ``no''), CarRec drops models in \CmpNoTriHidden{} queries and relaxes in \CmpNoTriUnneeded{} more, \CmpNoTriUnneededNF{}
+of them labelled ``nothing fits'', where it otherwise shows not-verified cars; without the banner and chips, all
+\CmpSilentSilentQ{} relaxed answers silently break a requirement. The deployed parser left an unused term in only
+\CmpDidntUseQ{} of all \CmpQTotal{} raw queries, so \emph{Didn't use} is not measured here.
+
 \textbf{Hinglish.} On the \MainHingN{} Hinglish queries of the main set, parsing was exact and every answer
 verified. On the second set's \HeldHingN{} Hinglish queries, parse precision and recall were \HeldHingParseP{} and
 \HeldHingParseR{}, and \HeldHingNoViolation{} answers broke no requirement; both violations of the second set are
@@ -260,8 +296,8 @@ cards keep the template and their chips.
 \textbf{Limitations.} The guarantee is relative to the parsed request, so parse errors still reach the user,
 though the strip of understood requirements shows them; besides the two above, \q{kia seltos jaisi koi aur gaadi}
 (``another car like the Kia Seltos'') was also read as a Kia requirement, which forced an unneeded relaxation. The query sets and labels were written for this
-project rather than drawn from real users, and the blind reader is an LLM, not a person; there is no user study, and we do not compare CarRec here with
-LLM assistants or car portals on the same queries (the companion study below does the former). The catalogue covers \CatBrands{} brands,
+project rather than drawn from real users, and the blind reader is an LLM, not a person; there is no user study; the portal rows are simulations on our catalogue,
+not measurements of any site, and we do not compare with LLM assistants here (the companion study below does). The catalogue covers \CatBrands{} brands,
 mileage is unknown for many petrol, diesel and hybrid variants, and prices are ex-showroom figures that can lag
 the market.
 
@@ -277,8 +313,7 @@ predicates and expects abstention on impossible tasks~\cite{narasimhan2026taurec
 requirement checklists~\cite{tou2026shoppingcomp}; and VERITYGATE gates LLM narrations of structured outputs on
 declared evidence, entities and numbers~\cite{gupta2026veritygate}. Code-mixed Hinglish has been handled in
 e-commerce search by translation~\cite{kulkarni2022codemix}, where CarRec parses it directly into constraints.
-Toolkit demos such as RecAI~\cite{lian2024recai} and CRSLab~\cite{zhou2021crslab} target building recommenders
-rather than this contract with the user. CarRec's contribution is the combination in one live system: unknowns
+CarRec's contribution is the combination in one live system: unknowns
 shown as unknown, per-car violations with their size, unused words reported back, and LLM text that must pass a
 deterministic, fact-cited check. A companion study (in preparation) uses CarRec's filter and relaxation as a
 rule baseline when measuring how often LLM recommenders disclose such violations.
