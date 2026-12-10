@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Explanation checker stats | CarRec</title>
+    {% include "_theme_head.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    {% include "_header.html" %}
+    {% macro reasons(rows) %}
+        {% if rows %}
+        <div class="stats-scroll"><table class="stats-table">
+            <tbody>
+            {% for r in rows %}
+                <tr><th scope="row">{{ r.label }} <code>{{ r.code }}</code></th><td>{{ r.count }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table></div>
+        {% endif %}
+    {% endmacro %}
+    <main class="wrap stats-page">
+        <h1>Explanation checker stats</h1>
+        <p class="stats-note">Counts since the server started at {{ v.started_at_utc }} UTC; they reset on every restart or deploy.</p>
+        {% if not v.requests %}
+        <p>No explanations yet since the last restart.</p>
+        {% else %}
+        <h2>Requests</h2>
+        <div class="stats-scroll"><table class="stats-table"><tbody>
+            <tr><th scope="row">Requests</th><td>{{ v.requests }}</td></tr>
+            <tr><th scope="row">Live model calls</th><td>{{ v.live_calls }}</td></tr>
+            <tr><th scope="row">Cache hits</th><td>{{ v.cache_hits }}</td></tr>
+            <tr><th scope="row">Median time per model call (s)</th><td>{{ v.latency.median_s if v.latency.median_s is not none else "n/a" }}</td></tr>
+            <tr><th scope="row">95th percentile time per model call (s)</th><td>{{ v.latency.p95_s if v.latency.p95_s is not none else "n/a" }}</td></tr>
+        </tbody></table></div>
+
+        <h2>Cars</h2>
+        <div class="stats-scroll"><table class="stats-table"><tbody>
+            <tr><th scope="row">Cars seen</th><td>{{ v.cars.seen }}</td></tr>
+            <tr><th scope="row">Passed</th><td>{{ v.cars.passed }}{% if v.cars.passed_pct is not none %} ({{ v.cars.passed_pct }}%){% endif %}</td></tr>
+            <tr><th scope="row">Passed with a dropped sentence</th><td>{{ v.cars.passed_with_dropped_sentence }}</td></tr>
+            <tr><th scope="row">Fell back</th><td>{{ v.cars.fell_back }}</td></tr>
+        </tbody></table></div>
+        {% if v.car_fallback_reasons %}
+        <p class="stats-note">Why cars fell back (cars the checker judged):</p>
+        {{ reasons(v.car_fallback_reasons) }}
+        {% endif %}
+
+        <h2>Whole-answer failures and dropped sentences</h2>
+        {% if v.whole_answer_failures %}
+        <p class="stats-note">Whole answers that failed:</p>
+        {{ reasons(v.whole_answer_failures) }}
+        {% endif %}
+        {% if v.dropped_sentences %}
+        <p class="stats-note">Sentences dropped from partly passing cars:</p>
+        {{ reasons(v.dropped_sentences) }}
+        {% endif %}
+        {% if not v.whole_answer_failures and not v.dropped_sentences %}
+        <p class="stats-note">None so far.</p>
+        {% endif %}
+        {% endif %}
+    </main>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

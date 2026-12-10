@@ -108,6 +108,8 @@ Cited explanations (`RAG_EXPLAIN=on`) run inline by default: `/predict` waits fo
 
 `RAG_SENTENCE_GATING=on` (default off) lets a car keep its passing sentences when only some fail the checker (a connective sentence that leans on a dropped one is dropped too); the car still falls back when none pass, and the card gets `partial: true`. A dropped sentence that is a caveat (an absence claim, or words like not, no, unknown, without) fails the car instead, so a missing caveat never leaves text that reads as a full fit; a partial pass shows in the response as `rag.cars[id].partial` plus `rag.cars[id].dropped` (`[{index, reasons}]`).
 
+`GET /stats` (and `/stats.json`) shows how the explanation checker is doing on the running server: requests, cache hits, median and 95th percentile model latency, how many cars passed, passed with a dropped sentence or fell back, and the reasons, with plain-English labels. It is counts only (no queries, car ids or names), makes no model call, is not linked from the nav and is marked noindex. The counters live in memory and are per process (the live site runs one worker), so they reset on every restart or deploy. The latency figures are per model attempt, including retries and failed calls, not per request. Each explanation request also writes one `rag_outcome` line (counts and reason codes only) to the `carrec.rag_explain` log.
+
 ## API
 
 A small typed FastAPI service (`api_service/`) exposes the same engine through `GET /health` and `POST /v1/recommend`. Running it, the Docker setup and CI are described in [`docs/API_AND_DEPLOY.md`](docs/API_AND_DEPLOY.md).
