@@ -73,8 +73,9 @@ def test_orphaned_connective_after_dropped_and_after_kept(monkeypatch):
     monkeypatch.setenv("RAG_SENTENCE_GATING", "on")
     fs = facts()
     g = good_two(fs)
-    # after a dropped sentence: "It ..." leaning sentence is dropped although it is correct
-    out, why, dropped = R._check_car_detail([BAD, g[1], g[0]], ctx(fs), NAMES)
+    # after a dropped sentence: a true connective is dropped although it is correct
+    also = f"Also it has 6 airbags. [{fid(fs, 'Airbags')}]"
+    out, why, dropped = R._check_car_detail([BAD, also, g[0]], ctx(fs), NAMES)
     assert [s["text"] for s in out] == ["The price is 12.5 lakh."]
     assert dropped[1] == {"index": 1, "reasons": ["orphaned_connective"]}
     assert "orphaned_connective" in why
@@ -85,8 +86,26 @@ def test_orphaned_connective_after_dropped_and_after_kept(monkeypatch):
     out, _, dropped = R._check_car_detail([g[1]], ctx(fs), NAMES)
     assert out and dropped == []
     # leading punctuation ignored, cascades
-    out, _, dropped = R._check_car_detail([BAD, '"It" ' + g[1], g[0]], ctx(fs), NAMES)
+    out, _, dropped = R._check_car_detail([BAD, '"Also" ' + g[1], g[0]], ctx(fs), NAMES)
     assert [d["index"] for d in dropped] == [0, 1] and len(out) == 1
+    out, why, dropped = R._check_car_detail([BAD, also, also], ctx(fs), NAMES)
+    assert out is None and why.count("orphaned_connective") == 1
+
+
+def test_it_and_this_model_stand_alone_but_this_makes_leans(monkeypatch):
+    monkeypatch.setenv("RAG_SENTENCE_GATING", "on")
+    fs = facts()
+    cite = f"[{fid(fs, 'Airbags')}]"
+    out, _, dropped = R._check_car_detail([BAD, f"It has 6 airbags. {cite}"], ctx(fs), NAMES)
+    assert [s["text"] for s in out] == ["It has 6 airbags."] and [d["index"] for d in dropped] == [0]
+    out, _, dropped = R._check_car_detail([BAD, f"This model has 6 airbags. {cite}"], ctx(fs), NAMES)
+    assert len(out) == 1 and [d["index"] for d in dropped] == [0]
+    out, _, dropped = R._check_car_detail([BAD, f"This makes 6 airbags standard. {cite}"], ctx(fs), NAMES)
+    assert out is None
+    for lean in ("This.", "That means 6 airbags.", "These help with 6 airbags.", "Also 6 airbags."):
+        assert R._leans_on_previous(lean)
+    for alone in ("It has 6 airbags.", "This model has 6 airbags.", "That SUV has 6 airbags.", "These cars have 6 airbags."):
+        assert not R._leans_on_previous(alone)
 
 
 def test_shape_count_and_whole_response_unchanged(monkeypatch):
