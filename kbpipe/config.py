@@ -28,12 +28,16 @@ DEFAULTS = {
     "agree_tolerance": 0.01,
     # Owner decision 2026-11-22: EV claimed range, two aggregators within this many km -> take the higher value (this field only)
     "near_take_higher_km": {"claimed_ev_range_km": 10},
-    "model_aliases": {},
+    # Owner decision 2026-12-11: "XEV 9e Stiluxe" (launched 2026-12-08) is a model-year change of the XEV 9e, not a new model
+    "model_aliases": {"xev9estiluxe": "xev9e"},
     # scope (D-scope in the design spec): makes already in the KB, base price cap in rupees
     "scope_makes": ["Honda", "Hyundai", "Kia", "MG", "Mahindra", "Maruti Suzuki", "Nissan", "Renault", "Skoda",
                     "Tata", "Toyota", "Volkswagen"],
     "scope_max_base_price": 5000000,
-    "held_models": ["Seltos", "Brezza", "Baleno", "WagonR", "Jimny", "Kylaq"],   # P7: every change goes to review
+    # P7: every change goes to review. XEV 9e and Innova Hycross added 2026-12-11 (model-year changes of 2026-12-08 and 2026-11-25;
+    # PLAN_KB_UPDATE_2026-12-11.md); release only with their new brochures
+    # A kbpipe.config.json that sets held_models REPLACES this list (_merge replaces lists): copy every entry into it.
+    "held_models": ["Seltos", "Brezza", "Baleno", "WagonR", "Jimny", "Kylaq", "XEV 9e", "Innova Hycross"],
     "max_new_models_per_run": 40,
     # reconciliation
     "numeric_tolerance": 0.02,          # relative disagreement above this is a conflict

@@ -33,9 +33,26 @@ Status: **proposed, not approved.** Nothing in this plan has been run, and no fi
 5. **Seltos and Sierra (D, E):** the unlisted variants stay in review. Seltos stays held. For Sierra, a variant is marked discontinued only if the current Sierra brochure no longer lists it.
 6. **Not now:** the 1,566 two-site differences and fills, the 211 unlisted KB variants, and ZR-V, Hector Tomahawk PHEV and X-Trail. These are the routine review file of a normal `kbpipe update`, not launches. The Virtus facelift is upcoming: re-check in the next run.
 
+## Step 1 result (approved and done 2026-12-11)
+
+- **Change:** `kbpipe/config.py` DEFAULTS, not `kbpipe.config.json` (that file is gitignored, so a hold there would leave no record in git).
+  - Alias `"xev9estiluxe": "xev9e"`.
+  - `"XEV 9e"` and `"Innova Hycross"` added to `held_models`.
+  - A comment warns that a local config setting `held_models` replaces the whole list.
+- **Tests:** kbpipe's own tests, 193 passed.
+- **Re-run:** the same no-write command, on a fresh checked copy of prod (SHA-1 `b15b7dcb…` before, after and of the copy; no holder; no side files). Run `discovery_2026-12-11_step1`, 56 s, all gates passed.
+  - **Models added:** Honda Alpha only. No "XEV 9e Stiluxe" model.
+  - **Variants added:** Alpha 3, Carens Clavis HTE (O) 2, Triber Emotion Turbo DT 1, Fortuner Legender Limited Edition 1.
+  - **Innova Hycross:** 65 confirming provenance rows only (AGGREGATORS_CONFIRM), no new values.
+  - **XEV 9e:** no write ops. Its 7 Stiluxe versions are NEW_VARIANT review items, with 4 PRICE_DISAGREES. One VARIANTS_NOT_LISTED item proposes retiring all 15 old variants; it defaults to hold.
+  - **Other cells:** besides the new rows, 5 blank cells on rows kbpipe created earlier would be filled from two agreeing sites (D5): Creta Electric Excellence LR price ×2, Syros EV HTX ER ventilated seats = 0, XUV 3XO REVX EDGE (O) DT rear camera = 1, Harrier Adventure X Plus Dark MT price. A step-3 run with `--only` for Alpha, Clavis, Triber and Fortuner Legender would leave them out.
+- **Review:** an independent `reviewer` gave PASS. It confirmed the alias does not merge the wrong listing (CarDekho's discontinued `xev-9e` and current `xev-9e-stiluxe` resolve to the current one). Apart from XEV 9e and Stiluxe, the change-set equals the earlier run's.
+- **Limit:** `held_models` is read only by the run's planning step (`plan.py:55`). The hold does not cover a hand-run brochure write.
+- **Prod:** unchanged, `b15b7dcb…`.
+
 ## Questions for you
 
 1. Is the XEV 9e "Stiluxe" a model-year change of the XEV 9e (my reading: same CarWale page, and CarDekho marks the old line discontinued), or a new model to keep beside it? **Answered by the owner on 2026-12-11: a model-year change.** XEV 9e is held under P7, and the Stiluxe line must not be added as a separate model.
-2. Approve step 1 (the config change and a no-write re-run)?
+2. Approve step 1 (the config change and a no-write re-run)? **Approved and done 2026-12-11** (see above).
 3. For step 2, will you save the brochures yourself, or should kbpipe fetch them?
 4. Approve step 3 (write Honda Alpha and the 4 older variants) once steps 1 and 2 pass, under D7?
