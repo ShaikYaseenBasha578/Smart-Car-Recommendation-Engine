@@ -78,7 +78,16 @@ Nothing else changes: the same stages, gates, P10/P11 code path in `write.py`, r
   Screenshots go in the report. Prod is never written during the build, and its SHA-1 is checked before and after.
 - **Delivery:** committed on `kb/kbpipe`, with no PR to `main` (the panel is a kbpipe tool, not part of the app). Rough size: one session.
 
-## Questions for you
+## Owner answers (2026-12-11)
+
+1. Form: a local web page (`./bin/kbpipe panel`).
+2. Write runs: allowed, after the confirmation screen.
+3. Stop: "stop after this stage" only.
+4. Launcher: in the repo only.
+
+Approval to build is asked separately.
+
+## Questions for you (answered above)
 
 1. **Form:** a local web page in your browser (recommended: no install, works with the existing code), or a native macOS app or menu-bar item (more work, needs packaging)?
 2. **Write runs:** may the panel start runs that write the KB and push a PR, after the confirmation screen (recommended)? Or should it be limited to "Look only" and resume?
