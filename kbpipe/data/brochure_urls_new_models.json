@@ -82,6 +82,10 @@
   [
    "https://www.mahindraelectricsuv.com/on/demandware.static/-/Library-Sites-eSUVSharedLibrary/default/MXV9/XEV9e_BROCHURE_R1_20260428.pdf",
    "https://www.mahindraelectricsuv.com/esuv/xev-9e.html"
+  ],
+  [
+   "https://www.mahindraelectricsuv.com/on/demandware.static/-/Library-Sites-eSUVSharedLibrary/default/XEV-9E-STILUXE/DOC/XEV-9E-STILUXE-BROCHURE.pdf",
+   "https://www.mahindraelectricsuv.com/esuv/xev-9e.html"
   ]
  ],
  "Maruti Suzuki/Celerio": [
@@ -170,6 +174,23 @@
   [
    "https://www.volkswagen.co.in/idhub/content/dam/onehub_pkw/importers/in/models/tayron-r-line/tayron-r-Line-brochure.pdf",
    "https://www.volkswagen.co.in/en/models/tayron.html"
+  ]
+ ],
+ "_note_2026-12-11": "Added 2026-12-11 (PLAN_KB_UPDATE_2026-12-11.md step 2, owner approved kbpipe fetching): Honda Alpha (launched 2026-12-02, link on hondacarindia.com home page), XEV 9e Stiluxe brochure as the second entry of Mahindra/XEV 9e (model-year change of 2026-12-08; the first entry is the older R1_20260428 brochure, kept), Innova Hycross e-brochure and spec sheet (2026-11-25 update; linked on toyotabharat.com/showroom/innova/). Read only after their own plan step; P7 holds XEV 9e and Innova Hycross.",
+ "Honda/Alpha": [
+  [
+   "https://www.hondacarindia.com/web-data/brochures/pdfs/All%20New%20Electric%20SUV%20Honda%20ALPHA_2Dec26_new.pdf",
+   "https://www.hondacarindia.com/"
+  ]
+ ],
+ "Toyota/Innova Hycross": [
+  [
+   "https://www.toyotabharat.com/documents/brochures/e-brochure-hycross.pdf",
+   "https://www.toyotabharat.com/showroom/innova/"
+  ],
+  [
+   "https://www.toyotabharat.com/documents/brochures/e-brochure-hycross-specsheet.pdf",
+   "https://www.toyotabharat.com/showroom/innova/"
   ]
  ]
 }

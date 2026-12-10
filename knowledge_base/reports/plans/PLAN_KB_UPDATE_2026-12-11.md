@@ -50,6 +50,22 @@ Status: **proposed, not approved.** Nothing in this plan has been run, and no fi
 - **Limit:** `held_models` is read only by the run's planning step (`plan.py:55`). The hold does not cover a hand-run brochure write.
 - **Prod:** unchanged, `b15b7dcb…`.
 
+## Step 2 result (owner chose "kbpipe fetches them", 2026-12-11)
+
+**How:** `python -m kbpipe.tools.brochure_acquire --only ...`. It obeys robots.txt, makes one attempt per URL and saves only under `sources/oem_kbpipe/`. I found the URLs by reading each maker's own page with kbpipe's fetcher and added them to `kbpipe/data/brochure_urls_new_models.json`. No LLM was used and nothing was read into the KB.
+
+| Car | URL (found on) | Result | File |
+|---|---|---|---|
+| Toyota Innova Hycross e-brochure | toyotabharat.com/documents/brochures/e-brochure-hycross.pdf (showroom/innova/) | **Saved and in the manifest.** 15 pages, PDF modDate 2026-12-07. Mentions the flex-fuel hybrid; no GX (O), VX (O) or ZX (O) trims. This matches the 25 Nov update. The `sources/oem` copy is the 2025-06-13 edition with the (O) trims. | `toyota/innova_hycross/ef273ec6fdd5b5c957e338824528aa13507aa93a.pdf` (SHA-256 `2a3fee4f…`) |
+| Toyota Innova Hycross spec sheet | …/e-brochure-hycross-specsheet.pdf (showroom/innova/) | **Downloaded, refused by the tool's guard.** Its text layer never names "Innova Hycross", though its PDF title is "HyCross Digital Brochure_2026", created 2026-12-07, 1 page. It is on disk, **not in the manifest**. | `toyota/innova_hycross/4a627cf0bdda480582c96f25de5f24caf609ece9.pdf` |
+| Mahindra XEV 9e Stiluxe | mahindraelectricsuv.com/…/XEV-9E-STILUXE/DOC/XEV-9E-STILUXE-BROCHURE.pdf (esuv/xev-9e.html) | **Downloaded, refused by the guard (no text layer).** I rendered pages 1 and 7 and checked them by eye: cover "XEV 9e STILUXE". The spec table has trims One to Four, battery 70 or 79 kWh, PDF title "XEV 9E STILUXE BROCHURE_R5_WEB", created 2026-12-08, 8 pages. It is on disk, **not in the manifest**. The older R1_20260428 brochure stays recorded as `Mahindra/XEV 9e`. | `mahindra/xev_9e/4b860beb40db19feedb58ff9d6e5c1242232b6f8.pdf` |
+| Honda Alpha | hondacarindia.com/web-data/brochures/pdfs/All New Electric SUV Honda ALPHA_2Dec26_new.pdf (home page) | **Not fetched.** The first attempt failed on unencoded spaces in the URL, now fixed (%20). Then a 30 s timeout, then HTTP 504 from Honda's server with a 180 s timeout. I stopped there, so the server was not retried again. | none |
+
+**Open after step 2:**
+- **Honda Alpha:** you save the PDF from the Honda link above, or I retry later.
+- **The two refused files** (XEV 9e Stiluxe image-only, Hycross spec sheet): they stay on disk unrecorded. Recording them means either a manifest entry by hand or a change to the guard in `brochure.store_new`. That is a small code change, which needs your approval. The Stiluxe brochure can only be read from page images (P1: render and confirm by eye).
+- **Hycross reading:** the brochure layer prefers the `sources/oem` brochure (`locate_disk`) to `oem_kbpipe` for a model that has one. Step 4 must point the Hycross reading at the new file.
+
 ## Questions for you
 
 1. Is the XEV 9e "Stiluxe" a model-year change of the XEV 9e (my reading: same CarWale page, and CarDekho marks the old line discontinued), or a new model to keep beside it? **Answered by the owner on 2026-12-11: a model-year change.** XEV 9e is held under P7, and the Stiluxe line must not be added as a separate model.
