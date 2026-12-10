@@ -35,7 +35,7 @@ Status: **proposed, not approved.** Nothing in this plan has been run, and no fi
 
 ## Questions for you
 
-1. Is the XEV 9e "Stiluxe" a model-year change of the XEV 9e (my reading: same CarWale page, and CarDekho marks the old line discontinued), or a new model to keep beside it?
+1. Is the XEV 9e "Stiluxe" a model-year change of the XEV 9e (my reading: same CarWale page, and CarDekho marks the old line discontinued), or a new model to keep beside it? **Answered by the owner on 2026-12-11: a model-year change.** XEV 9e is held under P7, and the Stiluxe line must not be added as a separate model.
 2. Approve step 1 (the config change and a no-write re-run)?
 3. For step 2, will you save the brochures yourself, or should kbpipe fetch them?
 4. Approve step 3 (write Honda Alpha and the 4 older variants) once steps 1 and 2 pass, under D7?
