@@ -1,0 +1,41 @@
+# Plan: bring the KB up to date with launches since 2026-11-22 (for owner approval)
+
+Status: **proposed, not approved.** Nothing in this plan has been run, and no file outside this plan and its report has changed. Discovery: `knowledge_base/reports/kbpipe/DISCOVERY_2026-12-11.md`.
+
+## What was found
+
+| # | Car | Kind (P7) | OEM brochure needed | Brochure on disk? |
+|---|---|---|---|---|
+| A | Honda Alpha | **New model** (EV, launched 2026-12-02; Core, Pro, Ultra, all 51.3 kWh) | Honda Alpha brochure / spec sheet (Honda Cars India) | No |
+| B | Mahindra XEV 9e → "XEV 9e Stiluxe" | **Model-year change** of an existing model (new trims One to Four, 70/79 kWh, launched 2026-12-08; old trims dropped) | New XEV 9e (Stiluxe) brochure | Only the old XEV 9e brochure (`oem_kbpipe/mahindra/xev_9e/3aa2aa55…`, fetched 2026-11-15). It predates the change, so P9 applies |
+| C | Toyota Innova Hycross | **Model-year change** (2026-11-25: GX Hybrid added, (O) trims dropped, new paint versions) | 2026-11 Innova Hycross brochure | Only `sources/oem/toyota/innova_hycross` (Sep 2026, generation uncertain). It predates the change |
+| D | Kia Seltos | Variant changes on a held model (4 variants unlisted) | Current Seltos brochure | The `sources/oem` copy's generation is uncertain. Seltos is already held |
+| E | Tata Sierra | Variant changes (3 AT variants unlisted) | Current Sierra brochure | `oem_kbpipe/tata/sierra` (2026-11-15). Check whether it still lists those trims |
+| F | Older gaps (not launches): Carens Clavis HTE (O) ×2, Triber Emotion Turbo DT, Fortuner Legender Limited Edition; ZR-V, Hector Tomahawk PHEV, X-Trail | New variants of existing models / models with one-site identity only | For the 4 variants, the brochures already on disk (Clavis, Triber, Fortuner in `sources/oem`) | Yes, for the 4 variants |
+
+## How ingestion stays inside the freeze
+
+- **P15.** The freeze still covers the old ingesters and `resolver.py`; none of them is run. The writes would be made only by `kbpipe`, under the owner's D7 amendment. It uses its own linker that requires equal identity, and it writes prod only through `kbpipe/write.py`, which runs P10 and P11 in code: holder and side-file check, backup, staging, gates, idempotency, one transaction, integrity check and changelog entry. If the owner reads P15 as also covering kbpipe for this update, the alternative is to stop after step 1 below and add nothing until the resolver fix is merged and blind-checked.
+- **P1/P2.** Aggregator values go only onto new rows, where both sites agree, marked `AGGREGATOR_AGREED_UNVERIFIED` (D5). Existing values change only from a brochure or through a review item the owner ticks.
+- **P7.** Model-year changes (B, C and D) are held and recorded. No variant of those models is added, renamed or marked discontinued until its new brochure is on disk.
+- **P13.** These items touch fuel, transmission, seats and price on new rows. The paper-exposure check runs on a byte copy of the frozen snapshot before any write, and the result is recorded in the run report.
+
+## Steps (each needs your yes, in order)
+
+1. **Config (no KB write).** In `kbpipe.config.json` on `kb/kbpipe`:
+   - add the alias `"xev9estiluxe": "xev9e"` so the Stiluxe line is matched to the KB's XEV 9e and not created as a second model. CarWale's launch date then marks XEV 9e as a facelift, so `plan.py` holds it;
+   - add `"XEV 9e"` and `"Innova Hycross"` to `held_models`, so the hold does not depend on CarWale's date field.
+
+   Then run the identical no-write command again on a fresh checked copy. Check that it adds only A plus the 4 older variants in F, and that B and C go to review. This step is done by `coder` and reviewed by `reviewer`.
+2. **Brochures.** You save the three missing brochures into `knowledge_base/sources/oem_kbpipe/` (Honda Alpha, XEV 9e Stiluxe, Innova Hycross 2026-11), or approve kbpipe's brochure layer to fetch them from the makers' own sites. The fetch obeys robots.txt and uses Sonnet to read and Opus to check, which costs subscription allowance. Nothing is ever written under `sources/oem/`.
+3. **Write run A + F** (Honda Alpha and the 4 older variants): `kbpipe run --only` for those models, with the verifier on. Alpha's price stays blank until its brochure or a two-site agreement settles it (the sites currently differ: Rs 14.94 vs 18.99 lakh). Brochure values from step 2 override the aggregator values. Prod SHA-1 is checked before and after, and the result is logged in `KB_CHANGELOG.md`.
+4. **Model-year changes B and C**, only once their new brochures are on disk. This is a separate plan, written then. It is needed because the KB has no model-year dimension (CATALOG_CURRENCY), and retiring trims means setting `is_discontinued` on the dropped variants and adding the new trims, all from the brochure. The P8 edition rules apply to "Platinum White Pearl" and any Stiluxe editions.
+5. **Seltos and Sierra (D, E):** the unlisted variants stay in review. Seltos stays held. For Sierra, a variant is marked discontinued only if the current Sierra brochure no longer lists it.
+6. **Not now:** the 1,566 two-site differences and fills, the 211 unlisted KB variants, and ZR-V, Hector Tomahawk PHEV and X-Trail. These are the routine review file of a normal `kbpipe update`, not launches. The Virtus facelift is upcoming: re-check in the next run.
+
+## Questions for you
+
+1. Is the XEV 9e "Stiluxe" a model-year change of the XEV 9e (my reading: same CarWale page, and CarDekho marks the old line discontinued), or a new model to keep beside it?
+2. Approve step 1 (the config change and a no-write re-run)?
+3. For step 2, will you save the brochures yourself, or should kbpipe fetch them?
+4. Approve step 3 (write Honda Alpha and the 4 older variants) once steps 1 and 2 pass, under D7?

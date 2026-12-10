@@ -1,0 +1,112 @@
+NEW_VARIANT | SEEN | Honda Elevate: add variant 'ZX Plus Petrol Manual'?
+NEW_VARIANT | SEEN | Honda Elevate: add variant 'ZX Plus Black Petrol Manual'?
+NEW_VARIANT | SEEN | Honda Elevate: add variant 'ZX Plus Petrol Automatic (CVT)'?
+NEW_VARIANT | SEEN | Honda Elevate: add variant 'ZX Plus Black Petrol Automatic (CVT)'?
+NEW_VARIANT | SEEN | Hyundai Verna: add variant 'HX 8 Petrol 1.5L Manual'?
+NEW_VARIANT | SEEN | Hyundai Verna: add variant 'HX 8 Petrol 1.5L Automatic (CVT)'?
+NEW_VARIANT | SEEN | Hyundai Verna: add variant 'HX 10 Petrol 1.5L Automatic (CVT)'?
+NEW_VARIANT | SEEN | Kia Carens Clavis: add variant 'HTX Plus Petrol 1.5L Turbo Clutchless Manual (IMT) 7 STR'?
+NEW_VARIANT | SEEN | Kia Carens Clavis EV: add variant 'HTX 42.0 kWh 6 STR'?
+NEW_VARIANT | SEEN | Kia Carens Clavis EV: add variant 'HTX ER 51.4 kWh 6 STR'?
+NEW_VARIANT | SEEN | Kia Carens Clavis EV: add variant 'HTX Plus ER 51.4 kWh 6 STR'?
+NEW_VARIANT | SEEN | Kia Carens Clavis EV: add variant 'GTX Plus ER 51.4 kWh 6 STR'?
+NEW_VARIANT | SEEN | Kia Carens Clavis EV: add variant 'X-Line ER 51.4 kWh 6 STR'?
+NEW_VARIANT | SEEN | Kia Seltos: add variant 'GTX (O) Petrol 1.5L Turbo Automatic (DCT)'?
+NEW_VARIANT | SEEN | Kia Seltos: add variant 'X-Line (O) Petrol 1.5L Turbo Automatic (DCT)'?
+NEW_VARIANT | SEEN | Kia Seltos: add variant 'GTX (O) Diesel 1.5L Turbo Automatic (TC)'?
+NEW_VARIANT | SEEN | Kia Seltos: add variant 'X-Line (O) Diesel 1.5L Turbo Automatic (TC)'?
+NEW_VARIANT | SEEN | Mahindra XUV 7XO: add variant 'AX 2WD Petrol 2.0L Turbo Manual 7 STR'?
+NEW_VARIANT | SEEN | Mahindra XUV 7XO: add variant 'AX 2WD Diesel 2.2L Turbo Manual 7 STR'?
+NEW_VARIANT | SEEN | Mahindra XUV 7XO: add variant 'AX7 2WD Petrol 2.0L Turbo Manual 7 STR'?
+NEW_VARIANT | SEEN | Mahindra XUV 7XO: add variant 'AX7 2WD Diesel 2.2L Turbo Manual 7 STR'?
+NEW_VARIANT | SEEN | Maruti Suzuki Baleno: add variant 'Alpha (O) Petrol Manual'?
+NEW_VARIANT | SEEN | Maruti Suzuki Baleno: add variant 'Alpha (O) Petrol Automatic (AMT)'?
+NEW_VARIANT | SEEN | Maruti Suzuki Brezza: add variant 'Lxi Petrol 1.0L Turbo Manual'?
+NEW_VARIANT | SEEN | Maruti Suzuki Brezza: add variant 'Vxi Petrol 1.0L Turbo Manual'?
+NEW_VARIANT | SEEN | Maruti Suzuki Brezza: add variant 'Zxi Petrol 1.0L Turbo Manual'?
+NEW_VARIANT | SEEN | Maruti Suzuki Brezza: add variant 'Zxi Petrol 1.5L Manual Dual Tone'?
+NEW_VARIANT | SEEN | Maruti Suzuki Brezza: add variant 'Zxi Plus Petrol 1.0L Turbo Manual'?
+NEW_VARIANT | SEEN | Maruti Suzuki Brezza: add variant 'Zxi Plus Petrol 1.0L Turbo Manual Dual Tone'?
+NEW_VARIANT | SEEN | Maruti Suzuki Brezza: add variant 'Zxi CNG 1.5L Manual Dual Tone'?
+NEW_VARIANT | SEEN | Maruti Suzuki Brezza: add variant 'Zxi Petrol 1.5L Automatic Dual Tone'?
+NEW_VARIANT | SEEN | Maruti Suzuki Brezza: add variant 'Zxi Plus Petrol 1.5L Automatic Dual Tone'?
+NEW_VARIANT | SEEN | Maruti Suzuki Jimny: add variant 'Zeta Petrol Manual'?
+NEW_VARIANT | SEEN | Maruti Suzuki Jimny: add variant 'Alpha Petrol Manual'?
+NEW_VARIANT | SEEN | Maruti Suzuki Jimny: add variant 'Zeta Petrol Automatic'?
+NEW_VARIANT | SEEN | Maruti Suzuki Jimny: add variant 'Alpha Petrol Automatic'?
+NEW_VARIANT | SEEN | Maruti Suzuki Jimny: add variant 'Alpha Petrol Automatic Dual Tone'?
+NEW_VARIANT | SEEN | Maruti Suzuki WagonR: add variant 'ZXi Plus Petrol 1.2L Manual Dual Tone'?
+NEW_VARIANT | SEEN | Maruti Suzuki WagonR: add variant 'ZXi Plus Petrol 1.2L Automatic Dual Tone'?
+NEW_VARIANT | SEEN | Nissan Magnite: add variant 'N-Connecta Petrol Manual'?
+NEW_VARIANT | SEEN | Nissan Magnite: add variant 'Tekna Petrol Manual'?
+NEW_VARIANT | SEEN | Nissan Magnite: add variant 'Tekna Plus Petrol Manual'?
+NEW_VARIANT | SEEN | Nissan Magnite: add variant 'Tekna Petrol Turbo Manual'?
+NEW_VARIANT | SEEN | Nissan Magnite: add variant 'Tekna Plus Petrol Turbo Manual'?
+NEW_VARIANT | SEEN | Renault Triber: add variant 'Evolution Petrol Turbo Manual'?
+NEW_VARIANT | SEEN | Renault Triber: add variant 'Techno Petrol Turbo Manual'?
+NEW_VARIANT | SEEN | Renault Triber: add variant 'Emotion Petrol Turbo Manual'?
+NEW_VARIANT | SEEN | Skoda Kylaq: add variant 'Sportline Petrol Turbo Manual'?
+NEW_VARIANT | SEEN | Skoda Kylaq: add variant 'Sportline Petrol Turbo Automatic (TC)'?
+NEW_VARIANT | SEEN | Skoda Slavia: add variant 'Classic Plus Petrol 1.0L Turbo Manual'?
+NEW_VARIANT | SEEN | Skoda Slavia: add variant 'Classic Plus Petrol 1.0L Turbo Automatic (TC)'?
+NEW_VARIANT | SEEN | Tata Altroz: add variant 'Creative S Petrol 1.2L Automatic (AMT)'?
+NEW_VARIANT | SEEN | Tata Altroz: add variant 'Creative S Petrol 1.2L Automatic (DCT)'?
+NEW_VARIANT | SEEN | Tata Nexon: add variant 'Creative Petrol 1.2L Turbo Automatic (DCT)'?
+NEW_VARIANT | SEEN | Toyota Glanza: add variant 'S CNG Automatic (AMT)'?
+NEW_VARIANT | SEEN | Toyota Glanza: add variant 'G CNG Automatic (AMT)'?
+NEW_VARIANT | SEEN | Toyota Glanza: add variant 'V (O) Petrol Manual'?
+NEW_VARIANT | SEEN | Toyota Glanza: add variant 'V (O) Petrol Automatic (AMT)'?
+NEW_VARIANT | SEEN | Toyota Hilux: add variant 'GX 2WD Diesel Turbo Automatic (TC)'?
+NEW_VARIANT | SEEN | Toyota Hilux: add variant 'GX 4WD Diesel Turbo Automatic (TC)'?
+NEW_VARIANT | SEEN | Toyota Hilux: add variant 'VX 4WD Diesel Turbo Automatic (TC)'?
+NEW_VARIANT | NEW | Toyota Innova Hycross: add variant 'GX Hybrid (Electric + Petrol) Automatic (e-CVT) 7 STR'?
+NEW_VARIANT | NEW | Toyota Innova Hycross: add variant 'GX Hybrid (Electric + Petrol) Automatic (e-CVT) 8 STR'?
+MODEL_NOT_ADDED | SEEN | Honda ZR-V is on sale but no variant could be added
+MODEL_NOT_ADDED | SEEN | MG Hector Tomahawk PHEV is on sale but no variant could be added
+MODEL_NOT_ADDED | SEEN | Nissan X-Trail is on sale but no variant could be added
+FACELIFT | SEEN | Honda Elevate: CarWale gives launch date 2026-10-06, after the KB's first data for this model (2026-06-25)
+FACELIFT | SEEN | Mahindra Thar: CarWale gives launch date 2026-09-22, after the KB's first data for this model (2026-06-25)
+FACELIFT | SEEN | Maruti Suzuki Baleno: CarWale gives launch date 2026-09-05, after the KB's first data for this model (2026-06-22)
+FACELIFT | SEEN | Maruti Suzuki Brezza: CarWale gives launch date 2026-07-24, after the KB's first data for this model (2026-06-22)
+FACELIFT | SEEN | Skoda Slavia: CarWale gives launch date 2026-10-06, after the KB's first data for this model (2026-06-25)
+FACELIFT | SEEN | Toyota Glanza: CarWale gives launch date 2026-10-14, after the KB's first data for this model (2026-06-24)
+FACELIFT | SEEN | Toyota Hilux: CarWale gives launch date 2026-07-28, after the KB's first data for this model (2026-06-24)
+FACELIFT | NEW | Toyota Innova Hycross: CarWale gives launch date 2026-11-25, after the KB's first data for this model (2026-06-24)
+VARIANTS_NOT_LISTED | SEEN | Mahindra Scorpio-N: 27 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | Mahindra XUV 3XO: 22 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | Kia Carens Clavis: 18 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | Nissan Magnite: 15 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | Renault Duster: 11 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | Hyundai Verna: 9 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | Kia Carens Clavis EV: 9 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | Maruti Suzuki Alto K10: 8 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | Toyota Urban Cruiser Hyryder: 8 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | MG Hector: 7 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | Maruti Suzuki S-Presso: 7 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | Toyota Rumion: 7 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | MG Windsor EV: 5 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | NEW | Toyota Innova Hycross: 5 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | NEW | Kia Seltos: 4 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | Mahindra XUV 7XO: 4 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | Maruti Suzuki Eeco: 4 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | Maruti Suzuki Jimny: 4 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | Maruti Suzuki Victoris: 4 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | Toyota Fortuner: 4 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | Hyundai Grand i10 Nios: 3 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | Tata Nexon EV: 3 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | NEW | Tata Sierra: 3 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | Toyota Hilux: 3 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | Honda Elevate: 2 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | Mahindra Scorpio Classic: 2 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | Nissan Gravite: 2 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | Tata Altroz: 2 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | Tata Nexon: 2 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | Tata Tiago EV: 2 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | Hyundai Aura: 1 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | Hyundai Venue: 1 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | Maruti Suzuki Brezza: 1 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | Maruti Suzuki Grand Vitara: 1 KB variants are not in the current listing
+VARIANTS_NOT_LISTED | SEEN | Maruti Suzuki WagonR: 1 KB variants are not in the current listing
+DISCONTINUED_CANDIDATE | NEW | Mahindra XEV 9e: CarWale: not listed, CarDekho: discontinued
+DISCONTINUED_CANDIDATE | SEEN | Tata Tigor: CarWale: not listed, CarDekho: discontinued
+REVIEW_MODEL | SEEN | Honda Amaze 2nd Gen: name carries a generation marker: new model, or a generation of one the KB has?

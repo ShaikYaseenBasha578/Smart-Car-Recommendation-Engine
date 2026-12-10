@@ -1,0 +1,105 @@
+Honda | Amaze | Sedan | 6 | 6
+Honda | City | Sedan | 8 | 8
+Honda | Elevate | SUV | 10 | 10
+Hyundai | Alcazar | SUV | 20 | 20
+Hyundai | Aura | Sedan | 9 | 9
+Hyundai | Bayon | SUV | 11 | 11
+Hyundai | Creta | SUV | 37 | 37
+Hyundai | Creta Electric | SUV | 28 | 28
+Hyundai | Creta N Line | SUV | 4 | 4
+Hyundai | Exter | SUV | 23 | 23
+Hyundai | Grand i10 Nios | Hatchback | 18 | 18
+Hyundai | Venue | SUV | 36 | 36
+Hyundai | Venue N Line | SUV | 6 | 6
+Hyundai | Verna | Sedan | 28 | 28
+Hyundai | i20 | Hatchback | 15 | 15
+Hyundai | i20 N Line | Hatchback | 5 | 5
+Kia | Carens | MPV | 3 | 3
+Kia | Carens Clavis | MPV | 39 | 39
+Kia | Carens Clavis EV | MPV | 17 | 17
+Kia | Seltos | SUV | 41 | 41
+Kia | Sonet | SUV | 23 | 23
+Kia | Sorento | SUV | 32 | 32
+Kia | Syros | SUV | 17 | 17
+Kia | Syros EV | SUV | 7 | 7
+MG | Astor | SUV | 1 | 1
+MG | Comet EV | Hatchback | 3 | 3
+MG | Hector | SUV | 16 | 16
+MG | Hector Plus | SUV | 1 | 1
+MG | Hector Tomahawk EV | SUV | 4 | 4
+MG | Majestor | SUV | 3 | 3
+MG | Windsor EV | SUV | 11 | 11
+MG | ZS EV | SUV | 2 | 2
+Mahindra | BE 6 Sporteq | SUV | 10 | 10
+Mahindra | Bolero | SUV | 4 | 4
+Mahindra | Bolero Neo | SUV | 5 | 5
+Mahindra | Bolero Neo Plus | SUV | 2 | 2
+Mahindra | Scorpio Classic | SUV | 3 | 3
+Mahindra | Scorpio-N | SUV | 50 | 50
+Mahindra | Thar | SUV | 7 | 7
+Mahindra | Thar Roxx | SUV | 21 | 21
+Mahindra | XEV 9S | SUV | 10 | 10
+Mahindra | XEV 9e | SUV | 15 | 15
+Mahindra | XUV 3XO | SUV | 49 | 49
+Mahindra | XUV 3XO EV | SUV | 2 | 2
+Mahindra | XUV 7XO | SUV | 28 | 28
+Mahindra | XUV400 | SUV | 5 | 5
+Maruti Suzuki | Alto K10 | Hatchback | 14 | 14
+Maruti Suzuki | Baleno | Hatchback | 9 | 9
+Maruti Suzuki | Brezza | SUV | 11 | 11
+Maruti Suzuki | Celerio | Hatchback | 8 | 8
+Maruti Suzuki | Dzire | Sedan | 11 | 11
+Maruti Suzuki | Eeco | Van | 4 | 4
+Maruti Suzuki | Ertiga | MPV | 9 | 9
+Maruti Suzuki | Fronx | SUV | 14 | 14
+Maruti Suzuki | Grand Vitara | SUV | 35 | 35
+Maruti Suzuki | Invicto | MPV | 3 | 3
+Maruti Suzuki | Jimny | SUV | 5 | 5
+Maruti Suzuki | S-Presso | Hatchback | 15 | 15
+Maruti Suzuki | Swift | Hatchback | 17 | 17
+Maruti Suzuki | Victoris | SUV | 40 | 40
+Maruti Suzuki | WagonR | Hatchback | 10 | 10
+Maruti Suzuki | XL6 | MPV | 9 | 9
+Maruti Suzuki | e VITARA | SUV | 4 | 4
+Nissan | Gravite | MPV | 10 | 10
+Nissan | Magnite | SUV | 34 | 34
+Nissan | Tekton | SUV | 12 | 12
+Renault | Duster | SUV | 28 | 28
+Renault | Kiger | SUV | 19 | 19
+Renault | Kwid | Hatchback | 6 | 6
+Renault | Triber | MPV | 7 | 7
+Skoda | Kodiaq | SUV | 3 | 3
+Skoda | Kushaq | SUV | 11 | 11
+Skoda | Kylaq | SUV | 11 | 11
+Skoda | Slavia | Sedan | 10 | 10
+Tata | Aeris | Sedan | 18 | 18
+Tata | Altroz | Hatchback | 27 | 27
+Tata | Curvv | SUV | 24 | 24
+Tata | Curvv EV | SUV | 2 | 2
+Tata | Harrier | SUV | 54 | 54
+Tata | Harrier EV | SUV | 17 | 17
+Tata | Nexon | SUV | 83 | 83
+Tata | Nexon EV | SUV | 9 | 9
+Tata | Punch | SUV | 26 | 26
+Tata | Punch EV | SUV | 6 | 6
+Tata | Safari | SUV | 46 | 46
+Tata | Sierra | SUV | 55 | 55
+Tata | Sierra EV | SUV | 15 | 15
+Tata | Tiago | Hatchback | 20 | 20
+Tata | Tiago EV | Hatchback | 4 | 4
+Tata | Tigor | Sedan | 14 | 14
+Tata | Tigor EV | Sedan | 4 | 4
+Toyota | Camry | Sedan | 1 | 1
+Toyota | Fortuner | SUV | 11 | 11
+Toyota | Fortuner Legender | SUV | 2 | 2
+Toyota | Glanza | Hatchback | 9 | 9
+Toyota | Hilux | Pickup | 3 | 3
+Toyota | Innova Crysta | MPV | 14 | 14
+Toyota | Innova Hycross | MPV | 10 | 10
+Toyota | Rumion | MPV | 15 | 15
+Toyota | Urban Cruiser Ebella | SUV | 1 | 1
+Toyota | Urban Cruiser Hyryder | SUV | 28 | 28
+Toyota | Urban Cruiser Taisor | SUV | 12 | 12
+Volkswagen | Taigun | SUV | 11 | 11
+Volkswagen | Tayron | SUV | 2 | 2
+Volkswagen | Virtus | Sedan | 12 | 12

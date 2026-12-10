@@ -1,0 +1,201 @@
+{
+ "run": "discovery_2026-12-11",
+ "version": "1.0",
+ "started": "2026-12-10T21:12:19Z",
+ "full": true,
+ "stopped": "--no-write: staged and gated, the KB was not touched",
+ "write": null,
+ "stage": {
+  "ops": 25245,
+  "gates": {
+   "schema": {
+    "ok": true,
+    "detail": [
+     "schema 87b7f560cd53, integrity ok, 297 known orphans"
+    ]
+   },
+   "provenance": {
+    "ok": true,
+    "detail": [
+     "226 of 226 new or changed cells have provenance"
+    ]
+   },
+   "rows": {
+    "ok": true,
+    "detail": [
+     "evidence_amendment 690->690",
+     "evidence_quarantine 1636->1636",
+     "field_provenance 153275->191027",
+     "generation 105->107",
+     "manufacturer 12->12",
+     "model 105->107",
+     "owner_rating 749->749",
+     "owner_theme 271->271",
+     "powertrain 241->245",
+     "professional_assessment 694->694",
+     "safety_rating 27->27",
+     "safety_test 37->37"
+    ]
+   },
+   "explained": {
+    "ok": true,
+    "detail": [
+     "39785 changed rows, all in the run log"
+    ]
+   },
+   "reviews": {
+    "ok": true,
+    "detail": [
+     "0 new or changed review rows have provenance"
+    ]
+   }
+  },
+  "log_rows": 39947,
+  "idempotent": true,
+  "error": null
+ },
+ "verify_batches": [],
+ "stopped_groups": {},
+ "llm": {},
+ "sha1_before": "b15b7dcb5017db4867106e687e19e3de6299834b",
+ "coverage_before": {
+  "makes": 12,
+  "models": 105,
+  "variants": 1619,
+  "discontinued": 0,
+  "by_body_type": {
+   "Hatchback": {
+    "models": 15,
+    "variants": 180
+   },
+   "MPV": {
+    "models": 11,
+    "variants": 136
+   },
+   "Pickup": {
+    "models": 1,
+    "variants": 3
+   },
+   "SUV": {
+    "models": 66,
+    "variants": 1175
+   },
+   "Sedan": {
+    "models": 11,
+    "variants": 121
+   },
+   "Van": {
+    "models": 1,
+    "variants": 4
+   }
+  },
+  "cells_filled": 41952,
+  "cells_possible": 58284,
+  "provenance_rows": 153275,
+  "observations": 11759,
+  "cells_with_url_evidence": 32921
+ },
+ "discovery": {
+  "NEW_MODEL": 5,
+  "EXISTING": 103,
+  "REVIEW_MODEL": 1,
+  "NOT_ON_SALE": 58,
+  "UPCOMING": 86,
+  "OUT_OF_SCOPE": 11,
+  "ONE_SITE_ONLY": 14,
+  "DISCONTINUED_CANDIDATE": 2
+ },
+ "processed": 108,
+ "skipped_unchanged": 0,
+ "deferred": [],
+ "stats": {
+  "cells_null_NO_SOURCE": 686,
+  "cells_null_SINGLE_SOURCE": 915,
+  "variants_added": 14,
+  "cells_written": 238,
+  "models_added": 2,
+  "variants_not_added": 278,
+  "cells_null_CONFLICT": 11,
+  "variants_matched": 1359,
+  "cells_confirmed": 24991,
+  "cells_for_review": 1566,
+  "powertrain_differences": 471,
+  "high_conflicts": 320,
+  "variants_for_review": 63,
+  "kb_variants_not_listed": 211,
+  "editions_skipped": 23
+ },
+ "coverage_after": {
+  "makes": 12,
+  "models": 107,
+  "variants": 1633,
+  "discontinued": 0,
+  "by_body_type": {
+   "Hatchback": {
+    "models": 15,
+    "variants": 180
+   },
+   "MPV": {
+    "models": 11,
+    "variants": 139
+   },
+   "Pickup": {
+    "models": 1,
+    "variants": 3
+   },
+   "SUV": {
+    "models": 68,
+    "variants": 1186
+   },
+   "Sedan": {
+    "models": 11,
+    "variants": 121
+   },
+   "Van": {
+    "models": 1,
+    "variants": 4
+   }
+  },
+  "cells_filled": 42146,
+  "cells_possible": 58788,
+  "provenance_rows": 191027,
+  "observations": 13765,
+  "cells_with_url_evidence": 33186
+ },
+ "verify": {
+  "overall": {
+   "n": 0,
+   "match": 0,
+   "mismatch": 0,
+   "unreachable": 0,
+   "verifier_error": 0,
+   "accuracy": null
+  },
+  "by_group": {},
+  "by_source_class": {},
+  "by_group_and_class": {}
+ },
+ "verify_audit_only": {
+  "overall": {
+   "n": 0,
+   "match": 0,
+   "mismatch": 0,
+   "unreachable": 0,
+   "verifier_error": 0,
+   "accuracy": null
+  },
+  "by_group": {},
+  "by_source_class": {},
+  "by_group_and_class": {}
+ },
+ "fetch": {
+  "network": 263,
+  "cache": 1435,
+  "failed": 0,
+  "bytes": 199607842
+ },
+ "robots_blocked": [],
+ "runtime_seconds": 611.9,
+ "review_items": 421,
+ "conflicts": 741
+}
