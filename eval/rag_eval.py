@@ -106,6 +106,7 @@ def summarise(rows):
     car_total = car_pass = 0
     whole = Counter()
     reasons = Counter()
+    partial_reasons = Counter()
     q_pass = q_partial = q_fallback = 0
     per_query = []
     for r in attempted:
@@ -117,7 +118,7 @@ def summarise(rows):
             whole[r["rag"]["reason"]] += 1
         for c in cars.values():
             for why in c["reasons"]:
-                reasons[why.split(":")[0]] += 1
+                (partial_reasons if c["passed"] else reasons)[why.split(":")[0]] += 1
         if p == n and n:
             q_pass += 1
         elif p:
@@ -125,7 +126,7 @@ def summarise(rows):
         else:
             q_fallback += 1
         per_query.append({"id": r["q"]["id"], "cars": n, "passed": p, "status": r["rag"]["status"], "reason": r["rag"]["reason"]})
-    return {
+    out = {
         "queries": len(rows), "queries_with_cars": len(attempted), "errors": sum(1 for r in rows if r["error"]),
         "cars_total": car_total, "cars_passed": car_pass, "car_pass_rate": round(car_pass / car_total, 4) if car_total else None,
         "queries_all_cars_passed": q_pass, "queries_some_cars_passed": q_partial, "queries_no_car_passed": q_fallback,
@@ -135,6 +136,9 @@ def summarise(rows):
         "live_latency_ms": latency_summary(attempted),
         "per_query": per_query,
     }
+    if partial_reasons:   # only with RAG_SENTENCE_GATING=on; absent otherwise so the off-path output is unchanged
+        out["partial_dropped_reasons"] = dict(partial_reasons.most_common())
+    return out
 
 
 def blind_sheet(rows, size, seed):
@@ -156,7 +160,9 @@ def blind_sheet(rows, size, seed):
                 cited = " || ".join(f"{c}: {facts[c]}" for c in s["cites"] if c in facts)
                 cands.append(({"query": r["q"]["query"], "car": car["car"], "sentence": s["text"], "cited_facts": cited},
                               {"query_id": r["q"]["id"], "variant_id": car["id"], "checker_passed": car["passed"],
-                               "reasons": "; ".join(car["reasons"])}))
+                               "reasons": "" if car["passed"] else "; ".join(car["reasons"]),
+                               **({"partial_dropped_reasons": "; ".join(car["reasons"])}
+                                  if car["passed"] and car["reasons"] else {})}))
     rng = random.Random(seed)
     rng.shuffle(cands)
     cands = cands[:size]
@@ -218,7 +224,8 @@ def main(argv=None):
         if args.sheet:
             write_csv(args.sheet, sheet, ["id", "query", "car", "sentence", "cited_facts"])
         if args.key:
-            write_csv(args.key, key, ["id", "query_id", "variant_id", "checker_passed", "reasons"])
+            write_csv(args.key, key, ["id", "query_id", "variant_id", "checker_passed", "reasons"]
+                      + (["partial_dropped_reasons"] if any("partial_dropped_reasons" in k for k in key) else []))
         print(f"sheet rows: {len(sheet)}")
     return summary
 

@@ -21,6 +21,11 @@ The checker rules (all must hold for a car; any failure -> that car falls back; 
   feature          a named feature (sunroof, ADAS, cruise control...) must appear in a cited fact; fuel, gearbox and body
                    words must appear in some fact of the car
   absence          "lacks", "without", "missing"... only if a cited fact is an "Unknown: ..." fact or contains the word
+Sentence gating (env RAG_SENTENCE_GATING=on, default off = the all-or-nothing rule above): a car keeps the sentences that
+pass every rule, in order, and passes when at least one is kept. A kept sentence that opens with a linking word (also,
+however, it, this...) is dropped too when the sentence before it was dropped. Shape, count, whole-response failures and a
+car with no passing sentence fail as before. A dropped caveat (an absence_claim, or negation / uncertainty wording such as "not confirmed") fails the car, so a
+missing caveat never leaves text that reads as a full fit. A partial pass is flagged `partial` with the `dropped` indexes and reasons.
 Whole response: the JSON must be an object {"cars": [{"id": ..., "sentences": [...]}]}; a car id that was not shown, or
 the same id twice, rejects the whole response (every car falls back); a shown car with no entry falls back on its own.
 """
@@ -273,22 +278,60 @@ def check_sentence(text: str, cites: List[str], ctx: CarContext, names: Dict[str
     return why
 
 
-def check_car(entry: Any, ctx: CarContext, names: Dict[str, Iterable[str]]) -> Tuple[Optional[List[dict]], List[str]]:
-    """(sentences [{"text","cites"}] when the car passes else None, failure reasons)."""
+LINKING_WORDS = frozenset({"also", "however", "but", "and", "additionally", "moreover", "plus", "furthermore", "still",
+                           "yet", "so", "this", "that", "these", "it"})
+CAVEAT_RE = re.compile(r"\b(not|no|never|unknown|unconfirmed|unavailable|unclear|lacks?|lacking|without|missing)\b|n't\b",
+                       re.IGNORECASE)
+_FIRST_WORD_RE = re.compile(r"^[^\w]*([A-Za-z]+)\b")
+
+
+def gating_enabled() -> bool:
+    return os.environ.get("RAG_SENTENCE_GATING", "off").strip().lower() == "on"
+
+
+def _leans_on_previous(text: str) -> bool:
+    """True when the sentence's first word (leading punctuation ignored) is a linking word."""
+    m = _FIRST_WORD_RE.match(text or "")
+    return bool(m) and m.group(1).lower() in LINKING_WORDS
+
+
+def _check_car_detail(entry: Any, ctx: CarContext, names: Dict[str, Iterable[str]]
+                      ) -> Tuple[Optional[List[dict]], List[str], List[dict]]:
+    """(kept sentences or None, reasons, dropped [{"index", "reasons"}]). With gating off this is the old all-or-nothing
+    check and `dropped` is always empty."""
     sentences, err = parse_sentences(entry)
     if err:
-        return None, [err]
+        return None, [err], []
     if not 1 <= len(sentences) <= MAX_SENTENCES:
-        return None, [f"sentence_count:{len(sentences)}"]
-    reasons: List[str] = []
-    for i, (text, cites) in enumerate(sentences):
-        if not text:
-            reasons.append("empty_sentence")
-            continue
-        reasons += check_sentence(text, cites, ctx, names)
-    if reasons:
-        return None, list(dict.fromkeys(reasons))
-    return [{"text": t, "cites": c} for t, c in sentences], []
+        return None, [f"sentence_count:{len(sentences)}"], []
+    per: List[List[str]] = []
+    for text, cites in sentences:
+        per.append(["empty_sentence"] if not text else check_sentence(text, cites, ctx, names))
+    if not gating_enabled():
+        reasons: List[str] = [r for rs in per for r in rs]
+        if reasons:
+            return None, list(dict.fromkeys(reasons)), []
+        return [{"text": t, "cites": c} for t, c in sentences], [], []
+    for i, (text, _cites) in enumerate(sentences):
+        if not per[i] and i > 0 and per[i - 1] and _leans_on_previous(text):
+            per[i] = ["orphaned_connective"]
+    kept = [{"text": t, "cites": c} for (t, c), rs in zip(sentences, per) if not rs]
+    dropped = [{"index": i, "reasons": list(dict.fromkeys(rs))} for i, rs in enumerate(per) if rs]
+    if not kept:
+        return None, list(dict.fromkeys(r for rs in per for r in rs)), []
+    # an honest caveat that could not be cited must not vanish and leave text that reads as a full fit: fail the car
+    if any(d["reasons"] and (any(r.startswith("absence_claim") for r in d["reasons"])
+                             or CAVEAT_RE.search(sentences[d["index"]][0]) or ABSENCE_RE.search(sentences[d["index"]][0]))
+           for d in dropped):
+        return None, list(dict.fromkeys([r for d in dropped for r in d["reasons"]] + ["dropped_caveat"])), []
+    return kept, list(dict.fromkeys(r for d in dropped for r in d["reasons"])), dropped
+
+
+def check_car(entry: Any, ctx: CarContext, names: Dict[str, Iterable[str]]) -> Tuple[Optional[List[dict]], List[str]]:
+    """(sentences [{"text","cites"}] when the car passes else None, reasons). Reasons are failure reasons; with
+    RAG_SENTENCE_GATING=on a partial pass returns the kept sentences and the dropped sentences' reasons."""
+    sentences, reasons, _dropped = _check_car_detail(entry, ctx, names)
+    return sentences, reasons
 
 
 def check_response(raw: Any, contexts: Dict[str, CarContext], names: Dict[str, Iterable[str]]
@@ -311,9 +354,12 @@ def check_response(raw: Any, contexts: Dict[str, CarContext], names: Dict[str, I
         entries[cid] = e
     for cid, e in entries.items():
         items = e.get("sentences")
-        sentences, reasons = check_car(items, contexts[cid], names)
+        sentences, reasons, dropped = _check_car_detail(items, contexts[cid], names)
         results[cid] = {"passed": sentences is not None, "reasons": reasons, "sentences": sentences,
                         "raw": items if isinstance(items, list) else None}
+        if dropped:
+            results[cid]["dropped"] = dropped
+            results[cid]["partial"] = True
     return results, None
 
 
@@ -432,10 +478,13 @@ def _names(catalogue) -> Dict[str, List[str]]:
             "models": sorted(str(m) for m in catalogue["model"].dropna().unique())}
 
 
-def public_explanation(sentences: List[dict], ctx: CarContext) -> dict:
+def public_explanation(sentences: List[dict], ctx: CarContext, partial: bool = False) -> dict:
     cited = list(dict.fromkeys(c for s in sentences for c in s["cites"]))
-    return {"sentences": [{"text": s["text"], "cites": list(s["cites"])} for s in sentences],
-            "facts": {c: ctx.by_id[c].public() for c in cited}}
+    out = {"sentences": [{"text": s["text"], "cites": list(s["cites"])} for s in sentences],
+           "facts": {c: ctx.by_id[c].public() for c in cited}}
+    if partial:
+        out["partial"] = True
+    return out
 
 
 def attach(cards: List[dict], rows: List[Any], intent: Any, requirements: List[str], query: str, catalogue=None,
@@ -476,11 +525,15 @@ def attach(cards: List[dict], rows: List[Any], intent: Any, requirements: List[s
             cid = str(card["variant_id"])
             res = results[cid]
             info["cars"][cid] = {"passed": res["passed"], "reasons": res["reasons"]}
+            if res.get("partial"):
+                info["cars"][cid].update(partial=True, dropped=res["dropped"])
             _inc("cars_seen")
             if res["passed"]:
                 passed += 1
                 _inc("cars_passed")
-                card["explanation_rag"] = public_explanation(res["sentences"], contexts[cid])
+                if res.get("partial"):
+                    _inc("cars_partial")
+                card["explanation_rag"] = public_explanation(res["sentences"], contexts[cid], bool(res.get("partial")))
             else:
                 for r in res["reasons"]:
                     _inc("fail_" + r.split(":")[0])

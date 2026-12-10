@@ -106,6 +106,8 @@ Keys are read from the environment only.
 
 Cited explanations (`RAG_EXPLAIN=on`) run inline by default: `/predict` waits for the model (up to `RAG_EXPLAIN_TIMEOUT`). With `RAG_EXPLAIN_MODE=deferred`, `/predict` answers at once with `rag: {"status": "deferred", "ids": [...]}` and the page then calls `POST /explain` with the query and those ids. The server parses the query again and rebuilds the cars itself (only the query, the ids and the dropped constraint keys come from the page), so the checker, cache, daily cap and pacing apply as before. `RAG_EXPLAIN_DEFERRED_TIMEOUT` (seconds, default 30) is the model budget for that call; keep the server's worker timeout above it (Render runs gunicorn with `--timeout 60`).
 
+`RAG_SENTENCE_GATING=on` (default off) lets a car keep its passing sentences when only some fail the checker (a connective sentence that leans on a dropped one is dropped too); the car still falls back when none pass, and the card gets `partial: true`. A dropped sentence that is a caveat (an absence claim, or words like not, no, unknown, without) fails the car instead, so a missing caveat never leaves text that reads as a full fit; a partial pass shows in the response as `rag.cars[id].partial` plus `rag.cars[id].dropped` (`[{index, reasons}]`).
+
 ## API
 
 A small typed FastAPI service (`api_service/`) exposes the same engine through `GET /health` and `POST /v1/recommend`. Running it, the Docker setup and CI are described in [`docs/API_AND_DEPLOY.md`](docs/API_AND_DEPLOY.md).
