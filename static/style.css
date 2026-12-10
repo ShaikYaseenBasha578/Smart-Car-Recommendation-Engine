@@ -627,6 +627,18 @@ button { cursor: pointer; }
 .simple h1 { font-size: var(--text-display); line-height: 1.1; letter-spacing: -0.03em; font-weight: 780; }
 .simple p { margin: var(--s2) auto var(--s3); max-width: 32em; color: var(--ink-2); font-size: var(--text-lg); }
 
+/* /stats page: plain count tables */
+.stats-page { padding-block: var(--s5); }
+.stats-page h1 { font-size: var(--text-xl); font-weight: 700; }
+.stats-page h2 { font-size: var(--text-lg); font-weight: 700; margin-top: var(--s4); margin-bottom: var(--s1); }
+.stats-note { color: var(--ink-2); font-size: var(--text-sm); margin-top: var(--s1); margin-bottom: var(--s1); }
+.stats-scroll { overflow-x: auto; max-width: 40rem; }
+.stats-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.stats-table th, .stats-table td { padding: 8px 0; border-top: 1px solid var(--line); text-align: left; font-weight: 400; }
+.stats-table tr:last-child th, .stats-table tr:last-child td { border-bottom: 1px solid var(--line); }
+.stats-table td { text-align: right; padding-left: var(--s2); white-space: nowrap; }
+.stats-table code { color: var(--ink-3); font-size: var(--text-sm); margin-left: 6px; }
+
 /* ---------- v3 engine results: query echo, match breakdown, reviews, caveats, sources ---------- */
 .echo-box { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s0) var(--s1); }
 .echo-title { font-size: var(--text-sm); font-weight: 650; color: var(--ink-3); }

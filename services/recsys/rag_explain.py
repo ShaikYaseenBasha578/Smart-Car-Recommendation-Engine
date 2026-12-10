@@ -36,11 +36,13 @@ import contextlib
 import hashlib
 import json
 import logging
+import math
 import os
 import re
 import threading
 import time
-from collections import Counter
+from collections import Counter, deque
+from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from services.recsys import llm_parse
@@ -129,21 +131,124 @@ TRACE: Optional[list] = None         # eval: a list that receives one record per
 
 _stats_lock = threading.Lock()
 _stats: Counter = Counter()
+LATENCY_KEEP = 200                                  # live-call latencies kept for the /stats median and p95
+_latencies: deque = deque(maxlen=LATENCY_KEEP)      # seconds, live model calls only (never cache hits)
+_started_at = datetime.now(timezone.utc)            # when the counters began (process start or last reset)
+
+
+def _percentile(sorted_vals: List[float], q: float) -> Optional[float]:
+    """Nearest-rank percentile of an already sorted list; None when empty."""
+    if not sorted_vals:
+        return None
+    return sorted_vals[max(0, math.ceil(q * len(sorted_vals)) - 1)]
 
 
 def stats() -> dict:
+    """The counters (existing keys unchanged) plus `started_at` (UTC ISO string) and the recent live-call latency
+    summary: `latency_n`, `latency_median_ms`, `latency_p95_ms` (None when there is no live call yet)."""
     with _stats_lock:
-        return dict(_stats)
+        out = dict(_stats)
+        lat = sorted(_latencies)
+        started = _started_at
+    med = _percentile(lat, 0.5)
+    p95 = _percentile(lat, 0.95)
+    out.update(started_at=started.strftime("%Y-%m-%d %H:%M:%S"), latency_n=len(lat),
+               latency_median_ms=None if med is None else round(med * 1000.0, 1),
+               latency_p95_ms=None if p95 is None else round(p95 * 1000.0, 1))
+    return out
 
 
 def reset_stats() -> None:
+    global _started_at
     with _stats_lock:
         _stats.clear()
+        _latencies.clear()
+        _started_at = datetime.now(timezone.utc)
 
 
 def _inc(key: str, n: int = 1) -> None:
     with _stats_lock:
         _stats[key] += n
+
+
+def _note_latency(seconds: float) -> None:
+    with _stats_lock:
+        _latencies.append(seconds)
+
+
+# Plain-English labels for the reason codes the checker and the call path produce (the code before the first ":").
+REASON_LABELS = {
+    "no_citation": "A sentence with no cited fact",
+    "unknown_fact_id": "Cited a fact id that does not exist",
+    "too_long": "A sentence that was too long",
+    "number_not_in_cited": "A number not in the cited facts",
+    "other_car_name": "Named another car",
+    "safety_claim_without_ncap_fact": "A safety claim with no crash-test fact",
+    "comparison_not_in_facts": "A comparison the facts do not make",
+    "feature_not_in_cited": "A feature not in the cited facts",
+    "attribute_not_in_facts": "An attribute not in the facts",
+    "query_only_citation": "Cited only what the buyer asked for",
+    "fit_claim_with_unmet_requirement": "Said it fits despite an unmet requirement",
+    "absence_claim": "Said something is missing without a fact for it",
+    "empty_sentence": "An empty sentence",
+    "orphaned_connective": "Leaned on a sentence that was dropped",
+    "dropped_caveat": "A dropped caveat that had to stay",
+    "sentence_count": "Wrong number of sentences",
+    "shape": "Answer in the wrong format",
+    "missing_car": "No text returned for the car",
+    "timeout": "The model took too long",
+    "invalid_json": "The model answered with invalid JSON",
+    "quota": "Model quota used up",
+    "http_error": "The model service returned an error",
+    "network_error": "Could not reach the model service",
+    "no_key": "No model key configured",
+    "bad_config": "Model service not configured",
+    "daily_cap": "Daily call limit reached",
+    "cooldown": "Paused after a recent model failure",
+    "rate_limit": "Held back by the rate limit",
+    "pace": "Held back by the call pacing",
+    "no_cars": "No cars to explain",
+    "no_answer": "No answer from the model",
+    "internal_error": "Internal error",
+}
+
+
+def reason_label(code: str) -> str:
+    return REASON_LABELS.get(code, code.replace("_", " ").capitalize())
+
+
+def _code(reason: Any) -> str:
+    """A reason prefix made safe for a stats key or a log line: letters, digits and underscores only."""
+    return re.sub(r"[^a-z0-9_]", "_", str(reason).split(":")[0].lower())[:40] or "unknown"
+
+
+def _counts(prefix: str, snap: dict) -> List[dict]:
+    merged: Counter = Counter()
+    for k, v in snap.items():
+        if k.startswith(prefix) and isinstance(v, int) and v > 0:
+            merged[_code(k[len(prefix):])] += v
+    rows = [{"code": c, "label": reason_label(c), "count": n} for c, n in merged.items()]
+    return sorted(rows, key=lambda r: (-r["count"], r["code"]))
+
+
+def stats_view() -> dict:
+    """Counts only, shaped for the /stats page and /stats.json. No query text, car ids or names ever enter the counters."""
+    s = stats()
+    seen, passed, partial = s.get("cars_seen", 0), s.get("cars_passed", 0), s.get("cars_partial", 0)
+    med, p95 = s["latency_median_ms"], s["latency_p95_ms"]
+    return {
+        "started_at_utc": s["started_at"],
+        "requests": s.get("requests", 0),
+        "live_calls": s.get("called", 0),
+        "cache_hits": s.get("cache_hits", 0),
+        "latency": {"samples": s["latency_n"], "median_s": None if med is None else round(med / 1000.0, 2),
+                    "p95_s": None if p95 is None else round(p95 / 1000.0, 2)},
+        "cars": {"seen": seen, "passed": passed, "passed_pct": round(100.0 * passed / seen, 1) if seen else None,
+                 "passed_with_dropped_sentence": partial, "fell_back": seen - passed},
+        "car_fallback_reasons": _counts("blocked_", s),
+        "whole_answer_failures": _counts("fallback_", s),
+        "dropped_sentences": _counts("dropped_", s),
+    }
 
 
 # ---------------------------------------------------------------- the checker (pure)
@@ -408,7 +513,9 @@ def _complete_once(cl: Any, system: str, user: str, timeout: float, info: dict) 
     try:
         return cl.complete(system, user, timeout)
     finally:
-        info["latency_ms"] = round((time.monotonic() - t0) * 1000.0, 1)
+        elapsed = time.monotonic() - t0
+        info["latency_ms"] = round(elapsed * 1000.0, 1)
+        _note_latency(elapsed)
         if llm_parse._eval_cfg is not None:
             llm_parse._eval_cfg["last_call"] = llm_parse._now()
 
@@ -459,7 +566,7 @@ def _generate(query: str, contexts: Dict[str, CarContext], intent: Any, client: 
             info["reason"] = exc.reason
             if exc.detail:
                 info["detail"] = exc.detail  # e.g. "403 PERMISSION_DENIED[: <safe message>]"; see llm_parse._http_error_detail
-            log.info("rag explain fallback: %s %s", exc.reason, exc.detail or "")
+            log.info("rag explain fallback: %s", _code(exc.reason))   # the provider detail is free text: not logged
             return None, info
     llm_parse._note_success()
     for k, v in (("tokens_in", res.tokens_in), ("tokens_out", res.tokens_out)):
@@ -487,11 +594,30 @@ def public_explanation(sentences: List[dict], ctx: CarContext, partial: bool = F
     return out
 
 
+def _log_outcome(info: dict, n_cars: int, partial: int, fails: Counter, drops: Counter) -> None:
+    """One INFO line per explanation request: status, reason codes and counts only. Never the query, car ids, car or model
+    names, or sentence text."""
+    try:
+        def fmt(c: Counter) -> str:
+            return ",".join(f"{k}:{v}" for k, v in sorted(c.items())) or "-"
+        lat = info.get("latency_ms")
+        log.info("rag_outcome status=%s reason=%s cached=%d latency_ms=%s cars=%d passed=%d partial=%d fail=%s dropped=%s",
+                 _code(info.get("status") or "unknown"), _code(info["reason"]) if info.get("reason") else "-",
+                 1 if info.get("cached") else 0, "-" if lat is None else lat, n_cars, info.get("passed", 0), partial,
+                 fmt(fails), fmt(drops))
+    except Exception:  # noqa: BLE001 - logging must never break a request
+        pass
+
+
 def attach(cards: List[dict], rows: List[Any], intent: Any, requirements: List[str], query: str, catalogue=None,
            client: Any = None) -> dict:
     """Add `explanation_rag` to every card whose generated text passed the checker. Returns the `rag` info block for the
     response. Never raises and never touches any other card field."""
     info: Dict[str, Any] = {"status": "fallback", "reason": None, "cached": False, "latency_ms": None, "cars": {}}
+    _inc("requests")
+    fail_counts: Counter = Counter()
+    drop_counts: Counter = Counter()
+    tally = {"partial": 0}
     try:
         if not cards:
             info["reason"] = "no_cars"
@@ -507,6 +633,7 @@ def attach(cards: List[dict], rows: List[Any], intent: Any, requirements: List[s
         raw, gen = _generate(query, contexts, intent, use_client)
         info.update(cached=gen["cached"], latency_ms=gen["latency_ms"])
         results: Dict[str, dict] = {}
+        judged = False       # True only when the checker really judged each car: an answer exists and it was not whole-answer invalid
         if raw is None:
             info["reason"] = gen["reason"] or "no_answer"
             if gen.get("detail"):
@@ -520,6 +647,8 @@ def attach(cards: List[dict], rows: List[Any], intent: Any, requirements: List[s
                 for r in results.values():
                     r["reasons"] = [whole]
                 _inc("fallback_" + whole)
+            else:
+                judged = True
         passed = 0
         for card in cards:
             cid = str(card["variant_id"])
@@ -533,10 +662,18 @@ def attach(cards: List[dict], rows: List[Any], intent: Any, requirements: List[s
                 _inc("cars_passed")
                 if res.get("partial"):
                     _inc("cars_partial")
+                    tally["partial"] += 1
+                    for d in res.get("dropped") or []:
+                        for r in d["reasons"]:
+                            _inc("dropped_" + _code(r))
+                            drop_counts[_code(r)] += 1
                 card["explanation_rag"] = public_explanation(res["sentences"], contexts[cid], bool(res.get("partial")))
             else:
                 for r in res["reasons"]:
                     _inc("fail_" + r.split(":")[0])
+                    fail_counts[_code(r)] += 1
+                    if judged:
+                        _inc("blocked_" + _code(r))
         if raw is not None and not info["reason"]:
             info["status"] = "ok"
         info["passed"] = passed
@@ -551,5 +688,7 @@ def attach(cards: List[dict], rows: List[Any], intent: Any, requirements: List[s
         log.warning("rag explain internal error: %s", exc.__class__.__name__)
         for card in cards:
             card.pop("explanation_rag", None)
-        info.update(status="fallback", reason="internal_error", cars={})
+        info.update(status="fallback", reason="internal_error", cars={}, passed=0)
         return info
+    finally:
+        _log_outcome(info, len(cards), tally["partial"], fail_counts, drop_counts)

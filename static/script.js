@@ -1327,12 +1327,28 @@ function requestExplanations(box, data, query, drop, queued) {
     return explainChain;
 }
 
-// where the focused element sits in a card, so the same element can be found in the redrawn card
+// Where the focused element sits in a card, so the same element can be found in the redrawn card. The redrawn card adds
+// source and citation links, so a bare tag + index can land on another link; match by the most specific thing first:
+// id, then a data-* attribute, then a link's href or a button's trimmed text (then the index among those), and only then tag + index.
+function spotMatches(root, spot) {
+    if (spot.kind === "id") return [...root.querySelectorAll(`[id="${CSS.escape(spot.key)}"]`)];
+    if (spot.kind === "a") return [...root.querySelectorAll("a")].filter(x => x.getAttribute("href") === spot.key);
+    if (spot.kind === "button") return [...root.querySelectorAll("button")].filter(x => x.textContent.trim() === spot.key);
+    return [...root.querySelectorAll(spot.key)];
+}
+
 function focusSpot(card, el) {
     if (!el || !card.contains(el)) return null;
-    const attr = [...el.attributes].find(a => a.name.startsWith("data-"));
-    const sel = attr ? `[${attr.name}${attr.value ? `="${CSS.escape(attr.value)}"` : ""}]` : el.tagName.toLowerCase();
-    return { sel, idx: [...card.querySelectorAll(sel)].indexOf(el) };
+    const tag = el.tagName.toLowerCase();
+    let spot;
+    const attr = el.id ? null : [...el.attributes].find(a => a.name.startsWith("data-"));
+    if (el.id) spot = { kind: "id", key: el.id };
+    else if (attr) spot = { kind: "sel", key: `[${attr.name}${attr.value ? `="${CSS.escape(attr.value)}"` : ""}]` };
+    else if (tag === "a" && el.hasAttribute("href")) spot = { kind: "a", key: el.getAttribute("href") };
+    else if (tag === "button" && el.textContent.trim()) spot = { kind: "button", key: el.textContent.trim() };
+    else spot = { kind: "sel", key: tag };
+    spot.idx = spotMatches(card, spot).indexOf(el);
+    return spot;
 }
 
 function applyExplanations(box, recs, explanations) {
@@ -1363,7 +1379,7 @@ function applyExplanations(box, recs, explanations) {
         if (wasOpen && toggle) toggleReviews(toggle);
         if (reasonsOpen && newReasons) toggleReasons(newReasons);
         if (spot) {
-            const target = fresh.querySelectorAll(spot.sel)[spot.idx] || fresh.querySelector("a, button");
+            const target = spotMatches(fresh, spot)[spot.idx] || fresh.querySelector("a, button");
             if (target) target.focus({ preventScroll: true });
         }
     });

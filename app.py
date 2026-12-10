@@ -3,6 +3,7 @@ from flask_cors import CORS
 
 import pandas as pd
 import numpy as np
+import logging
 import os
 import pickle
 import re
@@ -21,6 +22,17 @@ if ENABLE_USED_CARS:
 
 app = Flask(__name__)
 CORS(app)
+
+# gunicorn configures only its own loggers, and Python's fallback handler prints WARNING and above, so the INFO
+# "rag_outcome" line would never reach the Render log. Only carrec.rag_explain gets a handler and INFO (its lines are
+# codes and counts only); every other logger stays as it was.
+_rag_log = logging.getLogger("carrec.rag_explain")
+if not _rag_log.handlers:
+    _rag_handler = logging.StreamHandler()
+    _rag_handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    _rag_log.addHandler(_rag_handler)
+_rag_log.setLevel(logging.INFO)
+_rag_log.propagate = False
 
 
 @app.context_processor
@@ -297,6 +309,21 @@ def explain_cars():
     except Exception as e:  # noqa: BLE001 - explanations are optional; the page keeps its standard summaries
         traceback.print_exc()
         return jsonify({"rag": {"status": "fallback", "reason": "internal_error"}, "explanations": {}}), 200
+
+
+# Counts only (no query text, car ids or names); in-memory since the last restart. Not linked from the nav. No model call.
+@app.route("/stats")
+def stats_page():
+    from services.recsys import rag_explain
+    resp = Response(render_template("stats.html", v=rag_explain.stats_view()))
+    resp.headers["X-Robots-Tag"] = "noindex"
+    return resp
+
+
+@app.route("/stats.json")
+def stats_json():
+    from services.recsys import rag_explain
+    return jsonify(rag_explain.stats_view())
 
 
 # =========================
