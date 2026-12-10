@@ -33,7 +33,7 @@ Example queries:
 
 ## Data
 
-The default catalogue (`data/catalogue_v3/catalogue.csv`) has **1,556 variants of 101 models from 12 brands**, exported on 2026-11-21 from the CarRec knowledge base. Variants with no known price are left out (63 in this export) and listed in `catalogue_meta.json`, which also records the export time, the knowledge-base hash and the coverage of each column. Review evidence sits beside it: `data/assessments.csv` (Autocar India expert reviews, 85 models) and `data/owner_ratings.csv` (CarWale owner ratings, 97 models).
+The default catalogue (`data/catalogue_v3/catalogue.csv`) has **1,556 variants of 101 models from 12 brands**, exported on 2026-11-22 from the CarRec knowledge base. Variants with no known price are left out (63 in this export) and listed in `catalogue_meta.json`, which also records the export time, the knowledge-base hash and the coverage of each column. Review evidence sits beside it: `data/assessments.csv` (Autocar India expert reviews, 85 models) and `data/owner_ratings.csv` (CarWale owner ratings, 97 models).
 
 The knowledge base is an SQLite database of variants, specifications, prices, crash tests and reviews. Every value keeps its source and its evidence class. A value is written only when two sites agree or the maker's brochure confirms it, and for specifications the brochure wins over the sites. Wrong values are quarantined, not deleted.
 
@@ -47,10 +47,10 @@ The original 832-variant, 62-model catalogue (`data/catalogue.csv`) is kept and 
 
 | Query set | Queries | Answered with cars | No requirement violated | Every requirement verified |
 |---|---|---|---|---|
-| Main (`eval/queries.jsonl`) | 209 | 193 | 193 (100%) | 181 (94%) |
-| Held-out (`eval/heldout_queries.jsonl`) | 120 | 107 | 105 (98%) | 91 (85%) |
+| Main (`eval/queries.jsonl`) | 209 | 193 | 193 (100.0%) | 182 (94.3%) |
+| Second set (`eval/heldout_queries.jsonl`) | 120 | 107 | 105 (98.1%) | 91 (85.0%) |
 
-"Verified" is the stricter measure: a car whose value is unknown for a hard requirement counts as not satisfied. The two held-out violations are sedans outside an "around 12 lakh" budget and non-hybrid cars returned for a hybrid query. On the 40 main queries with a hand-made shortlist, recall at 8 is 0.745 and MRR is 0.789. These figures are for the 1,556-variant catalogue; earlier runs are in `eval/results/`.
+"Verified" is the stricter measure: a car whose value is unknown for a hard requirement counts as not satisfied. The second set was written after the main set and was also used while fixing the parser, so it is a second development set, not a held-out test. Its two violations are sedans outside an "around 12 lakh" budget and non-hybrid cars returned for a hybrid query. On the 40 main queries with a hand-made shortlist, recall at 8 is 0.740 and MRR is 0.789. These figures are for the 1,556-variant catalogue; earlier runs are in `eval/results/`.
 
 ## Limitations
 

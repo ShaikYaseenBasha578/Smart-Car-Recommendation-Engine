@@ -488,3 +488,103 @@ def test_fit_claim_needs_every_requirement_met():
     met = R.check_car(sent, R.CarContext("7", "Hyundai", "Creta", fs, fully_met=True), NAMES)
     assert met[0] is not None, met[1]
 
+
+
+# ------------------------------------------------------------------ UI contract: what the status line reads
+
+def test_response_tells_the_ui_when_the_call_failed_and_when_it_worked(monkeypatch):
+    resp = run(Failing(L.LLMError("http_error", detail="503 UNAVAILABLE", status_code=503, cooldown=True)), monkeypatch)
+    assert resp["rag"]["status"] == "fallback" and resp["rag"]["reason"]
+    L.clear_cache(), L.reset_pacing()
+    resp = run(Echo(), monkeypatch)
+    assert resp["rag"]["status"] == "ok" and not resp["rag"]["reason"]
+
+
+# ------------------------------------------------------------------ one retry on a momentary 503
+
+class Seq:
+    """complete() raises or returns the next item of `script`; records each timeout."""
+
+    def __init__(self, script):
+        self.script, self.timeouts = list(script), []
+
+    def complete(self, system, user, timeout):
+        self.timeouts.append(timeout)
+        item = self.script.pop(0)
+        if isinstance(item, Exception):
+            raise item
+        return item
+
+
+def e503():
+    return L.LLMError("http_error", cooldown=True, detail="503 UNAVAILABLE", status_code=503)
+
+
+def good_text(contexts_user):
+    data = json.loads(contexts_user)
+    out = []
+    for c in data["cars"]:
+        price = next(f for f in c["facts"] if f["text"].startswith("Ex-showroom price"))
+        out.append({"id": c["id"], "sentences": [f"{price['text'].split(' (')[0].replace('Ex-showroom price', 'It is priced')}. [{price['id']}]"]})
+    return json.dumps({"cars": out})
+
+
+class Retrying(Seq):
+    def complete(self, system, user, timeout):
+        if self.script and self.script[0] == "OK":
+            self.script[0] = L.ClientResult(good_text(user), 1, 1, "fake")
+        return super().complete(system, user, timeout)
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    st = {"t": 100.0, "sleeps": []}
+    monkeypatch.setattr(R.time, "monotonic", lambda: st["t"])
+    monkeypatch.setattr(R.time, "sleep", lambda s: (st["sleeps"].append(s), st.__setitem__("t", st["t"] + s)))
+    monkeypatch.setenv("RAG_EXPLAIN_TIMEOUT", "5")
+    return st
+
+
+def test_503_then_success_is_used_without_cooldown(monkeypatch, clock):
+    c = Retrying([e503(), "OK"])
+    resp = run(c, monkeypatch)
+    assert len(c.timeouts) == 2 and clock["sleeps"] == [0.4]
+    assert resp["rag"]["status"] == "ok" and any("explanation_rag" in x for x in resp["recommendations"])
+    assert L.cooldown_remaining() == 0
+
+
+def test_503_twice_falls_back_with_cooldown_and_one_retry(monkeypatch, clock):
+    c = Retrying([e503(), e503()])
+    resp = run(c, monkeypatch)
+    assert len(c.timeouts) == 2
+    assert resp["rag"]["status"] == "fallback" and resp["rag"]["reason"] == "http_error"
+    assert resp["rag"]["detail"] == "503 UNAVAILABLE" and L.cooldown_remaining() > 0
+
+
+def test_429_is_not_retried(monkeypatch, clock):
+    c = Retrying([L.LLMError("quota", cooldown=True, status_code=429), "OK"])
+    resp = run(c, monkeypatch)
+    assert len(c.timeouts) == 1 and clock["sleeps"] == []
+    assert resp["rag"]["reason"] == "quota" and L.cooldown_remaining() > 0
+
+
+def test_503_with_little_budget_left_is_not_retried(monkeypatch, clock):
+    class Slow(Retrying):
+        def complete(self, system, user, timeout):
+            clock["t"] += 3.6          # leaves 1.4 s of the 5 s budget
+            return super().complete(system, user, timeout)
+    c = Slow([e503(), "OK"])
+    resp = run(c, monkeypatch)
+    assert len(c.timeouts) == 1 and clock["sleeps"] == []
+    assert resp["rag"]["reason"] == "http_error" and L.cooldown_remaining() > 0
+
+
+def test_retry_timeout_is_the_remaining_budget(monkeypatch, clock):
+    class Slow(Retrying):
+        def complete(self, system, user, timeout):
+            if not self.timeouts:
+                clock["t"] += 1.0
+            return super().complete(system, user, timeout)
+    c = Slow([e503(), "OK"])
+    run(c, monkeypatch)
+    assert c.timeouts[0] == 5.0 and c.timeouts[1] == pytest.approx(5.0 - 1.0 - 0.4)

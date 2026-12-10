@@ -324,6 +324,21 @@ def cache_key(contexts: Dict[str, CarContext], intent: Any) -> str:
 
 # ---------------------------------------------------------------- the call (provider, pacing, cap, cache of llm_parse)
 
+RETRY_MIN_LEFT = 1.5   # seconds of the explanation budget that must remain to retry a 503
+RETRY_WAIT = 0.4       # seconds to wait before that single retry
+
+
+def _complete_once(cl: Any, system: str, user: str, timeout: float, info: dict) -> Any:
+    t0 = time.monotonic()
+    _inc("called")
+    try:
+        return cl.complete(system, user, timeout)
+    finally:
+        info["latency_ms"] = round((time.monotonic() - t0) * 1000.0, 1)
+        if llm_parse._eval_cfg is not None:
+            llm_parse._eval_cfg["last_call"] = llm_parse._now()
+
+
 def _generate(query: str, contexts: Dict[str, CarContext], intent: Any, client: Any) -> Tuple[Optional[dict], dict]:
     """(raw answer or None, info). Never raises; `info["reason"]` names why there is no answer."""
     info: Dict[str, Any] = {"cached": False, "latency_ms": None, "reason": None}
@@ -349,14 +364,17 @@ def _generate(query: str, contexts: Dict[str, CarContext], intent: Any, client: 
             return None, info
         try:
             cl = client if client is not None else llm_parse.make_client()
-            t0 = time.monotonic()
-            _inc("called")
+            budget = _timeout()
+            t_first = time.monotonic()
             try:
-                res = cl.complete(system, user, _timeout())
-            finally:
-                info["latency_ms"] = round((time.monotonic() - t0) * 1000.0, 1)
-                if llm_parse._eval_cfg is not None:
-                    llm_parse._eval_cfg["last_call"] = llm_parse._now()
+                res = _complete_once(cl, system, user, budget, info)
+            except llm_parse.LLMError as exc:
+                left = budget - (time.monotonic() - t_first)
+                # one retry for a momentary 503 ("high demand") when the budget allows; 429 (quota) never retries
+                if exc.status_code != 503 or left < RETRY_MIN_LEFT or not llm_parse._take_call_slot():
+                    raise
+                time.sleep(RETRY_WAIT)
+                res = _complete_once(cl, system, user, left - RETRY_WAIT, info)
             raw = llm_parse._parse_model_json(res.text)
         except llm_parse.LLMError as exc:
             res = None
