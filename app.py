@@ -247,6 +247,59 @@ def predict():
 
 
 # =========================
+# Deferred cited explanations (RAG_EXPLAIN_MODE=deferred)
+# =========================
+
+EXPLAIN_MAX_QUERY = 1000
+EXPLAIN_MAX_IDS = 10
+
+
+def _explain_ids(raw):
+    """Catalogue variant ids as shown, in order; None when the list is not 1..10 distinct ids that exist."""
+    if not isinstance(raw, list) or not 1 <= len(raw) <= EXPLAIN_MAX_IDS:
+        return None
+    ids = []
+    for item in raw:
+        if isinstance(item, bool) or not (isinstance(item, int) or (isinstance(item, str) and item.isdigit())):
+            return None
+        ids.append(int(item))
+    from services.catalogue import get_catalogue
+    known = set(get_catalogue()["variant_id"].tolist())
+    if len(set(ids)) != len(ids) or any(i not in known for i in ids):
+        return None
+    return [str(i) for i in ids]
+
+
+@app.route("/explain", methods=["POST"])
+def explain_cars():
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify({"error": "JSON body required"}), 400
+    query = body.get("query")
+    if not isinstance(query, str) or not query.strip() or len(query) > EXPLAIN_MAX_QUERY:
+        return jsonify({"error": "query must be a non-empty string of at most %d characters" % EXPLAIN_MAX_QUERY}), 400
+    ids = _explain_ids(body.get("ids"))
+    if ids is None:
+        return jsonify({"error": "ids must be 1 to %d distinct catalogue ids" % EXPLAIN_MAX_IDS}), 400
+    drop = body.get("drop")
+    if drop is not None and not (isinstance(drop, list) and len(drop) <= 20
+                                 and all(isinstance(d, str) and len(d) <= 80 for d in drop)):
+        return jsonify({"error": "drop must be a list of constraint keys"}), 400
+    try:
+        from services.recsys import rag_explain
+        from services.recsys.api import explain_for
+        if not rag_explain.enabled():
+            return jsonify({"rag": {"status": "fallback", "reason": "off"}, "explanations": {}}), 200
+        from services.new_car_service import ranker_name
+        if rag_explain.mode() != "deferred" or ranker_name() != "v3":
+            return jsonify({"error": "Not found"}), 404
+        return jsonify(explain_for(query, ids, drop=drop)), 200
+    except Exception as e:  # noqa: BLE001 - explanations are optional; the page keeps its standard summaries
+        traceback.print_exc()
+        return jsonify({"rag": {"status": "fallback", "reason": "internal_error"}, "explanations": {}}), 200
+
+
+# =========================
 # Car Detail Route
 # =========================
 

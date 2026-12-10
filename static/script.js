@@ -1262,7 +1262,112 @@ const RAG_NO_STATUS_REASONS = new Set(["off", "disabled", "no_cars"]);
 function buildRagStatusLine(data) {
     const rag = data && data.rag;
     if (!rag || rag.status !== "fallback" || !rag.reason || RAG_NO_STATUS_REASONS.has(rag.reason)) return "";
-    return `<p class="why-rag-note rag-status" role="status">${ICONS.info}<span>Explanations with numbered sources are unavailable right now, so each car shows its standard summary.</span></p>`;
+    return ragStatusLine(RAG_FAILED_TEXT);
+}
+
+const RAG_FAILED_TEXT = "Explanations with numbered sources are unavailable right now, so each car shows its standard summary.";
+const RAG_WAITING_TEXT = "Writing explanations with numbered sources…";
+function ragStatusLine(text) {
+    return `<p class="why-rag-note rag-status" role="status">${ICONS.info}<span>${text}</span></p>`;
+}
+
+// the waiting line while a deferred answer is on its way (data.rag.status "deferred")
+function buildRagWaitingLine(data) {
+    return data && data.rag && data.rag.status === "deferred" ? ragStatusLine(RAG_WAITING_TEXT) : "";
+}
+
+const v3Render = new WeakMap();   // result box -> what buildV3Card needs again, so one card can be redrawn with its explanation
+let explainSeq = 0;               // a late /explain answer is ignored when a newer search or explain has started
+
+// Deferred mode: /predict came back with rag.status "deferred". Ask POST /explain for the cited text of the shown cars,
+// then swap each passing car's "Why this car" block (the card is drawn again with the same builder; the open specs panel,
+// expanded reviews and compare state carry over). Re-sorting moves nodes only, and the text lives on the rec objects, so it stays.
+async function fetchDeferredExplanations(box, data, query, drop) {
+    const rag = data && data.rag;
+    if (!rag || rag.status !== "deferred" || !Array.isArray(rag.ids) || !rag.ids.length) return;
+    const recs = sortableRecs.get(box);
+    const mine = ++explainSeq;
+    box.dataset.explainSeq = String(mine);
+    const current = () => box.isConnected && box.dataset.explainSeq === String(mine) && sortableRecs.get(box) === recs;
+    const setLine = text => {
+        const line = box.querySelector(".rag-status");
+        if (!line) return;
+        if (text) line.querySelector("span").textContent = text; else line.remove();
+    };
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 35000);
+    try {
+        const response = await fetch("/explain", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(drop && drop.length ? { query, ids: rag.ids, drop } : { query, ids: rag.ids }),
+            signal: controller.signal
+        });
+        const out = await response.json();
+        if (!current()) return;
+        if (!response.ok || !out.rag || out.rag.status !== "ok") { setLine(RAG_FAILED_TEXT); return; }
+        setLine("");
+        applyExplanations(box, recs, out.explanations || {});
+        linkCarTitles(box, query, drop);
+        // the explanations now live on the recs (data.recommendations); mark the answer done and keep it, so Back shows them without asking again
+        data.rag = { status: "ok", ids: rag.ids };
+        cachePut(query, drop, data);
+    } catch (error) {
+        if (current()) setLine(RAG_FAILED_TEXT);
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+// On restore (Back, reload) the saved turns come back one after another, so their /explain calls are queued one at a time
+let explainChain = Promise.resolve();
+function requestExplanations(box, data, query, drop, queued) {
+    if (!queued) return fetchDeferredExplanations(box, data, query, drop);
+    explainChain = explainChain.then(() => box.isConnected ? fetchDeferredExplanations(box, data, query, drop) : undefined);
+    return explainChain;
+}
+
+// where the focused element sits in a card, so the same element can be found in the redrawn card
+function focusSpot(card, el) {
+    if (!el || !card.contains(el)) return null;
+    const attr = [...el.attributes].find(a => a.name.startsWith("data-"));
+    const sel = attr ? `[${attr.name}${attr.value ? `="${CSS.escape(attr.value)}"` : ""}]` : el.tagName.toLowerCase();
+    return { sel, idx: [...card.querySelectorAll(sel)].indexOf(el) };
+}
+
+function applyExplanations(box, recs, explanations) {
+    const ctx = v3Render.get(box);
+    if (!ctx) return;
+    const cards = box.querySelector(".cards");
+    recs.forEach((car, i) => {
+        const e = explanations[String(car.variant_id)];
+        if (!e || !Array.isArray(e.sentences) || !e.sentences.length) return;
+        car.explanation_rag = e;   // kept on the rec: a later redraw of the card shows it too
+        const old = cards && cards.querySelector(`:scope > article.car[data-rank-index="${i}"]`);
+        if (!old) return;
+        const holder = document.createElement("div");
+        holder.innerHTML = buildV3Card(car, i, ctx.hard, ctx.personalised, ctx.intent, ctx.allMeet).trim();
+        const fresh = holder.firstElementChild;
+        const oldDetail = old.querySelector("[data-detail]"), newDetail = fresh.querySelector("[data-detail]");
+        if (oldDetail && newDetail && oldDetail.getAttribute("aria-expanded") === "true") {
+            newDetail.setAttribute("aria-expanded", "true");
+            newDetail.setAttribute("aria-controls", oldDetail.getAttribute("aria-controls") || "");
+            newDetail.textContent = oldDetail.textContent;
+        }
+        const wasOpen = old.dataset.reviews === "expanded";
+        const oldReasons = old.querySelector("[data-reasons-toggle]"), newReasons = fresh.querySelector("[data-reasons-toggle]");
+        const reasonsOpen = Boolean(oldReasons && oldReasons.getAttribute("aria-expanded") === "true");
+        const spot = focusSpot(old, document.activeElement);
+        old.replaceWith(fresh);
+        const toggle = fresh.querySelector("[data-reviews-toggle]");
+        if (wasOpen && toggle) toggleReviews(toggle);
+        if (reasonsOpen && newReasons) toggleReasons(newReasons);
+        if (spot) {
+            const target = fresh.querySelectorAll(spot.sel)[spot.idx] || fresh.querySelector("a, button");
+            if (target) target.focus({ preventScroll: true });
+        }
+    });
+    syncCompareButtons(box);
 }
 
 function renderV3Results(box, data, banner, link) {
@@ -1271,7 +1376,8 @@ function renderV3Results(box, data, banner, link) {
     const personalised = data.personalised;
     const allMeet = allMeetEveryRequirement(recs, hard, personalised);
     sortableRecs.set(box, recs);
-    box.innerHTML = banner + buildRelaxedNotice(data) + buildQueryEcho(data) + buildRagStatusLine(data) + buildResultsToolbar(data, link, recs.length >= 2)
+    v3Render.set(box, { hard, personalised, intent: data.intent, allMeet });
+    box.innerHTML = banner + buildRelaxedNotice(data) + buildQueryEcho(data) + buildRagStatusLine(data) + buildRagWaitingLine(data) + buildResultsToolbar(data, link, recs.length >= 2)
         + (allMeet ? buildAllMeetLine(recs.length) : "")
         + `<div class="cards" data-sort="best">${recs.map((car, i) => buildV3Card(car, i, hard, personalised, data.intent, allMeet)).join("")}</div>`
         + buildSourcesFooter(recs, data);
@@ -2024,6 +2130,7 @@ async function runSearch(query, drop = [], push = true, sort = "", opts = {}) {
     const show = (data, ok) => {
         renderResults(box, data, ok, location.origin + url);
         linkCarTitles(box, query, drop);
+        if (ok) requestExplanations(box, data, query, drop, opts.restore);
         if (sort && sort !== "best") applySort(turn, sort);
         syncCompareButtons(box);
         trayPref = "";

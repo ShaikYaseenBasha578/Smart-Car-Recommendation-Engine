@@ -104,6 +104,8 @@ python -m pytest tests -q
 
 Keys are read from the environment only.
 
+Cited explanations (`RAG_EXPLAIN=on`) run inline by default: `/predict` waits for the model (up to `RAG_EXPLAIN_TIMEOUT`). With `RAG_EXPLAIN_MODE=deferred`, `/predict` answers at once with `rag: {"status": "deferred", "ids": [...]}` and the page then calls `POST /explain` with the query and those ids. The server parses the query again and rebuilds the cars itself (only the query, the ids and the dropped constraint keys come from the page), so the checker, cache, daily cap and pacing apply as before. `RAG_EXPLAIN_DEFERRED_TIMEOUT` (seconds, default 30) is the model budget for that call; keep the server's worker timeout above it (Render runs gunicorn with `--timeout 60`).
+
 ## API
 
 A small typed FastAPI service (`api_service/`) exposes the same engine through `GET /health` and `POST /v1/recommend`. Running it, the Docker setup and CI are described in [`docs/API_AND_DEPLOY.md`](docs/API_AND_DEPLOY.md).

@@ -74,12 +74,12 @@ docker compose up --build
 
 ## Beside the Flask app on Render (description only)
 
-Render keeps deploying the Flask site as it does today, and `main` still deploys only on merge. The API can be a second Render web service from the same repository and the same Dockerfile, with start command `uvicorn api_service.main:app --host 0.0.0.0 --port $PORT` and health check path `/health`. The Flask service can switch to the Dockerfile later with start command `gunicorn app:app --bind 0.0.0.0:$PORT`. Environment variables go in the Render dashboard (`GEMINI_API_KEY`, `API_CORS_ORIGINS`). This change adds no file that Render reads; the owner decides whether to create the second service.
+Render keeps deploying the Flask site as it does today, and `main` still deploys only on merge. The API can be a second Render web service from the same repository and the same Dockerfile, with start command `uvicorn api_service.main:app --host 0.0.0.0 --port $PORT` and health check path `/health`. The Flask service can switch to the Dockerfile later with start command `gunicorn app:app --bind 0.0.0.0:$PORT --timeout 60`. Environment variables go in the Render dashboard (`GEMINI_API_KEY`, `API_CORS_ORIGINS`). This change adds no file that Render reads; the owner decides whether to create the second service.
 
 ## Azure Container Apps (optional, steps only)
 
 1. Create a resource group and a container registry: `az group create`, `az acr create`.
 2. Build and push: `az acr build -r <registry> -t carrec:1 .`
 3. Create an environment and the app: `az containerapp env create`, then `az containerapp create --image <registry>.azurecr.io/carrec:1 --target-port 8000 --ingress external --env-vars API_CORS_ORIGINS=...`, with `GEMINI_API_KEY` added as a secret reference.
-4. For the Flask site, create a second app from the same image with command `gunicorn app:app --bind 0.0.0.0:5001` and target port 5001.
+4. For the Flask site, create a second app from the same image with command `gunicorn app:app --bind 0.0.0.0:5001 --timeout 60` and target port 5001.
 5. Set the probe path to `/health` for the API.

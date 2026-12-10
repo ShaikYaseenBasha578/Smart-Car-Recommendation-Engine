@@ -27,6 +27,7 @@ the same id twice, rejects the whole response (every car falls back); a shown ca
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import logging
@@ -84,7 +85,34 @@ def enabled() -> bool:
     return os.environ.get("RAG_EXPLAIN", "off").strip().lower() == "on"
 
 
+def mode() -> str:
+    """"inline" (default: /predict waits for the explanations) or "deferred" (/predict answers at once; POST /explain)."""
+    return "deferred" if os.environ.get("RAG_EXPLAIN_MODE", "inline").strip().lower() == "deferred" else "inline"
+
+
+def deferred_timeout() -> float:
+    try:
+        return float(os.environ["RAG_EXPLAIN_DEFERRED_TIMEOUT"]) if os.environ.get("RAG_EXPLAIN_DEFERRED_TIMEOUT") else 30.0
+    except ValueError:
+        return 30.0
+
+
+_budget = threading.local()   # per-thread override of the call budget (set by budget_override, used by /explain)
+
+
+@contextlib.contextmanager
+def budget_override(seconds: float):
+    _budget.value = seconds
+    try:
+        yield
+    finally:
+        _budget.value = None
+
+
 def _timeout() -> float:
+    override = getattr(_budget, "value", None)
+    if override is not None:
+        return override
     try:
         return float(os.environ.get("RAG_EXPLAIN_TIMEOUT", "")) if os.environ.get("RAG_EXPLAIN_TIMEOUT") else llm_parse._timeout()
     except ValueError:

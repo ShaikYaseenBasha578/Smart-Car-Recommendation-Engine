@@ -296,8 +296,11 @@ def _card(car: pd.Series, srow: pd.Series, ex: dict, variant_counts: pd.Series, 
 
 def recommend(query: str, drop=None, weight_overrides: Optional[Dict[str, Any]] = None,
               app_root_path: Optional[str] = None, evidence: Optional[Evidence] = None,
-              catalogue: Optional[pd.DataFrame] = None, intent: Optional[dict] = None) -> dict:
-    """The whole v3 pipeline for one query. `intent` may be supplied to skip parsing (tests, other callers)."""
+              catalogue: Optional[pd.DataFrame] = None, intent: Optional[dict] = None,
+              rag_capture: Optional[dict] = None, parse_cache_only: bool = False) -> dict:
+    """The whole v3 pipeline for one query. `intent` may be supplied to skip parsing (tests, other callers).
+    `rag_capture` (a dict, used by explain_for): the explanation inputs are stored in it and no explanation is made.
+    `parse_cache_only`: the LLM parser may answer from its cache but never makes a call (a miss keeps the rules intent)."""
     df = catalogue if catalogue is not None else get_catalogue()
     ev = evidence if evidence is not None else get_evidence()
     app_root = str(app_root_path or APP_ROOT)
@@ -311,7 +314,10 @@ def recommend(query: str, drop=None, weight_overrides: Optional[Dict[str, Any]] 
         parsed, residual = parse_intent_ex(query)
         ignored = ignored_terms(residual)
         # optional LLM parser (env LLM_PARSER=on): only adds evidence-quoted constraints for what the rules left unexplained
-        parsed, llm_info = llm_parse.refine(query, parsed, residual)
+        if parse_cache_only and llm_parse.cache_get(llm_parse.normalise_query(query)) is None:
+            llm_info = {"used": False, "accepted": [], "rejected": 0, "latency_ms": None, "reason": "cache_only", "cached": False}
+        else:
+            parsed, llm_info = llm_parse.refine(query, parsed, residual)
     intent, dropped = apply_drops(parsed, drop)
 
     response: Dict[str, Any] = {
@@ -391,7 +397,12 @@ def recommend(query: str, drop=None, weight_overrides: Optional[Dict[str, Any]] 
         cards.append(card)
 
     response["recommendations"] = cards
-    if cards and rag_explain.enabled():
+    if cards and rag_capture is not None:
+        rag_capture.update(cards=cards, rows=list(chosen), intent=intent, requirements=requirement_phrases(intent), df=df)
+    elif cards and rag_explain.enabled() and rag_explain.mode() == "deferred":
+        # RAG_EXPLAIN_MODE=deferred: no LLM call here; the page asks POST /explain for the cited text with these ids
+        response["rag"] = {"status": "deferred", "ids": [str(c["variant_id"]) for c in cards]}
+    elif cards and rag_explain.enabled():
         # optional (env RAG_EXPLAIN=on): grounded, cited sentences per car; only cars whose text passed the checker get
         # `explanation_rag`, every template field stays as it is
         response["rag"] = rag_explain.attach(cards, list(chosen), intent, requirement_phrases(intent), query, catalogue=df)
@@ -424,3 +435,26 @@ def recommend(query: str, drop=None, weight_overrides: Optional[Dict[str, Any]] 
     elif unsupported_note and "no_confirmed" not in response:
         response["message"] = unsupported_note + " Showing the closest matches."
     return to_jsonable(response)
+
+
+def explain_for(query: str, ids: List[str], drop=None, catalogue: Optional[pd.DataFrame] = None,
+                evidence: Optional[Evidence] = None) -> dict:
+    """Cited explanations for the cars of `query` shown with `ids` (deferred mode, POST /explain).
+    Nothing but the query text, the ids and the dropped constraint keys comes from the caller: the query is parsed again and the
+    cards are rebuilt by the same pipeline as /predict, then the same rag_explain.attach() runs on them. Returns
+    {"rag": <attach info>, "explanations": {variant id: explanation_rag}} (only cars whose text passed the checker)."""
+    if not rag_explain.enabled():
+        return {"rag": {"status": "fallback", "reason": "off"}, "explanations": {}}
+    cap: Dict[str, Any] = {}
+    recommend(query, drop=drop, catalogue=catalogue, evidence=evidence, rag_capture=cap, parse_cache_only=True)
+    by_id = {str(c["variant_id"]): (c, r) for c, r in zip(cap.get("cards", []), cap.get("rows", []))}
+    wanted = [str(i) for i in ids]
+    if not cap or wanted != [str(c["variant_id"]) for c in cap["cards"]]:
+        # only the full shown list, in order, is explained (one call per search); anything else cannot be rebuilt from this query
+        return {"rag": {"status": "fallback", "reason": "stale"}, "explanations": {}}
+    cards = [by_id[i][0] for i in wanted]
+    rows = [by_id[i][1] for i in wanted]
+    with rag_explain.budget_override(rag_explain.deferred_timeout()):
+        info = rag_explain.attach(cards, rows, cap["intent"], cap["requirements"], query, catalogue=cap["df"])
+    return to_jsonable({"rag": info,
+                        "explanations": {str(c["variant_id"]): c["explanation_rag"] for c in cards if "explanation_rag" in c}})
