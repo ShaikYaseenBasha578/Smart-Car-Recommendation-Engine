@@ -1256,13 +1256,22 @@ function turnCountText(n, relaxed, sortKey) {
     return `${n} ${noun} · sorted by ${opt.said}`;
 }
 
+// one quiet line per page when the cited-explanations call failed (reason set, status "fallback"); never when the
+// feature is off (no rag block) or when the call worked and the checker only dropped some cars
+const RAG_NO_STATUS_REASONS = new Set(["off", "disabled", "no_cars"]);
+function buildRagStatusLine(data) {
+    const rag = data && data.rag;
+    if (!rag || rag.status !== "fallback" || !rag.reason || RAG_NO_STATUS_REASONS.has(rag.reason)) return "";
+    return `<p class="why-rag-note rag-status" role="status">${ICONS.info}<span>Explanations with numbered sources are unavailable right now, so each car shows its standard summary.</span></p>`;
+}
+
 function renderV3Results(box, data, banner, link) {
     const recs = data.recommendations || [];
     const { hard } = understoodChips(data);
     const personalised = data.personalised;
     const allMeet = allMeetEveryRequirement(recs, hard, personalised);
     sortableRecs.set(box, recs);
-    box.innerHTML = banner + buildRelaxedNotice(data) + buildQueryEcho(data) + buildResultsToolbar(data, link, recs.length >= 2)
+    box.innerHTML = banner + buildRelaxedNotice(data) + buildQueryEcho(data) + buildRagStatusLine(data) + buildResultsToolbar(data, link, recs.length >= 2)
         + (allMeet ? buildAllMeetLine(recs.length) : "")
         + `<div class="cards" data-sort="best">${recs.map((car, i) => buildV3Card(car, i, hard, personalised, data.intent, allMeet)).join("")}</div>`
         + buildSourcesFooter(recs, data);

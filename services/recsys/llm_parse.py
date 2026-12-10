@@ -748,11 +748,12 @@ class LLMError(Exception):
     """A failure to get an answer; `reason` is the fallback label (timeout, quota, http_error, no_key, ...)."""
 
     def __init__(self, reason: str, retry_after: Optional[float] = None, cooldown: bool = False,
-                 detail: Optional[str] = None):
+                 detail: Optional[str] = None, status_code: Optional[int] = None):
         super().__init__(reason)
         self.reason = reason
         self.retry_after = retry_after  # seconds from a Retry-After header, when the provider sent one
         self.cooldown = cooldown        # True for 429 / 503: stop calling for a while
+        self.status_code = status_code  # HTTP errors only: the numeric status (429, 503, ...)
         self.detail = detail            # HTTP errors only: "<code>[ <STATUS>][: <safe message>]"; never URL or key
 
 
@@ -811,7 +812,8 @@ def _post_json(url: str, headers: dict, body: dict, timeout: float) -> dict:
     except urllib.error.HTTPError as exc:
         retry_after = parse_retry_after(exc.headers.get("Retry-After") if exc.headers is not None else None)
         raise LLMError("quota" if exc.code == 429 else "http_error", retry_after=retry_after,
-                       cooldown=exc.code in (429, 503), detail=_http_error_detail(exc)) from None  # never echo headers/URL
+                       cooldown=exc.code in (429, 503), detail=_http_error_detail(exc),
+                       status_code=exc.code) from None  # never echo headers/URL
     except (TimeoutError, OSError) as exc:  # URLError and socket.timeout are OSErrors
         raise LLMError("timeout" if "timed out" in str(exc).lower() else "network_error") from None
     except ValueError:
