@@ -8,8 +8,9 @@ Rules (plan section 3):
   * a stage that is done is never repeated on --resume (only --redo <stage> repeats it; the final report is always rewritten);
   * a usage-limit or quota stop is recorded as stopped_on_limit with when/how to resume; every LLM answer is cached, so a resume repeats no call;
   * --no-write: every stage runs against staging copies; no KB write, no push, no pull request;
-  * a stop request (the control panel writes <update folder>/STOP_REQUESTED) is honoured BEFORE the next stage starts, never in the middle of one;
-    the update halts as stopped_by_owner and --resume continues from that stage;
+  * a stop request (the control panel writes <update folder>/STOP_REQUESTED) is honoured BEFORE the next stage starts, and also between
+    models inside the specs, reviews and text stages (never once a stage has begun staging or writing); the update halts as
+    stopped_by_owner and --resume continues from that stage (a stage stopped mid-way re-runs from its start);
   * only one kbpipe run at a time (runlock.py): a second one is refused.
 Exit codes: 0 all requested stages ok, 1 a stage failed, 2 usage error or another run is going, 3 stopped on a limit, 4 stopped by the owner.
 """
@@ -23,6 +24,7 @@ from . import fetch, kb, llm, runlock
 
 PENDING, DONE, FAILED, SKIPPED, LIMIT = "pending", "done", "failed", "skipped", "stopped_on_limit"
 STOPPED = "stopped_by_owner"
+STAGE_STOPPED = "stopped"   # a stage the owner stopped between models; --resume runs it again from its start
 STOP_FILE = "STOP_REQUESTED"
 
 
@@ -75,6 +77,7 @@ class Ctx:
         self.cfg, self.update_dir, self.opts, self.state, self.echo, self.stages = cfg, update_dir, opts, state, echo, stages
         self.no_write = bool(opts.get("no_write"))
         self.label = state["label"]
+        self.should_stop = None     # set by the runner; specs and reviews stages pass it on (stop between models)
 
     def entry(self, name):
         return self.state["stages"].get(name) or {}
@@ -178,20 +181,39 @@ def _stop_request(update_dir):
     return dest
 
 
+def _stop_ts(p):
+    """When a stop request was made (its "requested" stamp, else the file's mtime); None if it cannot be read."""
+    try:
+        with open(p) as f:
+            return datetime.strptime(json.load(f)["requested"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp()
+    except (OSError, ValueError, KeyError, TypeError):
+        try:
+            return os.path.getmtime(p)
+        except OSError:
+            return None
+
+
+def make_should_stop(update_dir, started):
+    """The stop check the specs and reviews stages call between models. True when <update dir>/STOP_REQUESTED exists and is not
+    stale (same rule as _old_stop_request). It only looks: the runner consumes the file when the stage reports the stop."""
+    p = os.path.join(update_dir, STOP_FILE)
+
+    def should_stop():
+        if not os.path.exists(p):
+            return False
+        ts = _stop_ts(p)
+        return ts is not None and ts >= int(started)
+    return should_stop
+
+
 def _old_stop_request(update_dir, started, echo):
     """A stop request written before this process started is an old one: keep it as stop_request_<UTC>_stale.json and do not halt."""
     p = os.path.join(update_dir, STOP_FILE)
     if not os.path.exists(p):
         return
-    ts = None
-    try:
-        with open(p) as f:
-            ts = datetime.strptime(json.load(f)["requested"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp()
-    except (OSError, ValueError, KeyError, TypeError):
-        try:
-            ts = os.path.getmtime(p)
-        except OSError:
-            return
+    ts = _stop_ts(p)
+    if ts is None:
+        return
     if ts < int(started):   # "requested" has whole seconds; a request in the same second as the start counts as new
         dest = os.path.join(update_dir, "stop_request_%s_stale.json" % datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
         n = 1
@@ -249,6 +271,7 @@ def _run(cfg, opts, stages, echo, sha_fn, update_dir_out):
     update_dir_out[0] = update_dir
     _old_stop_request(update_dir, started, echo)
     ctx = Ctx(cfg, update_dir, opts, state, echo, stages)
+    ctx.should_stop = make_should_stop(update_dir, started)
     mode = "NO-WRITE (nothing is written to the KB, nothing pushed, no pull request)" if ctx.no_write else "WRITE"
     echo("update %s  mode: %s%s" % (state["label"], mode, "  quick" if opts.get("quick") else ""))
     state["halt"] = None
@@ -311,7 +334,12 @@ def _run(cfg, opts, stages, echo, sha_fn, update_dir_out):
         echo("[%2d %-10s] %s: %s  (%.0f s)" % (st.num, st.name, status, e["result"], e["seconds"]))
         for w in e.get("warnings") or []:
             echo("             warning: %s" % w)
-        if status == LIMIT:
+        if status == STAGE_STOPPED:
+            _stop_request(update_dir)    # consume it, exactly as a stop between stages does
+            state["halt"] = {"stage": st.name, "kind": STOPPED, "why": res.get("why") or e["result"], "resume": resume_command(state)}
+            echo("STOPPED by you during stage %d (%s): %s. Continue with: %s" % (st.num, st.name, state["halt"]["why"], resume_command(state)))
+            halted, rc = True, 4
+        elif status == LIMIT:
             state["halt"] = {"stage": st.name, "kind": LIMIT, "why": e["result"], "resume": resume_command(state),
                              "advice": LIMIT_ADVICE % resume_command(state)}
             echo("STOPPED on a usage limit at stage %d (%s). %s" % (st.num, st.name, state["halt"]["advice"]))

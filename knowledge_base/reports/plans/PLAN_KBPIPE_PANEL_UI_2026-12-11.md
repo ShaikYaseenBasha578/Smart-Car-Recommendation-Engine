@@ -1,6 +1,6 @@
 # Plan: kbpipe control panel, UI redesign (2026-12-11)
 
-Status: **draft, waiting for owner approval.** Nothing is built until you say yes.
+Status: **approved by the owner 2026-12-11 ("Approve with O1")**. D1 yes, D2 (O1) yes, D3 not answered, so all of section 2 is built in one go.
 
 Your review (2026-12-11): "the UI is very basic and not easy to read / use like if i have to show it to someone they wont get the essence of it."
 
@@ -94,3 +94,42 @@ This is the cleanest fix for P4. It is a runner change, needs tests, and gets th
 - **D1:** Approve the direction in §2?
 - **D2:** O1 "stop after this model": yes or no?
 - **D3:** Build all of §2 in one go, or the map, Now card and stop fix first, then results and history?
+
+## Build result (2026-12-11)
+
+**Built:**
+- **Pipeline map:** 4 phases and 13 stages, each with a plain description and markers for what it touches. It lights up live. A "How it works" explainer opens from it.
+- **"Now" card:** a plain sentence, a progress bar, "stage N of 13", elapsed time, the time left (once it can be estimated), a look-only/write badge, and the Stop button.
+- **Stage rows** with number chips from stage data (look-only runs say "found / to change", not "filled / changed").
+- **Result card** for finished and halted runs.
+- **History:** one row per update.
+- **Other fixes:** local times labelled IST; raw JSON hidden in the log; cost notes on the Start presets; a plain-language header.
+- **O1:** the specs, review-scores and review-notes stages stop after the current model. Nothing from a stopped stage is staged or written. Its sub-run folder is kept as `<sub>_stopped_<UTC>`, and Resume re-runs the stage in a clean folder.
+
+**Marker corrections from the code:**
+- `saved`: uses AI and writes the KB.
+- `audit`: reads websites and uses AI.
+- `images`: touches nothing.
+
+**Safety fix found by the review:**
+- Resuming after a stop, a usage limit or a crash used to reuse cached verifier verdicts. A batch whose cells were all cached could then skip the accuracy gate.
+- A cached verdict now counts only for the exact same value; otherwise the cell is checked again. Cached verdicts also count in the batch judgement.
+- In the summary totals, a re-checked cell counts once, by its latest verdict.
+- These changes make the gate stricter, never looser. They apply to `pipeline` and `audit`.
+
+**Process:**
+- The spec is `SPEC_KBPIPE_PANEL_UI_2026-12-11.md`. `coder` (Sonnet) built it.
+- Main session (Opus) live check on a scratch KB copy. It found 6 issues, all fixed: duplicate outcome sentence, a clumsy halt sentence, no "of N" on reviews, the previous run's map shown while a new one starts, the "GMT+5:30" label, and History layout.
+- `reviewer` (Opus) returned FAIL on the verifier cache, then PASS after the fix. The two low findings left after that were fixed by the main session: re-checked cells counted once in the totals, and the stopped stage now records the folder it was kept in.
+- kbpipe tests: 285 passed (248 before).
+
+**Live check:**
+- On a scratch copy of the KB (SHA-1 b15b7dcb) with look-only runs:
+  - the review-scores stage stopped after model 100 of 105, with the KB hash unchanged;
+  - a full look-only run finished with "4 new models / 41 blanks / 3 variants" chips;
+  - checked in dark and light themes, at 1280 px and 900 px.
+- Screenshots are in `knowledge_base/reports/kbpipe/panel_ui_2026-12-11/` (taken before the last cosmetic fixes).
+
+**Known limits:**
+- The review stages ignore the model cap. This predates the redesign.
+- The panel you have open (port 52099) still runs the old code. Close it and start `./bin/kbpipe panel` again to see the new one.

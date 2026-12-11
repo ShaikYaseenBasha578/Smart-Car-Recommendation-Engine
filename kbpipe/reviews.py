@@ -319,7 +319,7 @@ def _fresh(conn, mid, source, days):
 
 
 # ---------------------------------------------------------------- the run
-def run(cfg, only=None, max_models=None, no_write=False, label=None, no_text=False, verify_all=False, force=False, write_only=False, echo=print):
+def run(cfg, only=None, max_models=None, no_write=False, label=None, no_text=False, verify_all=False, force=False, write_only=False, echo=print, should_stop=None):
     t0 = time.time()
     run_dir, run_id = _run_dir(cfg, label)
     lines = []
@@ -390,9 +390,19 @@ def run(cfg, only=None, max_models=None, no_write=False, label=None, no_text=Fal
 
     for idx, m in enumerate(models):
         key = "%s %s" % (m["make"], m["model"])
+        if should_stop and should_stop():   # owner stop between models; never checked once the stage/write below has begun
+            R["stopped"] = "stopped by you after model %d of %d" % (idx, len(models))
+            R["stopped_by_owner"] = True
+            R["not_reached"] = [("%s %s" % (x["make"], x["model"])) for x in models[idx:]]
+            log("stop", "%s (before %s): nothing was staged or written" % (R["stopped"], key))
+            conn.close()
+            R["runtime_seconds"] = round(time.time() - t0, 1)
+            with open(os.path.join(run_dir, "run.json"), "w") as f:
+                json.dump(R, f, indent=1, default=str)
+            return R
         S = {"model": key, "ac": None, "cw": None, "notes_kept": 0, "notes_dropped": 0, "themes_kept": 0, "themes_dropped": 0, "text": ""}
         summary.append(S)
-        log("model", key)
+        log("model", "%d of %d \u00b7 %s" % (idx + 1, len(models), key))
         notes = {}
         fl = lambda src: (lambda s, f, d: flags.add(m["make"], m["model"], s, f, d))
         if text_off and engine and not no_text:

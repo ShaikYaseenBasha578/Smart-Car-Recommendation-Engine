@@ -51,20 +51,20 @@ def _planned_cells(ops, obs, start):
     return out
 
 
-def run(cfg, full=False, max_models=None, only=None, no_write=False, no_verify=False, audit=None, label=None, echo=print):
+def run(cfg, full=False, max_models=None, only=None, no_write=False, no_verify=False, audit=None, label=None, echo=print, should_stop=None):
     try:
         created = runlock.acquire(cfg, label or "run", "kbpipe run", echo=echo)
     except kb.Stop as e:
         echo("%s [stop] %s" % (datetime.now(timezone.utc).strftime("%H:%M:%S"), e))
         return {"run": label, "version": __version__, "started": fetch.now_iso(), "full": full, "stopped": str(e), "write": None}
     try:
-        return _run(cfg, full, max_models, only, no_write, no_verify, audit, label, echo)
+        return _run(cfg, full, max_models, only, no_write, no_verify, audit, label, echo, should_stop)
     finally:
         if created:
             runlock.release(cfg)
 
 
-def _run(cfg, full, max_models, only, no_write, no_verify, audit, label, echo):
+def _run(cfg, full, max_models, only, no_write, no_verify, audit, label, echo, should_stop=None):
     t0 = time.time()
     run_dir, run_id = _run_dir(cfg, label)
     lines = []
@@ -115,6 +115,23 @@ def _run(cfg, full, max_models, only, no_write, no_verify, audit, label, echo):
     processed, skipped_unchanged, new_done, deferred, legacy_url, ops_mark, since = 0, 0, 0, [], {}, 0, 0
     new_state = dict(state)
     bundles_meta = {}
+    n_todo = len(todo)
+
+    def stop_now(what):
+        """Owner stop between models (never reached once write.stage has begun). Nothing is staged or written and the
+        pipeline's own state file is not updated. The caller (the update runner) moves this run folder aside, so a resume
+        starts clean and no cached verifier verdict can stand in for this run's accuracy gate."""
+        if not (should_stop and should_stop()):
+            return False
+        R["stopped"] = "stopped by you after model %d of %d" % (processed, n_todo)
+        R["stopped_by_owner"] = True
+        log("stop", "%s (%s): nothing was staged or written" % (R["stopped"], what))
+        R["runtime_seconds"] = round(time.time() - t0, 1)
+        conn.close()
+        with open(os.path.join(run_dir, "run.json"), "w") as f:
+            json.dump(R, f, indent=1, default=str)
+        return True
+
     for it in todo:
         if max_models is not None and processed >= max_models:
             deferred.append(it)
@@ -122,6 +139,8 @@ def _run(cfg, full, max_models, only, no_write, no_verify, audit, label, echo):
         if it["kind"] == "NEW_MODEL" and new_done >= cap_new:
             deferred.append(it)
             continue
+        if stop_now("before %s %s" % (it["make"], it["model"])):
+            return R
         key = "%s/%s" % (it["make"], it["key"])
         b = extract.model_bundle(it, cfg, fetcher, log, state)
         for p in b["problems"]:
@@ -148,9 +167,13 @@ def _run(cfg, full, max_models, only, no_write, no_verify, audit, label, echo):
         log("extract", "%s %s: %d versions, %d linked on both sites" % (
             it["make"], it["model"], len(b["versions"]), sum(1 for v in b["versions"] if v["fields_cd"])))
         if vt and since >= cfg["verify_every_models"]:
+            if stop_now("before a verify batch"):
+                return R
             since = 0
             ops_mark = _verify_batch(cfg, P, ops_mark, fetcher, vt, vdir, R, rng, log)
     if vt and since:
+        if stop_now("before the last verify batch"):
+            return R
         ops_mark = _verify_batch(cfg, P, ops_mark, fetcher, vt, vdir, R, rng, log)
     plan.finish(P)
     R["processed"], R["skipped_unchanged"], R["deferred"] = processed, skipped_unchanged, [
@@ -287,7 +310,7 @@ def _verify_batch(cfg, P, mark, fetcher, vt, vdir, R, rng, log):
         pick += rows[:max(3, int(round(n * len(rows) / float(len(cells)))))]
     bno = len(R["verify_batches"]) + 1
     try:
-        res = verify.run(pick, cfg, fetcher, vt, vdir, log, batch="batch%d" % bno)
+        res = verify.run(pick, cfg, fetcher, vt, vdir, log, batch="batch%d" % bno, with_cached=True)
     except llm.QuotaExhausted as e:
         log("verify", "batch %d not verified: %s" % (bno, e))
         R["verify_batches"].append({"batch": bno, "error": str(e)})

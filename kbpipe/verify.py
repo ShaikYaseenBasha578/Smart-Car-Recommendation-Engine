@@ -287,22 +287,27 @@ def check_cell(cell, cfg, fetcher, backends, legacy_lookup=None):
     return res
 
 
-def run(cells, cfg, fetcher, backends, out_dir, log, legacy_lookup=None, batch=""):
-    """Verify cells and append to results.jsonl. Returns the verdict dicts written in this call."""
+def run(cells, cfg, fetcher, backends, out_dir, log, legacy_lookup=None, batch="", with_cached=False):
+    """Verify cells and append to results.jsonl. Returns the verdict dicts written in this call.
+    A cached verdict is reused only when it was given for the same value now being checked (rows store it as kb_value); a changed
+    value, or a cached row with no value, is checked again. With with_cached=True the reused rows of these cells are returned too,
+    so a caller judging accuracy counts them (a resumed run cannot skip its gate by finding every cell cached)."""
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "results.jsonl")
-    done = set()
+    done = {}
     if os.path.exists(path):
         os.chmod(path, stat.S_IRUSR | stat.S_IWUSR)
         with open(path) as f:
             for line in f:
                 r = json.loads(line)
-                done.add((r["variant_id"], r["field"]))
-    out = []
+                done[(r["variant_id"], r["field"])] = r
+    out, cached = [], []
     try:
         with open(path, "a") as f:
             for i, cell in enumerate(cells):
-                if (cell["variant_id"], cell["field_name"]) in done:
+                old = done.get((cell["variant_id"], cell["field_name"]))
+                if old is not None and "kb_value" in old and old["kb_value"] is not None and str(old["kb_value"]) == str(cell["value"]):
+                    cached.append(old)
                     continue
                 r = check_cell(cell, cfg, fetcher, backends, legacy_lookup)
                 r["batch"] = batch
@@ -313,7 +318,7 @@ def run(cells, cfg, fetcher, backends, out_dir, log, legacy_lookup=None, batch="
                     log("verify", "%d of %d cells checked" % (i + 1, len(cells)))
     finally:
         os.chmod(path, stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)
-    return out
+    return out + cached if with_cached else out
 
 
 def load(out_dir):
@@ -325,7 +330,12 @@ def load(out_dir):
 
 
 def summarise(rows):
-    """Accuracy tables computed from verifier rows only."""
+    """Accuracy tables computed from verifier rows only. A cell checked twice (its value changed between a stop and a resume)
+    counts once, by its latest verdict."""
+    last = {}
+    for i, r in enumerate(rows):
+        last[(r.get("variant_id"), r.get("field")) if r.get("field") is not None else ("_row", i)] = r
+    rows = list(last.values())
     def acc(rs):
         m = sum(r["verdict"] == "match" for r in rs)
         x = sum(r["verdict"] == "mismatch" for r in rs)

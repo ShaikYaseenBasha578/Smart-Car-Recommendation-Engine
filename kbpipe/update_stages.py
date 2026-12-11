@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from . import audit as audit_mod
 from . import fields as F
 from . import kb, pipeline, reviews, verify
-from .update import DONE, FAILED, LIMIT, SKIPPED, STOPPED
+from .update import DONE, FAILED, LIMIT, SKIPPED, STAGE_STOPPED, STOPPED
 
 LIMIT_WORDS = re.compile(r"quota|usage limit|rate limit|budget|exhaust|out of", re.I)
 
@@ -93,10 +93,35 @@ def preflight(ctx):
 
 
 # ------------------------------------------------------------------ 2
-def _pipeline_stage(ctx, name, cfg, only=None, full=False, no_verify=True):
+def _pipeline_stage(ctx, name, cfg, only=None, full=False, no_verify=True, should_stop=None):
     R = pipeline.run(cfg, full=full, max_models=ctx.opts.get("max_models"), only=only, no_write=ctx.no_write,
-                     no_verify=no_verify, audit="none", label=ctx.sub_label(name), echo=ctx.echo)
+                     no_verify=no_verify, audit="none", label=ctx.sub_label(name), echo=ctx.echo, should_stop=should_stop)
     return R
+
+
+def _kind_data(R):
+    """What the stage did to the KB, as counts for the panel's number chips (only when the run folder was read)."""
+    k = R.get("op_kinds")
+    if not k:
+        return {}
+    return {"filled": k["filled"], "changed": k["changed"], "confirmed": k["confirmed"], "variants_added": R.get("variants_added", 0)}
+
+
+def _owner_stop(R, ctx):
+    """A stage the owner stopped between models: nothing was staged or written, the stage re-runs from its start on --resume.
+    Its sub-run folder is renamed to <sub label>_stopped_<UTC> (kept, never deleted), so the resume starts in a clean folder and no
+    cached verifier verdict of the stopped attempt can stand in for the new run's accuracy gate."""
+    folder = os.path.join(ctx.cfg["runs_dir"], R["run"])
+    if os.path.isdir(folder):
+        dest = "%s_stopped_%s" % (folder, datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
+        n = 1
+        while os.path.exists(dest):
+            n += 1
+            dest = "%s_stopped_%s_%d" % (folder, datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"), n)
+        os.rename(folder, dest)
+        R["moved_to"] = dest
+    return {"status": STAGE_STOPPED, "why": R["stopped"], "result": R["stopped"], "data": {"run": R["run"], "kept_in": os.path.basename(R["moved_to"]) if R.get("moved_to") else None,
+                                                                         "stopped_by_owner": True, "wrote": False}}
 
 
 def op_kinds(changeset):
@@ -135,6 +160,7 @@ def _summarise_pipeline(R, ctx, name):
     rest = ", ".join("%s %d" % (k.lower().replace("_", " "), v) for k, v in sorted(disc.items()) if v)
     found = "discovery: %s%s" % ("; ".join(parts) or "nothing new", ("; other listings: " + rest) if rest else "")
     k = op_kinds(os.path.join(folder, "changeset.json"))
+    R["op_kinds"], R["variants_added"] = k, max(added_variants, 0)     # for the stage's number chips in the panel
     wrote = R.get("write")
     what = "%d model(s) read; %d blank cell(s) filled, %d stored value(s) changed, %d confirmed by fresh evidence%s" % (
         R.get("processed", 0), k["filled"], k["changed"], k["confirmed"],
@@ -152,7 +178,9 @@ def _summarise_pipeline(R, ctx, name):
 def specs(ctx):
     cfg = dict(ctx.stage_cfg())
     cfg["brochure"] = dict(cfg.get("brochure", {}), enabled=False)   # brochures are stage 3
-    R = _pipeline_stage(ctx, "specs", cfg, no_verify=bool(ctx.opts.get("no_verify")))
+    R = _pipeline_stage(ctx, "specs", cfg, no_verify=bool(ctx.opts.get("no_verify")), should_stop=ctx.should_stop)
+    if R.get("stopped_by_owner"):
+        return _owner_stop(R, ctx)
     folder, res = _summarise_pipeline(R, ctx, "specs")
     st = _fold(R, ctx, "specs")
     blocked = _blocked(R)
@@ -161,6 +189,7 @@ def specs(ctx):
     dead = [m.NAME for m in (carwale, cardekho) if blocked and all(m.brand_url(mk) in blocked for mk in cfg["scope_makes"])]
     data = {"run": R["run"], "ops": (R.get("stage") or {}).get("ops", 0), "wrote": bool(R.get("write")),
             "new_models": (R.get("discovery") or {}).get("NEW_MODEL", 0), "review_items": R.get("review_items", 0), "robots_blocked": blocked}
+    data.update(_kind_data(R))
     ctx.set_current_db(_staging(R, ctx))
     if dead:
         return {"status": FAILED, "run_dir": folder, "data": data, "warnings": _robots_warning(R),
@@ -202,7 +231,8 @@ def brochures(ctx):
     bro = _read_json(os.path.join(folder, "brochure", "summary.json"), {})
     limited = [k for k, v in bro.items() if "LLM quota or usage limit" in str(v.get("status") or "")]
     kept = sum((v.get("cells_kept") or 0) for v in bro.values())
-    data = {"run": R["run"], "models": models, "cells_kept": kept, "ops": (R.get("stage") or {}).get("ops", 0)}
+    data = {"run": R["run"], "models": models, "cells_kept": kept, "ops": (R.get("stage") or {}).get("ops", 0), "wrote": bool(R.get("write"))}
+    data.update(_kind_data(R))
     ctx.set_current_db(_staging(R, ctx))
     st = _fold(R, ctx, "brochures")
     if limited:
@@ -221,7 +251,9 @@ def _copy_prod(ctx, name):
 # ------------------------------------------------------------------ 4, 5, 6
 def _reviews_stage(ctx, name, no_text):
     cfg = ctx.stage_cfg()
-    R = reviews.run(cfg, no_write=ctx.no_write, label=ctx.sub_label(name), no_text=no_text, echo=ctx.echo)
+    R = reviews.run(cfg, no_write=ctx.no_write, label=ctx.sub_label(name), no_text=no_text, echo=ctx.echo, should_stop=ctx.should_stop)
+    if R.get("stopped_by_owner"):
+        return _owner_stop(R, ctx)
     folder = os.path.join(ctx.cfg["runs_dir"], R["run"])
     ctx.set_current_db(_staging(R, ctx))
     ts = R.get("text_stopped")
@@ -482,7 +514,9 @@ def summary(ctx):
     halt = ctx.state.get("halt")
     L += ["", "## Stopped?", ""]
     if halt:
-        L += ["- Stage **%s** %s: %s" % (halt["stage"], "stopped by you before it started" if halt["kind"] == STOPPED else halt["kind"], halt["why"]),
+        mid = halt["kind"] == STOPPED and ctx.entry(halt["stage"]).get("status") == STAGE_STOPPED
+        L += [("- Stage %s was %s." % (halt["stage"], halt["why"])) if mid else
+              "- Stage **%s** %s: %s" % (halt["stage"], "stopped by you before it started" if halt["kind"] == STOPPED else halt["kind"], halt["why"]),
               "- Resume with exactly: `%s`" % halt["resume"]]
         if halt.get("advice"):
             L.append("- %s" % halt["advice"])

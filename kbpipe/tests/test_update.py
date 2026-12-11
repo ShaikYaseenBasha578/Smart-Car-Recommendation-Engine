@@ -223,7 +223,7 @@ def test_audit_resume_continues_from_results_without_rechecking(cfg, monkeypatch
         if len(checked) == 3 and not fake_check.resumed:
             raise llm.QuotaExhausted("gemini_alt: daily call budget reached")
         checked.append(cell["variant_id"])
-        return {"variant_id": cell["variant_id"], "field": cell["field_name"], "group": "price", "source_class": "aggregator", "verdict": "match"}
+        return {"variant_id": cell["variant_id"], "field": cell["field_name"], "group": "price", "source_class": "aggregator", "verdict": "match", "kb_value": cell["value"]}
     fake_check.resumed = False
     monkeypatch.setattr(verify, "check_cell", fake_check)
     cfg["audit_per_stratum"], cfg["planted_errors"] = 100, 0
