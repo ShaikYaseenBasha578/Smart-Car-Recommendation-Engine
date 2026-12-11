@@ -23,7 +23,8 @@ The checker rules (all must hold for a car; any failure -> that car falls back; 
   absence          "lacks", "without", "missing"... only if a cited fact is an "Unknown: ..." fact or contains the word
 Sentence gating (env RAG_SENTENCE_GATING=on, default off = the all-or-nothing rule above): a car keeps the sentences that
 pass every rule, in order, and passes when at least one is kept. A kept sentence that opens with a linking word (also,
-however, it, this...) is dropped too when the sentence before it was dropped. Shape, count, whole-response failures and a
+however, but, and, so... or this/that/these not followed by a car noun) is dropped too when the sentence before it was
+dropped; "It ..." and "This model ..." stand alone. Shape, count, whole-response failures and a
 car with no passing sentence fail as before. A dropped caveat (an absence_claim, or negation / uncertainty wording such as "not confirmed") fails the car, so a
 missing caveat never leaves text that reads as a full fit. A partial pass is flagged `partial` with the `dropped` indexes and reasons.
 Whole response: the JSON must be an object {"cars": [{"id": ..., "sentences": [...]}]}; a car id that was not shown, or
@@ -384,10 +385,17 @@ def check_sentence(text: str, cites: List[str], ctx: CarContext, names: Dict[str
 
 
 LINKING_WORDS = frozenset({"also", "however", "but", "and", "additionally", "moreover", "plus", "furthermore", "still",
-                           "yet", "so", "this", "that", "these", "it"})
+                           "yet", "so"})
+# "this" / "that" / "these" lean on the previous sentence only when they are not followed by a car noun
+# ("This model offers ..." stands alone; "This makes it ..." does not). "it" never counts: every sentence is about the same car.
+DEMONSTRATIVES = frozenset({"this", "that", "these"})
+CAR_NOUNS = frozenset({"car", "cars", "model", "models", "vehicle", "vehicles", "suv", "suvs", "sedan", "sedans",
+                       "hatchback", "hatchbacks", "mpv", "mpvs", "ev", "evs", "variant", "variants", "option", "options",
+                       "trim", "version"})
 CAVEAT_RE = re.compile(r"\b(not|no|never|unknown|unconfirmed|unavailable|unclear|lacks?|lacking|without|missing)\b|n't\b",
                        re.IGNORECASE)
 _FIRST_WORD_RE = re.compile(r"^[^\w]*([A-Za-z]+)\b")
+_FIRST_TWO_WORDS_RE = re.compile(r"^[^\w]*([A-Za-z]+)\b[^\w]*([A-Za-z]+)?")
 
 
 def gating_enabled() -> bool:
@@ -395,9 +403,18 @@ def gating_enabled() -> bool:
 
 
 def _leans_on_previous(text: str) -> bool:
-    """True when the sentence's first word (leading punctuation ignored) is a linking word."""
-    m = _FIRST_WORD_RE.match(text or "")
-    return bool(m) and m.group(1).lower() in LINKING_WORDS
+    """True when the sentence's first word (leading punctuation ignored) is a linking word, or this/that/these not followed
+    by a car noun (a lone "This." leans)."""
+    m = _FIRST_TWO_WORDS_RE.match(text or "")
+    if not m:
+        return False
+    first = m.group(1).lower()
+    if first in LINKING_WORDS:
+        return True
+    if first in DEMONSTRATIVES:
+        nxt = (m.group(2) or "").lower()
+        return nxt not in CAR_NOUNS
+    return False
 
 
 def _check_car_detail(entry: Any, ctx: CarContext, names: Dict[str, Iterable[str]]
