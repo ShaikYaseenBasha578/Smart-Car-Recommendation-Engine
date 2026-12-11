@@ -263,9 +263,11 @@ def test_page_controls_have_accessible_names():
     import re
     page = P.PAGE
     for i in ("o-nopr", "o-noverify", "o-max", "o-label"):
-        assert re.search(r'<input[^>]*id="%s"[^>]*aria-label="[^"]+"' % i, page) and 'for="%s"' % i in page
-    assert len(re.findall(r'<input type="radio"[^>]*aria-label="[^"]+"', page)) == 3
-    assert 'id:"sk-"+n,"aria-label":"Skip "+n' in page and 'for:"sk-"+n' in page
+        assert re.search(r'<input[^>]*id="%s"' % i, page) and 'for="%s"' % i in page
+        assert not re.search(r'<input[^>]*id="%s"[^>]*aria-label=' % i, page)          # the visible label names it; an aria-label would override it
+    radios = re.findall(r'<input type="radio"[^>]*>', page)
+    assert len(radios) == 3 and all("aria-describedby" in r and "aria-label=" not in r for r in radios)
+    assert 'id:id' in page and "x[2]" in page and '"aria-label":"Skip "' not in page
     assert 'Run going: ' in page
 
 
@@ -308,9 +310,9 @@ def test_history_shows_staged_only_for_a_no_write_run(env):
 
 def test_page_has_the_polish():
     page = P.PAGE
-    assert "You stopped the update before stage " in page and "p.halt?\"\":\"Not running.\"" in page      # one sentence; no extra "Stopped." box
+    assert "Resume continues with that stage." in page and "Nothing from that stage was kept." in page and "No run in progress." in page
     assert "dialog::backdrop{background:color-mix(in srgb,var(--ink)" in page
-    assert "st.starting=" in page and "Starting\\u2026" in page
+    assert "st.starting=" in page and "Starting\u2026" in page
 
 
 def test_start_response_carries_the_label(env):

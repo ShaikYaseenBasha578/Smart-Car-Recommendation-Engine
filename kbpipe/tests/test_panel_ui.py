@@ -42,12 +42,12 @@ def texts(name, data):
 
 def test_chips_from_real_shaped_data():
     assert texts("specs", {"run": "r", "ops": 44, "wrote": True, "new_models": 4, "review_items": 12, "filled": 41, "changed": 0, "variants_added": 3}) == [
-        "4 new models", "41 blanks filled", "0 values changed", "3 variants added"]
-    assert texts("specs", {"new_models": 1, "filled": 1, "wrote": True}) == ["1 new model", "1 blank filled"]
+        "4 new models", "41 empty values filled", "0 values changed", "3 variants added", "12 values need your review"]
+    assert texts("specs", {"new_models": 1, "filled": 1, "wrote": True}) == ["1 new model", "1 empty value filled"]
     assert texts("specs", {"new_models": 4, "filled": 41, "changed": 0, "variants_added": 3, "wrote": False}) == [
-        "4 new models", "41 blanks found", "0 values to change", "3 variants to add"]
+        "4 new models", "41 empty values can be filled", "0 values to change", "3 variants to add"]
     assert texts("brochures", {"models": ["A", "B"], "cells_kept": 30, "ops": 5, "wrote": True, "filled": 20, "changed": 1}) == [
-        "2 models read", "30 cells read", "20 blanks filled", "1 value changed"]
+        "2 models read", "30 cells read", "20 empty values filled", "1 value changed"]
     assert texts("reviews", {"models": 108, "ops": 30, "wrote": False, "numbers_check": {"autocar": {"ok": 9, "checked": 10}, "carwale": {"ok": 5, "checked": 5}}}) == [
         "108 models read", "30 changes staged", "14 of 15 numbers agree"]
     assert texts("text", {"models": 3, "ops": 1, "wrote": True, "text": {"carwale": {"verified": 20, "ok": 18}}}) == ["3 models read", "1 change written", "18 of 20 claims supported"]
@@ -67,7 +67,7 @@ def test_chips_with_missing_or_bad_data_give_nothing_and_never_raise(name):
     assert P.stage_chips(name, None) == [] and P.stage_chips(name, {}) == []
 
 
-def test_progress_chips_come_from_data_and_add_a_kb_chip():
+def test_progress_chips_come_from_data():
     stages = {n: {"num": i, "title": n, "status": "done"} for i, n in enumerate(NAMES, 1)}
     stages["specs"].update(data={"new_models": 4, "filled": 41, "changed": 0, "variants_added": 3, "ops": 44, "wrote": True},
                            kb_sha1_before="a" * 40, kb_sha1_after="a" * 40, result="a long sentence 99 unparsed")
@@ -76,19 +76,19 @@ def test_progress_chips_come_from_data_and_add_a_kb_chip():
     st2 = dict(stages)
     st2["specs"] = dict(stages["specs"], data=dict(stages["specs"]["data"], wrote=False))
     assert [c["text"] for c in P.summarize_update({"opts": {"no_write": True}, "stages": st2, "kb_sha1_start": "a" * 40})["totals"]] == [
-        "4 new models", "41 blanks found", "3 variants to add"]
-    assert d["totals"] == [{"key": "new_models", "n": 4, "text": "4 new models"}, {"key": "filled", "n": 41, "text": "41 blanks filled"},
+        "4 new models", "41 empty values can be filled", "3 variants to add"]
+    assert d["totals"] == [{"key": "new_models", "n": 4, "text": "4 new models"}, {"key": "filled", "n": 41, "text": "41 empty values filled"},
                            {"key": "variants_added", "n": 3, "text": "3 variants added"}]
 
 
-def test_progress_includes_chips_warnings_and_the_kb_chip(env):
+def test_progress_includes_every_chip_and_warnings(env):
     stages = {n: {"num": i, "title": n, "status": "done"} for i, n in enumerate(NAMES, 1)}
     stages["specs"].update(data={"new_models": 4, "filled": 41, "changed": 0, "variants_added": 3, "wrote": True}, kb_sha1_before="a" * 40, kb_sha1_after="a" * 40)
     stages["saved"].update(warnings=["w1", 3])
     make_update(env.cfg, "update_c", stages=stages)
     r = call(env, "GET", "/api/progress?label=update_c")[1]
     by = {x["name"]: x for x in r["stages"]}
-    assert [c["text"] for c in by["specs"]["chips"]] == ["4 new models", "41 blanks filled", "0 values changed", "KB unchanged"]
+    assert [c["text"] for c in by["specs"]["chips"]] == ["4 new models", "41 empty values filled", "0 values changed", "3 variants added"]
     assert by["saved"]["warnings"] == ["w1"] and by["pr"]["chips"] == []
 
 
@@ -183,8 +183,9 @@ def scripts():
 def test_page_structure_and_texts():
     page = P.PAGE
     assert page.count("<script") == 2 and "<script src" not in page and "<link" not in page and "@import" not in page and "cdn" not in page.lower()
-    assert "Look only \\u00b7 the knowledge base will not be written" in page and "This run writes the knowledge base" in page
-    assert 'id="rawlines"' in page and "Show raw lines" in page and 'id="map"' in page and 'id="now"' in page and 'id="result"' in page
+    assert "Writes the knowledge base" in page and "Look only \u00b7 nothing is written" in page
+    assert 'id="rawlines"' in page and "Show raw lines" in page and 'id="rail"' in page and 'id="runcard"' in page and 'id="sentence"' in page
+    assert 'id="now"' not in page and 'id="result"' not in page and 'id="map"' not in page          # the old Now card, result card and map are gone
     assert "Knowledge base: free" in page and "in use by run " in page and "busy (another program)" in page and "fingerprint" in page
     for line in ("Reads the sites; writes nothing; uses free AI quotas.", "Writes the KB and opens a PR; free AI quotas only.",
                  "Writes the KB and opens a PR; also uses Claude (Sonnet, Opus)."):

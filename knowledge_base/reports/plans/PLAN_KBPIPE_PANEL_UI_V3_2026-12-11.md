@@ -1,6 +1,6 @@
 # Plan: kbpipe panel UI, version 3 (from the UI audit), 2026-12-11
 
-Status: **draft, waiting for owner approval.**
+Status: **approved by the owner 2026-12-11 ("Approve, New run sheet")**: D1 yes; D2: Start becomes a "New run" sheet and the page lands on the Run view.
 
 **Why:** the owner said the panel "still isn't up to the mark". An independent audit agent reviewed it (impeccable critique + audit, ui-review, design-critique, an accessibility review, make-interfaces-feel-better, and a comparison with GitHub Actions, Vercel, Airflow and Dagster). The full report, with 23 screenshots, is `knowledge_base/reports/kbpipe/PANEL_UI_AUDIT_2026-12-11.md`.
 
@@ -70,3 +70,25 @@ Principle: **the top proves, the middle operates, the bottom explains.**
 ## Decisions for you
 - **D1:** approve the design above?
 - **D2:** Start becomes a "New run" sheet and the page lands on the Run view (recommended), or keep Start as the first tab?
+
+## Build result (2026-12-11)
+
+**Built:**
+- **Hero:** a purpose sentence and proof numbers, all taken from run files (the panel never opens the KB).
+- **Flow rail:** sources → Find → Enrich → Check → safety gate → Publish → outputs, with a story strip.
+- **One Run card** with states: idle, starting, running, halted and finished.
+- **Side column:** a safety-gates checklist and "what changed".
+- **"New run" sheet**, with write presets clearly marked.
+- **History** with a summary line and a runs × stages grid.
+- **Accessibility:** APG tabs, announcements and focus handling, contrast fixes.
+
+**Results:**
+- **UI re-audit** (independent agent; impeccable critique/audit, ui-review, accessibility review): round 1 30/40 with 1 AA failure, round 2 **33/40 with no WCAG 2.1 AA failures** (v2 scored 23/40). Report: `knowledge_base/reports/kbpipe/PANEL_UI_REAUDIT_V3_2026-12-11.md`.
+- **Safety and security review** (`reviewer`, Opus): round 1 FAIL on truthfulness. A failed write could still show gates as passed, a look-only staging count reached the hero, and a quota-skipped verifier was shown as "not needed". All were fixed. Round 2 found two cap regressions, which were fixed. Round 3 **PASS**.
+- **Tests:** kbpipe tests 310 passed.
+- **Screenshots:** `knowledge_base/reports/kbpipe/panel_ui_v3_2026-12-11/`.
+
+**Remaining cosmetic items:**
+- "Safety check" is truncated in its rail pill.
+- Stage and proof details are available only as tooltips.
+- On mobile the rail could collapse into one line.
