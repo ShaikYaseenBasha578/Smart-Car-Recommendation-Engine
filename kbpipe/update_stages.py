@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from . import audit as audit_mod
 from . import fields as F
 from . import kb, pipeline, reviews, verify
-from .update import DONE, FAILED, LIMIT, SKIPPED
+from .update import DONE, FAILED, LIMIT, SKIPPED, STOPPED
 
 LIMIT_WORDS = re.compile(r"quota|usage limit|rate limit|budget|exhaust|out of", re.I)
 
@@ -482,7 +482,8 @@ def summary(ctx):
     halt = ctx.state.get("halt")
     L += ["", "## Stopped?", ""]
     if halt:
-        L += ["- Stage **%s** %s: %s" % (halt["stage"], halt["kind"], halt["why"]), "- Resume with exactly: `%s`" % halt["resume"]]
+        L += ["- Stage **%s** %s: %s" % (halt["stage"], "stopped by you before it started" if halt["kind"] == STOPPED else halt["kind"], halt["why"]),
+              "- Resume with exactly: `%s`" % halt["resume"]]
         if halt.get("advice"):
             L.append("- %s" % halt["advice"])
     else:

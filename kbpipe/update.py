@@ -7,7 +7,11 @@ Rules (plan section 3):
   * a failed gate stops the update at that stage; later stages stay pending and do not run;
   * a stage that is done is never repeated on --resume (only --redo <stage> repeats it; the final report is always rewritten);
   * a usage-limit or quota stop is recorded as stopped_on_limit with when/how to resume; every LLM answer is cached, so a resume repeats no call;
-  * --no-write: every stage runs against staging copies; no KB write, no push, no pull request.
+  * --no-write: every stage runs against staging copies; no KB write, no push, no pull request;
+  * a stop request (the control panel writes <update folder>/STOP_REQUESTED) is honoured BEFORE the next stage starts, never in the middle of one;
+    the update halts as stopped_by_owner and --resume continues from that stage;
+  * only one kbpipe run at a time (runlock.py): a second one is refused.
+Exit codes: 0 all requested stages ok, 1 a stage failed, 2 usage error or another run is going, 3 stopped on a limit, 4 stopped by the owner.
 """
 import json
 import os
@@ -15,9 +19,11 @@ import time
 import traceback
 from datetime import datetime, timezone
 
-from . import fetch, kb, llm
+from . import fetch, kb, llm, runlock
 
 PENDING, DONE, FAILED, SKIPPED, LIMIT = "pending", "done", "failed", "skipped", "stopped_on_limit"
+STOPPED = "stopped_by_owner"
+STOP_FILE = "STOP_REQUESTED"
 
 
 class Stage:
@@ -135,7 +141,69 @@ def _kb_sha(cfg):
 
 
 def run(cfg, opts, stages=None, echo=print, sha_fn=None):
-    """Run (or resume) an update. Returns (state, exit_code).  exit: 0 all requested stages ok, 1 a stage failed, 2 usage error, 3 stopped on a limit."""
+    """Run (or resume) an update. Returns (state, exit_code).  exit: 0 all requested stages ok, 1 a stage failed, 2 usage error
+    or another kbpipe run is going, 3 stopped on a limit, 4 stopped by the owner (stop request from the panel)."""
+    try:
+        created = runlock.acquire(cfg, opts.get("label") or "update", "kbpipe update", echo=echo)
+    except kb.Stop as ex:
+        echo("error: %s" % ex)
+        return None, 2
+    update_dir = [None]
+    try:
+        return _run(cfg, opts, stages, echo, sha_fn, update_dir)
+    finally:
+        if created:
+            runlock.release(cfg)
+        if update_dir[0]:
+            _stale_stop(update_dir[0], echo)
+
+
+def _stale_stop(update_dir, echo):
+    """A stop request that arrived when no stage was left to stop is kept as a record, so the next --resume does not halt at once."""
+    if _stop_request(update_dir):
+        echo("stop request arrived after the last stage; nothing left to stop")
+
+
+def _stop_request(update_dir):
+    """Consume a stop request: keep it as stop_request_<UTC ts>.json (never deleted). Returns the new path, or None."""
+    p = os.path.join(update_dir, STOP_FILE)
+    if not os.path.exists(p):
+        return None
+    dest = os.path.join(update_dir, "stop_request_%s.json" % datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
+    n = 1
+    while os.path.exists(dest):
+        n += 1
+        dest = os.path.join(update_dir, "stop_request_%s_%d.json" % (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"), n))
+    os.replace(p, dest)
+    return dest
+
+
+def _old_stop_request(update_dir, started, echo):
+    """A stop request written before this process started is an old one: keep it as stop_request_<UTC>_stale.json and do not halt."""
+    p = os.path.join(update_dir, STOP_FILE)
+    if not os.path.exists(p):
+        return
+    ts = None
+    try:
+        with open(p) as f:
+            ts = datetime.strptime(json.load(f)["requested"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp()
+    except (OSError, ValueError, KeyError, TypeError):
+        try:
+            ts = os.path.getmtime(p)
+        except OSError:
+            return
+    if ts < int(started):   # "requested" has whole seconds; a request in the same second as the start counts as new
+        dest = os.path.join(update_dir, "stop_request_%s_stale.json" % datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
+        n = 1
+        while os.path.exists(dest):
+            n += 1
+            dest = dest.replace("_stale.json", "_stale%d.json" % n) if n == 2 else dest.replace("_stale%d.json" % (n - 1), "_stale%d.json" % n)
+        os.replace(p, dest)
+        echo("an old stop request (written before this run started) was kept as %s and ignored" % os.path.basename(dest))
+
+
+def _run(cfg, opts, stages, echo, sha_fn, update_dir_out):
+    started = time.time()
     stages = stages if stages is not None else default_stages()
     sha_fn = sha_fn or (lambda: _kb_sha(cfg))
     try:
@@ -177,6 +245,9 @@ def run(cfg, opts, stages=None, echo=print, sha_fn=None):
                  "stages": {s.name: {"num": s.num, "title": s.title, "status": PENDING} for s in stages}, "halt": None}
     for s in stages:
         state["stages"].setdefault(s.name, {"num": s.num, "title": s.title, "status": PENDING})
+    runlock.set_label(cfg, state["label"])
+    update_dir_out[0] = update_dir
+    _old_stop_request(update_dir, started, echo)
     ctx = Ctx(cfg, update_dir, opts, state, echo, stages)
     mode = "NO-WRITE (nothing is written to the KB, nothing pushed, no pull request)" if ctx.no_write else "WRITE"
     echo("update %s  mode: %s%s" % (state["label"], mode, "  quick" if opts.get("quick") else ""))
@@ -210,6 +281,13 @@ def run(cfg, opts, stages=None, echo=print, sha_fn=None):
             if e.get("status") in (SKIPPED,):
                 e["status"] = PENDING
             continue
+        if not st.always and _stop_request(update_dir):
+            state["halt"] = {"stage": st.name, "kind": STOPPED, "why": "stop requested from the panel", "resume": resume_command(state)}
+            echo("STOPPED by you before stage %d (%s). Continue with: %s" % (st.num, st.name, resume_command(state)))
+            halted, rc = True, 4
+            _save(update_dir, state)
+            _halt_summary(ctx, stages, only, state, update_dir)
+            break
         e.update(status="running", started=utc(), kb_sha1_before=sha_fn())
         e.pop("finished", None)
         _save(update_dir, state)
@@ -244,16 +322,20 @@ def run(cfg, opts, stages=None, echo=print, sha_fn=None):
             halted, rc = True, 1
         _save(update_dir, state)
         if halted and st.name != "summary":
-            # the report is still written for what ran, so the owner sees where it stopped
-            summ = next((s for s in stages if s.always), None)
-            if summ and (not only or summ.name in only):
-                try:
-                    r2 = summ.fn(ctx) or {}
-                    state["stages"][summ.name].update(status=PENDING, result=r2.get("result", ""), data=r2.get("data"), run_dir=r2.get("run_dir"))
-                except Exception:
-                    with open(os.path.join(update_dir, "errors.log"), "a") as f:
-                        f.write("== %s summary after stop\n%s\n" % (utc(), traceback.format_exc()))
-            _save(update_dir, state)
+            _halt_summary(ctx, stages, only, state, update_dir)
             break
     _save(update_dir, state)
     return state, rc
+
+
+def _halt_summary(ctx, stages, only, state, update_dir):
+    """The report is still written for what ran, so the owner sees where it stopped."""
+    summ = next((s for s in stages if s.always), None)
+    if summ and (not only or summ.name in only):
+        try:
+            r2 = summ.fn(ctx) or {}
+            state["stages"][summ.name].update(status=PENDING, result=r2.get("result", ""), data=r2.get("data"), run_dir=r2.get("run_dir"))
+        except Exception:
+            with open(os.path.join(update_dir, "errors.log"), "a") as f:
+                f.write("== %s summary after stop\n%s\n" % (utc(), traceback.format_exc()))
+    _save(update_dir, state)

@@ -39,8 +39,8 @@ def holders(db):
     return res
 
 
-def preflight(db, for_write=True):
-    """Raise Stop unless prod is safe to copy (and to write). Returns its SHA-1."""
+def check_free(db):
+    """Raise Stop unless no disallowed process holds the KB and no side file sits beside it (P11). Opens nothing, hashes nothing."""
     if not os.path.exists(db):
         raise Stop("KB not found: %s" % db)
     for cmd, pid, mode in holders(db):
@@ -49,6 +49,11 @@ def preflight(db, for_write=True):
     for side in (db + "-wal", db + "-shm"):
         if os.path.exists(side):   # P11: any side file means stop. This pipeline removes its own after every backup and write.
             raise Stop("side file beside the KB: %s (%d bytes); P11 says stop" % (os.path.basename(side), os.path.getsize(side)))
+
+
+def preflight(db, for_write=True):
+    """Raise Stop unless prod is safe to copy (and to write). Returns its SHA-1."""
+    check_free(db)
     return sha1(db)
 
 

@@ -93,3 +93,37 @@ Approval to build is asked separately.
 2. **Write runs:** may the panel start runs that write the KB and push a PR, after the confirmation screen (recommended)? Or should it be limited to "Look only" and resume?
 3. **Stop:** is "stop after this stage" enough (recommended), or do you also want an immediate stop that may leave a stage half done? Any KB write is still all-or-nothing in one transaction.
 4. Should I also make the Desktop launcher (a file outside the repo), or keep it in the repo only?
+
+## Build result (2026-12-11; owner said "Yes, build it")
+
+**How to use it:**
+- `./bin/kbpipe panel`, or double-click `kbpipe-panel.command`. It opens `http://127.0.0.1:8765/` in your browser.
+- The README section "Control panel" explains each preset, stop and resume.
+
+**Built:**
+- `kbpipe/panel.py`: a local server plus one self-contained page. Its tabs are Start, Progress and History, in light and dark themes.
+- `kbpipe/runlock.py`: one kbpipe run at a time. The lock is created atomically. It is taken by `update`, `run`, `apply-review`, `reviews` and `run --resume-audit`, and released only by the process that created it.
+- `update.py`: "stop after this stage" (`STOP_REQUESTED`, halt kind `stopped_by_owner`, exit code 4). An old stop request never halts a fresh run.
+- `kb.check_free`: the P11 holder and side-file check without hashing. `preflight` is unchanged.
+- The `panel` command, the README section and 55 new tests. The kbpipe suite is 248 passed (193 before).
+
+**Process:**
+- The spec is in `SPEC_KBPIPE_PANEL_2026-12-11.md`. `coder` (Sonnet) built it from that spec.
+- The main session (Opus) ran a live check in the built-in browser. It found that the Progress tab lost runs with custom labels, that a stop request with no stage left was never cleared, that form controls had no names, and some copy issues. All were fixed.
+- `reviewer` (Opus) first returned FAIL. Findings:
+  - Redo export of a write run with `--no-pr` skipped the confirmation.
+  - The lock was not atomic.
+  - Smaller items: a stop-file race, `.` labels, a bad Content-Length.
+
+  All were fixed, and a re-review returned PASS. Its two remaining low findings were fixed by the main session: a stale-lock takeover race (with a test) and the one-second stop timestamp.
+
+**Live check:**
+- It ran on a scratch, hash-checked copy of the KB (`KBPIPE_PROD_DB` and `KBPIPE_RUNS_DIR` pointed at scratch), using look-only runs capped at 2–3 models.
+- Checked: start; live stages; the "Model 3 of 3 · Honda Amaze" counter; stop after the specs stage (halted before Reviews as `stopped_by_owner`, with the request kept as a record); Resume (continued from Reviews to the end); the write-confirmation dialog (cancelled); the "label already used" error; History; light and dark themes.
+- Production KB SHA-1 was `b15b7dcb…` before and after; no side files.
+- Screenshots are in `knowledge_base/reports/kbpipe/panel_2026-12-11/`.
+
+**Known limits:**
+- The specs counter's total can overstate when unchanged models are skipped without an extract line.
+- The panel has no "kill now" button, by your choice; Ctrl-C in the terminal running the run remains available.
+- A run started from the panel keeps going if the panel is closed. Open the panel again to see it.

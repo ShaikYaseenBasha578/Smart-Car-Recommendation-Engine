@@ -6,7 +6,7 @@ import random
 import time
 from datetime import datetime, timezone
 
-from . import __version__, brochure, discover, extract, fetch, gates, kb, llm, match, plan, report, verify, write
+from . import __version__, brochure, discover, extract, fetch, gates, kb, llm, match, plan, report, runlock, verify, write
 from . import fields as F
 
 
@@ -52,6 +52,19 @@ def _planned_cells(ops, obs, start):
 
 
 def run(cfg, full=False, max_models=None, only=None, no_write=False, no_verify=False, audit=None, label=None, echo=print):
+    try:
+        created = runlock.acquire(cfg, label or "run", "kbpipe run", echo=echo)
+    except kb.Stop as e:
+        echo("%s [stop] %s" % (datetime.now(timezone.utc).strftime("%H:%M:%S"), e))
+        return {"run": label, "version": __version__, "started": fetch.now_iso(), "full": full, "stopped": str(e), "write": None}
+    try:
+        return _run(cfg, full, max_models, only, no_write, no_verify, audit, label, echo)
+    finally:
+        if created:
+            runlock.release(cfg)
+
+
+def _run(cfg, full, max_models, only, no_write, no_verify, audit, label, echo):
     t0 = time.time()
     run_dir, run_id = _run_dir(cfg, label)
     lines = []

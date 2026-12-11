@@ -1,10 +1,10 @@
-"""kbpipe command line.  kbpipe update | run | apply-review | agreement | status | pin-schema"""
+"""kbpipe command line.  kbpipe update | run | panel | apply-review | agreement | status | pin-schema"""
 import argparse
 import json
 import os
 import sys
 
-from . import audit, config, kb, pipeline, report, review, reviews
+from . import audit, config, kb, pipeline, report, review, reviews, runlock
 
 
 def main(argv=None):
@@ -44,6 +44,9 @@ def main(argv=None):
     u.add_argument("--redo", action="append", metavar="STAGE", help="run this stage again although it is done")
     u.add_argument("--label", help="name of the update folder (default update_<date>); with --resume, the update to continue (default: the latest)")
     u.add_argument("--no-verify", action="store_true", help="no verifier calls at all (stage 2 verification and the stage 7 audit are skipped)")
+    pn = sub.add_parser("panel", help="local control panel (127.0.0.1 only): start an update, watch its stages, stop it between stages")
+    pn.add_argument("--port", type=int, default=8765, help="port (default 8765; any free port is used if it is taken)")
+    pn.add_argument("--no-open", action="store_true", help="do not open the browser")
     a = sub.add_parser("apply-review", help="apply the items ticked in a REVIEW_<run>.md")
     a.add_argument("review_file")
     a.add_argument("--no-write", action="store_true")
@@ -53,6 +56,28 @@ def main(argv=None):
     sub.add_parser("pin-schema", help="print the current schema hash to pin in the config")
     args = ap.parse_args(argv)
     cfg = config.load(args.config)
+    # commands that open the KB and are not guarded by their own lock (update and run take it themselves): one kbpipe run at a time
+    lock_cmd = ("apply-review" if args.cmd == "apply-review" else
+                "reviews" if args.cmd == "reviews" and not args.teambhp_links else
+                "run --resume-audit" if args.cmd == "run" and args.resume_audit else None)
+    if lock_cmd:
+        try:
+            created = runlock.acquire(cfg, args.label if getattr(args, "label", None) else lock_cmd, "kbpipe " + lock_cmd, echo=print)
+        except kb.Stop as e:
+            print("error: %s" % e)
+            return 2
+        try:
+            return _dispatch(args, cfg, ap)
+        finally:
+            if created:
+                runlock.release(cfg)
+    return _dispatch(args, cfg, ap)
+
+
+def _dispatch(args, cfg, ap):
+    if args.cmd == "panel":
+        from . import panel
+        return panel.serve(cfg, port=args.port, open_browser=not args.no_open, echo=lambda line: print(line, flush=True))
     if args.cmd == "update":
         from . import update
         state, rc = update.run(cfg, {"no_write": args.no_write, "resume": args.resume, "only_stages": args.only_stages,

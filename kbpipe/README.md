@@ -39,6 +39,21 @@ To call it as `kbpipe` from anywhere:
 ln -s ~/carrec_worktrees/kb-kbpipe/bin/kbpipe /usr/local/bin/kbpipe
 ```
 
+## Control panel
+
+```bash
+./bin/kbpipe panel
+```
+
+Opens a page in your browser (`kbpipe panel --no-open` only prints the address; `--port N` picks the port, default 8765). Or double-click `kbpipe-panel.command` in the repo root. It listens on **127.0.0.1 only**, and every action needs a token that is generated at each launch and placed in the page. It adds no new way to write the KB: it starts `kbpipe update ...` as a child process from a fixed list of options.
+
+- **Start** has three presets. *Look only* is `update --no-write --quick` (nothing written, pushed or opened; the default). *Weekly refresh* is `update --quick` (writes the KB, pushes a branch, opens a pull request; no Claude allowance). *Full update* is `update` (adds brochures and review text, which use Sonnet and Opus). Under "More options": model cap, stages to skip, no PR, no verifier, label. A run that writes shows the exact command, the KB SHA-1 and what it may do, and starts only after you confirm.
+- **Progress** lists the 13 stages with status, times and result, "Model 34 of 108" for the specs stage, and the last 200 log lines. **Stop after this stage** leaves a `STOP_REQUESTED` file in the update folder; the runner checks it before each stage starts, never in the middle of one, keeps it as `stop_request_<time>.json`, and halts as `stopped_by_owner` (exit code 4). **Resume** runs `update --resume` with the stored flags; **Redo export** runs `update --resume --redo export` (use it after applying review decisions).
+- **History** lists past updates and runs with their summaries and KB hash.
+- Only one kbpipe run can go at a time (`knowledge_base/runs/kbpipe.lock`, created atomically). `update`, `run`, `reviews`, `apply-review` and `run --resume-audit` all take it, and a second one is refused. A lock left by a dead process is replaced. Only the process that created the lock releases it (`update` calls `run` inside a stage without releasing it).
+- A stop request written before an update started is kept as `stop_request_<time>_stale.json` and ignored, so an old request never halts a fresh `--resume`.
+- Closing the panel (Ctrl-C in its terminal) does **not** stop a run: the child runs in its own session. Start the panel again and it picks the run up from the lock and `state.json`. Ctrl-C in the terminal that runs the update itself is still the emergency stop.
+
 ## Updating everything with one command
 
 ```bash
@@ -131,6 +146,7 @@ An interrupted audit continues on its own: `kbpipe run --audit full --resume-aud
 
 | Command | What it does |
 |---|---|
+| `kbpipe panel` | Local control panel in the browser (127.0.0.1 only): start, watch, stop and resume `kbpipe update`. |
 | `kbpipe run` | The whole pipeline. Incremental: only models whose listing changed are processed. |
 | `kbpipe run --full` | Re-process every model and run the full audit. |
 | `kbpipe run --no-write` | Do everything except touch the KB. Use this to look first. |
