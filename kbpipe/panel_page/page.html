@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CarRec data pipeline</title>
+<style>__CSS__</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">__SPRITE__</svg>
+<div id="announce" class="sr" role="status" aria-live="polite"></div>
+<div class="wrap" id="app">
+  <header class="bar">
+    <div class="logo" aria-hidden="true"><svg class="i ui"><use href="#i-database"/></svg></div>
+    <h1>CarRec<span class="x"> data pipeline</span></h1>
+    <nav class="tabs" role="tablist" aria-label="Panel">
+      <button role="tab" id="tab-run" aria-selected="true" aria-controls="p-run" tabindex="0" data-tab="run" type="button">Pipeline</button>
+      <button role="tab" id="tab-history" aria-selected="false" aria-controls="p-history" tabindex="-1" data-tab="history" type="button">History</button>
+    </nav>
+    <span class="sp"></span>
+    <label class="sr" for="runpick">Run</label>
+    <select class="sel" id="runpick" title="Pick a run to look at"><option value="">Latest run</option></select>
+    <button class="b" id="replaybtn" type="button" hidden><svg class="i ui" aria-hidden="true"><use href="#i-play"/></svg><span id="replaytx">Play back</span></button>
+    <button class="b p" id="newrun" type="button"><svg class="i ui" aria-hidden="true"><use href="#i-plus"/></svg><span id="newtx">New run</span></button>
+  </header>
+  <div id="gone" class="banner" role="alert" hidden>The panel server stopped. Start it again with ./bin/kbpipe panel. A run that was going keeps running.</div>
+  <div id="err" class="banner" role="alert" hidden></div>
+
+  <section id="p-run" role="tabpanel" aria-labelledby="tab-run">
+    <section class="res" id="res" data-tone="idle" aria-labelledby="sentence">
+      <span class="rico" id="rico" aria-hidden="true"></span>
+      <div class="rtx"><h2 id="sentence" tabindex="-1">Checking for runs…</h2><p id="line"></p></div>
+      <div class="ract" id="ract"></div>
+    </section>
+    <div class="main">
+      <div class="map ph" id="map"><svg id="wires" aria-hidden="true" focusable="false"><defs><marker id="ah-base" viewBox="0 0 8 8" refX="8" refY="4" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z"/></marker><marker id="ah-done" viewBox="0 0 8 8" refX="8" refY="4" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z"/></marker><marker id="ah-flow" viewBox="0 0 8 8" refX="8" refY="4" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z"/></marker><marker id="ah-stop" viewBox="0 0 8 8" refX="8" refY="4" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z"/></marker><marker id="ah-bad" viewBox="0 0 8 8" refX="8" refY="4" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs></svg><ol class="cols" id="cols" aria-label="Pipeline map, 13 steps in 5 groups"></ol></div>
+      <aside class="side" id="side" aria-label="Step details">
+        <div id="s-top"></div>
+        <div id="s-body"></div>
+        <details id="logd" hidden><summary>What kbpipe recorded</summary>
+          <label class="logsw"><input type="checkbox" id="rawlines">Show raw lines</label>
+          <div id="log" class="logbox" tabindex="0" role="log" aria-live="off" aria-label="Log, last 200 lines"></div></details>
+      </aside>
+    </div>
+    <section class="out" id="out" aria-label="What this run produced" hidden></section>
+  </section>
+
+  <section id="p-history" class="hist" role="tabpanel" aria-labelledby="tab-history" hidden>
+    <h2>History</h2>
+    <p class="histsum" id="histsum" hidden></p>
+    <div id="hist"></div>
+  </section>
+
+  <div class="foot"><p class="maphint" id="maphint">Select a step to see what it did.</p><button class="link" id="howbtn" type="button">How it works</button><button class="link" id="quitbtn" type="button" title="Closes this control panel. A run that is already going keeps running, because it is a separate program.">Close panel program</button></div>
+</div>
+
+<dialog id="sheet" aria-labelledby="sheet-t"><h2 id="sheet-t">New run</h2>
+  <fieldset><legend>What do you want to run?</legend>
+  <div class="presets" role="radiogroup">
+    <label class="preset look"><input type="radio" name="preset" value="look" aria-labelledby="t-look" aria-describedby="d-look w-look" checked>
+      <b id="t-look">Quick look</b>
+      <span class="big" aria-hidden="true"><svg class="i ui"><use href="#i-eye"/></svg></span>
+      <span class="d" id="d-look">Reads the car sites and runs every step on copies. Nothing is written to the database, pushed or opened.</span>
+      <span class="when" id="when-look" hidden></span>
+      <span class="ai"><span><svg class="i br c-gem" aria-hidden="true"><use href="#i-googlegemini"/></svg>Uses your Gemini quota</span></span>
+      <span class="hint" id="w-look">Writes nothing.</span></label>
+    <label class="preset write"><input type="radio" name="preset" value="weekly" aria-labelledby="t-weekly" aria-describedby="d-weekly w-weekly" >
+      <b id="t-weekly">Weekly refresh</b>
+      <span class="big" aria-hidden="true"><svg class="i ui"><use href="#i-rotate-ccw"/></svg></span>
+      <span class="d" id="d-weekly">New and changed specs and reviews, then a pull request. Skips brochures and review text.</span>
+      <span class="when" id="when-weekly" hidden></span>
+      <span class="ai"><span><svg class="i br c-gem" aria-hidden="true"><use href="#i-googlegemini"/></svg>Uses your Gemini quota</span></span>
+      <span class="wr" id="w-weekly"><svg class="i ui" aria-hidden="true"><use href="#i-alert"/></svg>Writes the database, pushes a branch and opens a pull request.</span></label>
+    <label class="preset write"><input type="radio" name="preset" value="full" aria-labelledby="t-full" aria-describedby="d-full w-full" >
+      <b id="t-full">Full update</b>
+      <span class="big" aria-hidden="true"><svg class="i ui"><use href="#i-database"/></svg></span>
+      <span class="d" id="d-full">Everything in the weekly refresh, plus maker brochures and review text.</span>
+      <span class="when" id="when-full" hidden></span>
+      <span class="ai"><span><svg class="i br c-gem" aria-hidden="true"><use href="#i-googlegemini"/></svg>Uses your Gemini quota</span><span><svg class="i br c-cla" aria-hidden="true"><use href="#i-claude"/></svg>and Claude</span></span>
+      <span class="wr" id="w-full"><svg class="i ui" aria-hidden="true"><use href="#i-alert"/></svg>Writes the database, pushes a branch and opens a pull request. Uses Sonnet and Opus.</span></label>
+  </div></fieldset>
+  <details class="more"><summary>More options</summary>
+    <div class="opts">
+      <div class="f"><label for="o-max">Model cap (1 to 500, empty for no cap)</label><input type="number" id="o-max" min="1" max="500"></div>
+      <fieldset><legend>Skip these steps</legend><div class="checks" id="o-skip"></div></fieldset>
+      <div class="checks"><label class="ck" for="o-nopr"><input type="checkbox" id="o-nopr">No pull request (commit locally only)</label>
+        <div><label class="ck" for="o-noverify"><input type="checkbox" id="o-noverify" aria-describedby="r-nv">No verifier</label><p class="risk" id="r-nv"><svg class="i ui" aria-hidden="true"><use href="#i-alert"/></svg>Turns off a safety check: changed numbers are not re-read by an AI model.</p></div></div>
+      <div class="f"><label for="o-label">Label (letters, digits, . _ -; empty for the default)</label><input type="text" id="o-label" maxlength="64" pattern="[A-Za-z0-9_.\-]{1,64}"></div>
+    </div>
+  </details>
+  <p class="why" id="why"></p>
+  <p class="hint" id="llm"></p>
+  <div class="row end"><button class="b" id="sheet-no" type="button">Cancel</button><button class="b p calm" id="go" type="button">Start look-only run</button></div>
+</dialog>
+
+<dialog id="dlg" aria-labelledby="dlg-t"><h2 id="dlg-t">This run writes the database</h2>
+  <p>Writes the database at (the file from the panel's config):</p><pre class="mono" id="dlg-db"></pre>
+  <p>Exact command:</p><pre class="mono" id="dlg-cmd"></pre>
+  <p>Fingerprint (SHA-1) now: <code id="dlg-sha"></code></p>
+  <p>What may happen:</p><ul class="list" id="dlg-may"></ul>
+  <div class="row end"><button class="b" id="dlg-no" type="button">Cancel</button><button class="b p warnb" id="dlg-yes" type="button">Start and write</button></div>
+</dialog>
+
+<dialog id="how" aria-labelledby="how-t"><h2 id="how-t">How an update works</h2>
+  <p><b>Where the data comes from.</b> Car sites list the models, variants, prices and specs. Makers' brochures give the official numbers. Review sites give expert scores and owner ratings. You can add Team-BHP pages you saved by hand.</p>
+  <p><b>How it is checked.</b> Two sites must agree before a number is trusted. An AI model double-checks changed numbers against the page they came from. Brochures win over sites. Then an audit re-checks a sample.</p>
+  <p><b>How the database is protected.</b> Only one run goes at a time. A backup comes first, then one transaction. The fingerprint is checked before and after. Look-only runs never write.</p>
+  <p><b>What reaches the app.</b> The new data is exported, the app's tests run, and a pull request opens for you to review. Nothing is merged automatically.</p>
+  <div class="row end"><button class="b p" id="how-close" type="button">Close</button></div>
+</dialog>
+
+<script id="pure">__PURE__</script>
+<script>__JS__</script>
+</body>
+</html>

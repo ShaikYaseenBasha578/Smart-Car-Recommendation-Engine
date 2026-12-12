@@ -113,7 +113,7 @@ def test_no_change_file_hides_the_section_and_falls_back_to_the_review_file(env)
     os.makedirs(d)
     open(os.path.join(d, "REVIEW_x.md"), "w").write("# Review\n\n## M-1 · FACELIFT · Honda Elevate\ntext\n## M-2 · Thar\n")
     ch = call(env, "GET", "/api/progress?label=u_n")[1]["changes"]
-    assert ch["total"] == 2 and ch["rows"][0].startswith("Needs your decision: M-1")
+    assert ch["rows"] == [] and ch["decisions"]["total"] == 2 and ch["decisions"]["rows"][0].startswith("M-1")   # decisions are their own list, never counted as changes
 
 
 def test_changes_path_containment(env, tmp_path):
@@ -144,24 +144,29 @@ def test_reviews_chip_says_checked_and_re_read():
 # ---------------------------------------------------------------- the page
 def test_page_roles_and_rules():
     page = P.PAGE
-    assert 'role="tablist"' in page and 'role="progressbar"' in page and 'aria-controls="p-run"' in page and 'aria-controls="p-history"' in page
+    assert 'role="tablist"' in page and 'role:"progressbar"' in page and 'aria-controls="p-run"' in page and 'aria-controls="p-history"' in page
     assert "ArrowRight" in page and "ArrowLeft" in page and '"Home"' in page and '"End"' in page and "tabIndex=on?0:-1" in page
     assert "innerHTML" not in page and "outerHTML" not in page and "insertAdjacentHTML" not in page
-    assert "<link" not in page and "@import" not in page and "gradient" not in page
-    assert page.index('id="runcard"') < page.index('id="railwrap"')               # the run card comes before the rail in keyboard order
+    assert "<link" not in page and "@import" not in page
     css = page[page.index("<style>"):page.index("</style>")]
-    assert set(re.findall(r"font-size:([\d.]+rem)", css)) <= {".8125rem", ".9375rem", "1.125rem", "1.5rem", "2rem"}
-    assert not re.search(r"font-size:\d+px", css) and set(re.findall(r"font-weight:(\d+)", css)) <= {"400", "600", "700"}
-    assert "text-wrap:balance" in css and "prefers-reduced-motion:reduce" in css and "scaleX" in css and "transition:width" not in css
-    assert "var(--pulse)" in css and "rgb(180 65 15" not in css.split("@keyframes pulse")[1].split("}}")[0]
+    assert set(re.findall(r"gradient\(", css)) == {"gradient("} and re.findall(r"[a-z-]*gradient\(", css) == ["radial-gradient("]   # only the map's dotted ground
+    assert set(re.findall(r"font-size:([\d.]+rem)", css)) <= {".8125rem", ".875rem", ".9375rem", "1rem", "1.125rem", "1.3125rem"}
+    assert not re.search(r"font-size:\d+px", css) and set(re.findall(r"font-weight:(\d+)", css)) <= {"400", "550", "600", "620", "650"}
+    assert "text-wrap:balance" in css and "prefers-reduced-motion:no-preference" in css      # motion only when the visitor has not asked for less
+    assert "outline:3px" in css                                                       # the focus ring
+    assert page.index('id="res"') < page.index('id="map"') < page.index('id="side"') < page.index('id="out"')   # keyboard order: result, map, step, strip
 
 
 def test_page_write_presets_carry_warnings():
     page = P.PAGE
-    assert "Start: writes the knowledge base" in page and "Weekly refresh: writes the knowledge base" in page and "Full update: writes the knowledge base" in page
-    assert re.search(r'id="r-nv"[^>]*>.*?Turns off a safety check', page, re.S) and "r-pf" in page and "Turns off a safety check" in page
-    assert "Writes the knowledge base at" in page and 'id="dlg-db"' in page
-    assert "Start your first look-only run" in page and "Show the story" in page and "kbpipe.story" in page and "localStorage" in page
+    assert "Start: writes the database" in page and "Start look-only run" in page
+    nv = re.search(r'<p class="risk" id="r-nv">(.*?)</p>', page, re.S)
+    assert nv and "Turns off a safety check" in nv.group(1)                        # the verifier warning sits in its own element
+    pf = re.search(r'el\("p",\{class:"risk",id:"r-pf"\},\[(.*?)\]\)', page, re.S)
+    assert pf and "Turns off the backup step" in pf.group(1)                       # and so does the backup warning
+    assert "Writes the database at" in page and 'id="dlg-db"' in page
+    assert 'id="w-weekly"' in page and 'id="w-full"' in page and "Quick look" in page and "Weekly refresh" in page and "Full update" in page
+    assert "kbpipe.story" not in page and "localStorage" not in page and "Show the story" not in page   # the story is gone
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="node is not installed")
@@ -172,13 +177,13 @@ console.log(JSON.stringify({
   skips: [plannedSkips({skip_stages: ["audit,export", "pr"], quick: true}), plannedSkips({no_pr: true}), plannedSkips(null)],
   plain: [plainOutcome("Look only · stopped by you during stage 4"), plainOutcome("Finished · wrote 3 changes")],
   sum: [histSummary({runs: 41, wrote: 5, failed_writes: 0, writes: 5, all_verified: true}), histSummary({runs: 1, wrote: 1, failed_writes: 1, writes: 1, all_verified: false}), histSummary(null)],
-  fmt: [fmtInt(1622), fmtShort(0.2), fmtShort(6), fmtShort(190)]}));
+  fmt: [fmtInt(1622), fmtDur(6), fmtDur(190)]}));
 """
     o = json.loads(subprocess.run(["node", "-e", probe], capture_output=True, text=True, check=True).stdout)
     assert o["skips"] == [["audit", "export", "pr", "brochures", "text", "saved"], [], []]
     assert o["plain"] == ["Stopped by you during stage 4", "Finished · wrote 3 changes"]
-    assert o["sum"] == ["41 runs · 5 wrote the knowledge base · 0 failed writes · every write verified", "1 run · 1 wrote the knowledge base · 1 failed write", ""]
-    assert o["fmt"] == ["1,622", "<1 s", "6 s", "3 min"]
+    assert o["sum"] == ["41 runs · 5 changed the database · 0 saves reported an error · every write verified", "1 run · 1 changed the database · 1 save reported an error", ""]
+    assert o["fmt"] == ["1,622", "6 s", "3 min 10 s"]
 
 
 # ---------------------------------------------------------------- v3.1: the reviewer's and the re-audit's findings
@@ -187,7 +192,7 @@ def test_a_failed_write_in_any_stage_is_reported_even_when_another_write_succeed
     run_json(env, "u_g_specs", write={"sha1_before": "a" * 40, "sha1_after": "b" * 40, "backup": "/x/pre.db", "integrity_check": "ok", "prod_equals_staging": True, "rows": 4})
     run_json(env, "u_g_brochures", stopped="write stopped: the KB changed during backup")
     g = call(env, "GET", "/api/progress?label=u_g")[1]["gates"]
-    assert len(g["writes"]) == 1 and g["failures"] == [{"stage": "brochures", "message": "write stopped: the KB changed during backup"}]
+    assert len(g["writes"]) == 1 and [(f["stage"], f["message"], f["attempt"]) for f in g["failures"]] == [("brochures", "write stopped: the KB changed during backup", "u_g_brochures")]
     assert g["write_failed"].startswith("Brochures: write stopped") and g["writes"][0]["backup"] == "pre.db"
     page = P.PAGE                      # the client checks the failures before it trusts a write
     assert page.index("F.length){it(\"bad\",\"One transaction\"") < page.index("allSha)it(\"ok\",\"One transaction\"")
@@ -246,12 +251,11 @@ def test_history_grid_shows_planned_skips_and_the_dialog_has_no_production_wordi
     assert P._plain_result("done. Resume with exactly: `./bin/kbpipe update --resume`") == "done."
 
 
-def test_page_announces_and_keeps_focus_and_orders_card_before_rail():
+def test_page_announces_and_keeps_focus():
     page = P.PAGE
     assert page.count("focusCard()") >= 3 and "Stop requested. Stopping after the current" in page and 'announce(what+". Starting' in page
-    assert '"card side" "rail side" "stages side"' in page and '"card" "rail" "stages" "side"' in page
-    assert "o-max\").value=\"\"" in page and "r.focus()" in page                       # the sheet resets to Look only on every open
-    assert 'id="runid"' in page and "Not needed: look only" in page
+    assert 'o-max").value=""' in page and "r.focus()" in page                       # the sheet resets to Look only on every open
+    assert 'id="why"' in page and 'id="announce"' in page and 'aria-live="polite"' in page
 
 
 # ---------------------------------------------------------------- v3.2: caps and unreadable records
@@ -272,7 +276,7 @@ def test_a_big_run_json_is_still_read_and_an_unreadable_one_is_unknown(env, monk
 
 def test_too_large_change_file_is_marked_and_fmtint_never_says_zero_for_unknown():
     page = P.PAGE
-    assert "c.too_large" in page and "too large to preview" in page
+    assert "c.too_large" in page and "too large to show" in page
     pure = next(s for s in scripts() if "function localizeLog" in s)
     if shutil.which("node"):
         out = subprocess.run(["node", "-e", pure + "console.log(JSON.stringify([fmtInt(null),fmtInt(undefined),fmtInt(0),fmtInt(1622)]))"], capture_output=True, text=True, check=True).stdout
@@ -284,4 +288,4 @@ def test_wording_and_announce_state():
     assert [c["text"] for c in P.stage_chips("specs", {"review_items": 1})] == ["1 value needs your review"]
     page = P.PAGE
     assert "a forced message never changes what the poll has already said" in page
-    assert "RAILNAME" in page and "Resume continues with that stage." in page
+    assert 'text:"Resume"' in page and "Copy command" in page

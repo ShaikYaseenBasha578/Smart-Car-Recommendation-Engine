@@ -70,7 +70,7 @@ Order in DOM and on screen: top bar, (starting/error messages), result bar, map 
 
 **Replay:** button "Replay this run" when the shown run is `replayable`; otherwise "Replay a past run", which loads the newest replayable run that wrote (else the newest replayable). Hidden when there is none.
 - One GET `/api/progress?label=` then everything is client-side. While replaying: no request of any kind (`loop`, status, overview stopped; pending timers cancelled); a visible "Replay" badge in the result bar; New run, Resume, Redo export, Stop and the run picker are disabled; buttons Pause/Continue and Exit. Exit, switching to History, or the end stops it; at the end the finished state shows with "Replay finished" and Replay again / Exit. Exit resumes polling at once and returns to the run shown before. If a real run is going, replay is disabled with a title saying why.
-- Pure function `replayPlan(stages)` in pure.js: only stages that ran, in number order; real seconds s -> screen ms: `clamp(3000, 1500*ln(1+s), 9000)`, then if the total is over 60 s shrink the part above 3,000 ms so the total is at most 60 s. Numbers on tiles appear when the step finishes; hub tiles go to "Saving" during a KB-writing step that wrote, else stay.
+- Pure function `replayPlan(stages)` in pure.js: only stages that ran, in number order; real seconds s -> screen ms: `clamp(3000, 1500*ln(1+s), 9000)`, then if the total is over 60 s shrink the part above 3,000 ms so the total is at most 60 s. Numbers on tiles appear when the step finishes; hub tiles wait until the saves are done (amended after review: "Saving" for a whole step that mostly reads would be untrue).
 - Line: "Replay, not real time. Final attempt of each step; the real run took 2 h 5 min." Each finished tile shows its real time in the step panel.
 - Reduced motion: replay works, without moving lines.
 
@@ -92,3 +92,12 @@ Update the page tests whose strings/ids are gone, keeping what each protects (es
 All kbpipe tests pass; on a scratch copy with the real saved runs the finished, stopped, failed, skipped, running (fixture) and empty states match this spec at 1440, 1280, 900 and 375 px, light and dark, with no console errors, no horizontal overflow and no contrast failure; replay of `update_missing16_2026-11-18` plays to the end in 60 s or less with zero requests.
 
 For scratch checks: make a folder under the session scratchpad with copies of `knowledge_base/runs/update_*` **without** `*.db` files, a cfg whose `runs_dir` is that copy and whose `prod_db` is a small dummy file, `serve(...)` with a `spawn` stub that only records, on port 8771.
+
+## Changes after the checks (2026-12-12)
+The design audit, a first-time reader and three code reviews changed these points; the code and `kbpipe/README.md` are current where they differ from the text above.
+- One server function, `verdict()` in `panel.py`, decides how a run went. Every view reads it.
+- "Replay" is called "Play back". "Safety check" is called "Backup". "Stage" is "step" and "knowledge base" is "database" on the page.
+- The result strip starts with "Left for you by this run" (pull request, photos, items to review).
+- The step panel sits beside the map from 1240 px up.
+- "Sample check passed" needs no mismatch and at least 80% of the sampled values matched.
+- The New run cards show past run times (one time or a range), not a median.

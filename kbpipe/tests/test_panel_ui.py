@@ -27,7 +27,7 @@ def test_progress_serves_the_stage_info_for_all_13_stages(env):
         assert x["markers"] == MARKERS[x["name"]] and x["short"] and x["desc"] and x["phase"] in PHASE and x["chips"] == [] and x["warnings"] == []
         assert x["num"] in PHASE[x["phase"]]
     assert [p["id"] for p in r["phases"]] == ["find", "enrich", "check", "publish"] and set(r["stage_info"]) == set(NAMES)
-    assert r["stage_info"]["pr"]["markers"] == ["github"] and r["stage_info"]["specs"]["short"] == "New cars and specs"
+    assert r["stage_info"]["pr"]["markers"] == ["github"] and r["stage_info"]["specs"]["short"] == "New cars"
 
 
 def test_the_map_has_its_stage_info_even_before_any_update(env):
@@ -47,12 +47,12 @@ def test_chips_from_real_shaped_data():
     assert texts("specs", {"new_models": 4, "filled": 41, "changed": 0, "variants_added": 3, "wrote": False}) == [
         "4 new models", "41 empty values can be filled", "0 values to change", "3 variants to add"]
     assert texts("brochures", {"models": ["A", "B"], "cells_kept": 30, "ops": 5, "wrote": True, "filled": 20, "changed": 1}) == [
-        "2 models read", "30 cells read", "20 empty values filled", "1 value changed"]
+        "2 models read", "30 values read", "20 empty values filled", "1 value changed"]
     assert texts("reviews", {"models": 108, "ops": 30, "wrote": False, "numbers_check": {"autocar": {"ok": 9, "checked": 10}, "carwale": {"ok": 5, "checked": 5}}}) == [
         "108 models read", "30 changes staged", "14 of 15 numbers agree"]
     assert texts("text", {"models": 3, "ops": 1, "wrote": True, "text": {"carwale": {"verified": 20, "ok": 18}}}) == ["3 models read", "1 change written", "18 of 20 claims supported"]
     assert texts("saved", {"new_files": 2}) == ["2 saved pages read"]
-    assert texts("audit", {"cells": 337, "overall": {"accuracy": 0.9745, "mismatch": 2}}) == ["337 cells audited", "97.5% agree", "2 mismatches"]
+    assert texts("audit", {"cells": 337, "overall": {"accuracy": 0.9745, "mismatch": 2}}) == ["337 values audited", "97.5% agree", "2 mismatches"]
     assert texts("export", {"changed_files": ["a", "b"]}) == ["2 files differ from the app"]
     assert texts("checks", {"tests": "812 passed", "golden_regenerated": [], "eval_after": {"zero_violations": 0.98}}) == ["tests: 812 passed", "0.98 queries with no violations"]
     assert texts("pr", {"url": "https://github.com/x/y/pull/71"}) == ["pull request #71 opened"]
@@ -76,8 +76,8 @@ def test_progress_chips_come_from_data():
     st2 = dict(stages)
     st2["specs"] = dict(stages["specs"], data=dict(stages["specs"]["data"], wrote=False))
     assert [c["text"] for c in P.summarize_update({"opts": {"no_write": True}, "stages": st2, "kb_sha1_start": "a" * 40})["totals"]] == [
-        "4 new models", "41 empty values can be filled", "3 variants to add"]
-    assert d["totals"] == [{"key": "new_models", "n": 4, "text": "4 new models"}, {"key": "filled", "n": 41, "text": "41 empty values filled"},
+        "4 new models found", "41 empty values can be filled", "3 variants to add"]
+    assert d["totals"] == [{"key": "new_models", "n": 4, "text": "4 new models found"}, {"key": "filled", "n": 41, "text": "41 empty values filled"},
                            {"key": "variants_added", "n": 3, "text": "3 variants added"}]
 
 
@@ -102,14 +102,14 @@ def upd(opts, status, halt=None, data=None, start="a" * 40, after=None):
 
 def test_outcome_sentences():
     s = P.summarize_update(upd({"no_write": True}, {"preflight": "done", "specs": "stopped"}, {"stage": "specs", "kind": "stopped_by_owner"}, after="a" * 40))
-    assert s["outcome"] == "Look only · stopped by you during stage 2 · knowledge base unchanged" and s["tone"] == "warn" and s["kb_unchanged"]
+    assert s["outcome"] == "Look only · stopped by you during New cars · database unchanged" and s["tone"] == "warn" and s["kb_unchanged"]
     s = P.summarize_update(upd({"no_write": True}, {"preflight": "done"}, {"stage": "specs", "kind": "stopped_by_owner"}))
-    assert s["outcome"].startswith("Look only · stopped by you before stage 2")
+    assert s["outcome"].startswith("Look only · stopped by you before New cars")
     done = {n: "done" for n in NAMES}
     s = P.summarize_update(upd({"no_write": False}, done, None, {"specs": {"ops": 41, "wrote": True}, "pr": {"url": "https://github.com/x/y/pull/71"}}, after="b" * 40))
     assert s["outcome"] == "Finished · wrote 41 changes · pull request #71" and s["tone"] == "ok" and s["pr_url"].endswith("/71")
     s = P.summarize_update(upd({"no_write": False}, {"preflight": "done", "specs": "failed"}, {"stage": "specs", "kind": "failed", "why": "x"}))
-    assert s["outcome"].startswith("Failed at stage 2") and s["tone"] == "bad"
+    assert s["outcome"].startswith("Failed at New cars") and s["tone"] == "bad"
     s = P.summarize_update(upd({"no_write": True}, {"preflight": "done", "specs": "running"}))
     assert s["outcome"].startswith("Look only · running") and s["tone"] == "run"
 
@@ -183,18 +183,16 @@ def scripts():
 def test_page_structure_and_texts():
     page = P.PAGE
     assert page.count("<script") == 2 and "<script src" not in page and "<link" not in page and "@import" not in page and "cdn" not in page.lower()
-    assert "Writes the knowledge base" in page and "Look only \u00b7 nothing is written" in page
-    assert 'id="rawlines"' in page and "Show raw lines" in page and 'id="rail"' in page and 'id="runcard"' in page and 'id="sentence"' in page
-    assert 'id="now"' not in page and 'id="result"' not in page and 'id="map"' not in page          # the old Now card, result card and map are gone
-    assert "Knowledge base: free" in page and "in use by run " in page and "busy (another program)" in page and "fingerprint" in page
-    for line in ("Reads the sites; writes nothing; uses free AI quotas.", "Writes the KB and opens a PR; free AI quotas only.",
-                 "Writes the KB and opens a PR; also uses Claude (Sonnet, Opus)."):
-        assert line in page
+    assert "Writes the database" in page
+    assert 'id="rawlines"' in page and "Show raw lines" in page and 'id="res"' in page and 'id="sentence"' in page and 'id="map"' in page
+    assert 'id="out"' in page and 'id="side"' in page and 'id="runpick"' in page and 'id="replaybtn"' in page
+    assert 'id="rail"' not in page and 'id="runcard"' not in page            # the v3 rail and run card are gone
+    assert "In use by run " in page and "Busy (another program)" in page and "Fingerprint" in page and "Free" in page
     how = re.search(r'<dialog id="how".*?</dialog>', page, re.S).group(0)
     body = re.sub(r"<[^>]+>", " ", how[how.index("</h2>"):])
     assert len(re.findall(r"[A-Za-z']+", body)) < 180 and how.count("<p>") == 4
-    assert "prefers-reduced-motion:reduce" in page and "@keyframes pulse" in page
-    assert "stopped by you" in page and "Stop after this model" in page and "Stopping after the current model." in page and "Stopping when this stage ends" in page
+    assert "prefers-reduced-motion:reduce" in page and "@keyframes" in page
+    assert "Stop after this model" in page and "Stopping after the current model." in page and "Stopping when this step ends." in page
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="node is not installed")

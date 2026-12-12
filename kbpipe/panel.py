@@ -45,9 +45,9 @@ PHASES = [{"id": "find", "name": "Find", "blurb": "Compare the car sites and mak
           {"id": "check", "name": "Check and save", "blurb": "Audit what changed, then copy it to the app."},
           {"id": "publish", "name": "Publish", "blurb": "Test the app, update its pages and open a pull request."}]
 STAGE_INFO = {
-    "preflight": {"num": 1, "phase": "find", "short": "Safety check", "markers": [],
-                  "desc": "Checks the knowledge base is free, notes its fingerprint (SHA-1) and the disk space."},
-    "specs": {"num": 2, "phase": "find", "short": "New cars and specs", "markers": ["web", "ai", "kb"],
+    "preflight": {"num": 1, "phase": "find", "short": "Backup", "markers": [],
+                  "desc": "Checks the database is free, notes its fingerprint (SHA-1) and the disk space, and makes a backup."},
+    "specs": {"num": 2, "phase": "find", "short": "New cars", "markers": ["web", "ai", "kb"],
               "desc": "Compares the car sites with the knowledge base: new models and variants, prices and specs. An AI model double-checks changed numbers."},
     "brochures": {"num": 3, "phase": "find", "short": "Brochures", "markers": ["web", "ai", "kb"],
                   "desc": "Downloads official maker brochures for new models and models with many blanks, and reads their spec tables."},
@@ -63,7 +63,7 @@ STAGE_INFO = {
               "desc": "Re-checks what changed against its source pages with an AI model and records the result."},
     "export": {"num": 8, "phase": "check", "short": "Export to app", "markers": [],
                "desc": "Copies the updated catalogue and review files into the recommender app."},
-    "checks": {"num": 9, "phase": "publish", "short": "App checks", "markers": [],
+    "checks": {"num": 9, "phase": "publish", "short": "App tests", "markers": [],
                "desc": "Runs the app's tests and evaluation so nothing breaks."},
     "pages": {"num": 10, "phase": "publish", "short": "Project pages", "markers": [],
               "desc": "Updates the project's pages with the new numbers."},
@@ -95,7 +95,7 @@ def _count(x):
 
 
 def _plural(n, one, many=None):
-    return "%d %s" % (n, one if n == 1 else (many or one + "s"))
+    return "{:,} {}".format(n, one if n == 1 else (many or one + "s"))
 
 
 def stage_chips(name, data, checked=None):
@@ -124,13 +124,13 @@ def stage_chips(name, data, checked=None):
                 n = _count(d.get("models"))
                 add("models", n, _plural(n, "model") + " read" if n is not None else "")
                 n = _count(d.get("cells_kept"))
-                add("cells_read", n, _plural(n, "cell") + " read" if n is not None else "")
+                add("cells_read", n, _plural(n, "value") + " read" if n is not None else "")
             wrote = bool(d.get("wrote"))      # a look-only run only finds what it would change
             for key, word, staged in (("filled", "empty value{s} filled", "empty value{s} can be filled"), ("changed", "value{s} changed", "value{s} to change"),
                                       ("variants_added", "variant{s} added", "variant{s} to add")):
                 n = _count(d.get(key))
                 if n is not None:
-                    add(key, n, "%d %s" % (n, (word if wrote else staged).replace("{s}", "" if n == 1 else "s")))
+                    add(key, n, "{:,} {}".format(n, (word if wrote else staged).replace("{s}", "" if n == 1 else "s")))
             if name == "specs":
                 n = _count(d.get("review_items"))
                 if n:
@@ -143,7 +143,7 @@ def stage_chips(name, data, checked=None):
                 add("models", n, _plural(n, "model") + " read" if n is not None else "")
             n = _count(d.get("ops"))
             if n is not None:
-                add("ops", n, "%d change%s %s" % (n, "" if n == 1 else "s", "written" if d.get("wrote") else "staged") if n else "no changes to write")
+                add("ops", n, "{:,} change{} {}".format(n, "" if n == 1 else "s", "written" if d.get("wrote") else "staged") if n else "no changes to write")
             nc = d.get("numbers_check")
             if isinstance(nc, dict):
                 ok = sum(int(v.get("ok", 0)) for v in nc.values() if isinstance(v, dict))
@@ -161,7 +161,7 @@ def stage_chips(name, data, checked=None):
             add("saved_pages", n, _plural(n, "saved page") + " read" if n is not None else "")
         elif name == "audit":
             n = _count(d.get("cells"))
-            add("audited", n, _plural(n, "cell") + " audited" if n is not None else "")
+            add("audited", n, _plural(n, "value") + " audited" if n is not None else "")
             ov = d.get("overall")
             if isinstance(ov, dict) and isinstance(ov.get("accuracy"), (int, float)):
                 add("accuracy", 0, "%.1f%% agree" % (100 * ov["accuracy"]))
@@ -205,6 +205,235 @@ def stage_chips(name, data, checked=None):
 def pr_number(url):
     m = re.search(r"/pull/(\d+)", str(url or ""))
     return m.group(1) if m else None
+
+
+# ------------------------------------------------------------------ facts for the map (v4)
+SUB_STAGES = ("specs", "brochures", "reviews", "text", "saved", "audit")
+TOOL_KEYS = (("gemini", "gemini"), ("gpt-oss", "groq"), ("groq", "groq"), ("claude", "claude"), ("sonnet", "claude"), ("opus", "claude"))
+TOOL_ORDER = ("gemini", "groq", "claude")
+DEFAULT_TOOLS = {"specs": ["gemini", "groq"], "brochures": ["claude"], "text": ["claude"], "saved": ["claude"], "audit": ["gemini"],
+                 "checks": ["pytest"], "pr": ["github"]}
+CARS_CAP = 40000000     # the biggest change-set read for the makers of added cars (separate from READ_CAP)
+CALLS_CAP = 20000000    # the biggest llm_calls.jsonl read for the model names
+BLANK_RE = re.compile(r"(\d+) blank cell\(s\) filled, (\d+) stored value\(s\) changed, (\d+) confirmed")
+
+
+def _n(x):
+    """An int that is not a bool, else None."""
+    return x if isinstance(x, int) and not isinstance(x, bool) else None
+
+
+def _fmt(n):
+    return "{:,}".format(n)
+
+
+def _pl(n, one, many=None):
+    return "%s %s" % (_fmt(n), one if n == 1 else (many or one + "s"))
+
+
+def tools_from_models(models):
+    """gemini*, gpt-oss*/groq, claude*/sonnet/opus -> tool ids, in a fixed order; other names are ignored."""
+    found = set()
+    for m in models or []:
+        s = str(m).lower()
+        for key, tool in TOOL_KEYS:
+            if key in s:
+                found.add(tool)
+                break
+    return [t for t in TOOL_ORDER if t in found]
+
+
+def _blanks(entry):
+    """(filled, changed, confirmed) of a specs or brochures stage: data first, then a strict regex over the result text; None when unknown."""
+    d = entry.get("data") if isinstance(entry.get("data"), dict) else {}
+    got = [_count(d.get(k)) for k in ("filled", "changed", "confirmed")]
+    if None in got and isinstance(entry.get("result"), str):
+        m = BLANK_RE.search(entry["result"])
+        if m:
+            got = [g if g is not None else int(m.group(i + 1)) for i, g in enumerate(got)]
+    return tuple(got)
+
+
+def _sum_key(groups, key):
+    """The sum of an int field over a list of group dicts; None when any group lacks it."""
+    tot = 0
+    for g in groups:
+        v = _n(g.get(key))
+        if v is None:
+            return None
+        tot += v
+    return tot
+
+
+def audit_counts(d):
+    """{"n","match","mismatch","unchecked"} of an audit stage's data (sum of by_group, else overall); None when it cannot be read."""
+    if not isinstance(d, dict):
+        return None
+    bg = d.get("by_group")
+    groups = [g for g in bg.values() if isinstance(g, dict) and _n(g.get("n")) is not None and _n(g.get("match")) is not None] if isinstance(bg, dict) else []
+    if not groups:
+        ov = d.get("overall")
+        groups = [ov] if isinstance(ov, dict) and _n(ov.get("n")) is not None and _n(ov.get("match")) is not None else []
+    if not groups:
+        return None
+    un, ve = _sum_key(groups, "unreachable"), _sum_key(groups, "verifier_error")
+    return {"n": _sum_key(groups, "n"), "match": _sum_key(groups, "match"), "mismatch": _sum_key(groups, "mismatch"),
+            "unchecked": None if un is None or ve is None else un + ve}
+
+
+def _tests_text(e, d):
+    """The pytest summary of the checks stage: data.tests when it starts with a count, else the result text ('tests 938 passed, ...')."""
+    t = d.get("tests") if isinstance(d.get("tests"), str) else ""
+    if re.match(r"\s*\d+ passed", t):
+        return t
+    r = e.get("result") if isinstance(e.get("result"), str) else ""
+    m = re.search(r"\btests (\d+ passed[^;]*)", r)
+    return m.group(1) if m else ""
+
+
+def stage_wrote(e):
+    """True or False when the stage says so (data.wrote), else from its fingerprints (changed during the stage = it wrote); None when unknown."""
+    d = e.get("data") if isinstance(e, dict) and isinstance(e.get("data"), dict) else {}
+    if isinstance(d.get("wrote"), bool):
+        return d["wrote"]
+    b, a = (e.get("kb_sha1_before"), e.get("kb_sha1_after")) if isinstance(e, dict) else (None, None)
+    return b != a if isinstance(b, str) and isinstance(a, str) and b and a else None
+
+
+def _tile_facts(name, e, d, sr, look=False):
+    """(tile, facts, counts) of a finished stage. Anything that is not in the data is left out; nothing is invented."""
+    rj = sr.get("rj") if isinstance(sr.get("rj"), dict) else {}
+    stats = rj.get("stats") if isinstance(rj.get("stats"), dict) else {}
+    wrote = bool(stage_wrote(e))
+    tile, facts, counts = None, [], None
+    if name == "preflight":
+        if d or look:
+            has = bool((d or {}).get("backup"))
+            tile = "Made" if has else ("Not needed, look only" if look else "Not recorded")
+            facts.append(["Backup", tile])
+            gb = (d or {}).get("disk_free_gb")
+            if isinstance(gb, (int, float)) and not isinstance(gb, bool):
+                facts.append(["Disk space", "%d GB free" % round(gb)])
+    elif name == "specs":
+        nm, added = _count(d.get("new_models")), _count(stats.get("models_added"))
+        var = _count(stats.get("variants_added"))
+        filled = _blanks(e)[0]
+        if wrote and added is not None:
+            tile = "No cars added" if added == 0 else _pl(added, "car") + " added"
+        elif nm is not None:
+            tile = "No new cars found" if nm == 0 else _pl(nm, "new car") + " found"
+        if nm is not None:
+            facts.append(["New cars found", _fmt(nm)])
+        if wrote and added is not None:
+            facts.append(["Added", _fmt(added) + (", in %s" % _pl(var, "variant") if var is not None else "")])
+        if filled is not None:
+            facts.append(["Blanks filled" if wrote else "Blanks that could be filled", _fmt(filled)])
+        ov = rj["verify"].get("overall") if isinstance(rj.get("verify"), dict) else None
+        if isinstance(ov, dict) and _n(ov.get("n")) and _n(ov.get("match")) is not None:
+            facts.append(["Values checked", "%s of %s match" % (_fmt(ov["match"]), _fmt(ov["n"]))])
+    elif name == "brochures":
+        models = _count(d.get("models"))
+        filled, _c, confirmed = _blanks(e)
+        if wrote and filled is not None:
+            tile = "No blanks filled" if filled == 0 else _pl(filled, "blank") + " filled"
+        elif models is not None:
+            tile = "No models read" if models == 0 else _pl(models, "model") + " read"
+        if models is not None:
+            facts.append(["Models covered", _fmt(models)])
+        if filled is not None:
+            facts.append(["Blanks filled" if wrote else "Blanks that could be filled", _fmt(filled)])
+        if confirmed is not None:
+            facts.append(["Values confirmed", _fmt(confirmed)])
+    elif name in ("reviews", "text", "saved"):
+        ops = _count(d.get("ops"))
+        if ops is not None:
+            word = "review entry" if name == "reviews" else "change"
+            many = "review entries" if name == "reviews" else None
+            tile = "Nothing new" if ops == 0 else _pl(ops, word, many) + (" saved" if wrote else " found")
+            facts.append([("Review entries" if name == "reviews" else "Changes") + (" saved" if wrote else " found"), _fmt(ops)])
+        calls = _n(d.get("llm_calls"))
+        if name in ("text", "saved") and calls is not None:
+            facts.append(["AI calls", _fmt(calls)])
+    elif name == "audit":
+        counts = audit_counts(d)
+        if counts and counts["n"] and counts["match"] is not None:
+            tile = "%s of %s match" % (_fmt(counts["match"]), _fmt(counts["n"]))
+            facts.append(["Match", "%s of %s" % (_fmt(counts["match"]), _fmt(counts["n"]))])
+            if counts["mismatch"] is not None:
+                facts.append(["Wrong", _fmt(counts["mismatch"])])
+            if counts["unchecked"] is not None:
+                facts.append(["Could not be checked", _fmt(counts["unchecked"])])
+        else:
+            counts = None
+    elif name == "export":
+        n = _count(d.get("changed_files"))
+        if n is not None:
+            tile = "No files changed" if n == 0 else _pl(n, "file") + " updated"
+            facts.append(["Files updated", _fmt(n)])
+    elif name == "checks":
+        src = _tests_text(e, d)
+        m = re.match(r"\s*(\d+) passed", src)
+        if m:
+            passed = int(m.group(1))
+            failed, skipped = re.search(r"\b(\d+) failed", src), re.search(r"\b(\d+) skipped", src)
+            tile = "%s passed" % _fmt(passed) + (", %s failed" % _fmt(int(failed.group(1))) if failed and int(failed.group(1)) else "")
+            facts.append(["Passed", _fmt(passed)])
+            if failed:
+                facts.append(["Failed", _fmt(int(failed.group(1)))])
+            if skipped:
+                facts.append(["Skipped", _fmt(int(skipped.group(1)))])
+        ea = d.get("eval_after")
+        z = re.match(r"^(\d+) of (\d+)$", ea["zero_violations"]) if isinstance(ea, dict) and isinstance(ea.get("zero_violations"), str) else None
+        if z and int(z.group(1)) <= int(z.group(2)):
+            facts.append(["Searches breaking a rule", "%s of %s" % (_fmt(int(z.group(2)) - int(z.group(1))), _fmt(int(z.group(2))))])
+    elif name == "pages":
+        tile = "Updated"
+    elif name == "pr":
+        url = d.get("url")
+        if url:
+            num = pr_number(url)
+            tile = "No. %s opened" % num if num else "Opened"
+            facts += [["Pull request", ("No. %s" % num) if num else "Opened"], ["Merging", "You decide"]]
+        else:
+            tile = "Not opened"
+    elif name == "images":
+        need = _count(d.get("need_human"))
+        if need is not None:
+            tile = "None to pick" if need == 0 else "%s need%s a pick" % (_pl(need, "car"), "s" if need == 1 else "")
+            facts.append(["Cars with photos to pick", _fmt(need)])
+            for label, key in (("No usable picture", "no_candidate"), ("No brochure", "no_brochure")):
+                k = _count(d.get(key))
+                if k is not None:
+                    facts.append([label, _fmt(k)])
+    elif name == "summary":
+        tile = "Ready"
+        facts.append(["Report", "Written"])
+    return tile, facts[:4], counts
+
+
+def stage_facts(name, entry, sub_run=None, skipped=False, look=False):
+    """What the map shows for one stage: `tile` (short text or None), `facts` (up to 4 [label, value]), `tools` (ids), `counts` (audit only).
+    Tolerant of missing or wrong-typed data: gives None or [] rather than raising or inventing a 0. Only a finished stage has a tile."""
+    out = {"tile": None, "facts": [], "tools": [], "counts": None}
+    try:
+        e = entry if isinstance(entry, dict) else {}
+        sr = sub_run if isinstance(sub_run, dict) else {}
+        if not (skipped or e.get("status") == "skipped"):
+            out["tools"] = tools_from_models(sr.get("models")) or list(DEFAULT_TOOLS.get(name, []))
+        if e.get("status") == "done":
+            d = e.get("data") if isinstance(e.get("data"), dict) else {}
+            out["tile"], out["facts"], out["counts"] = _tile_facts(name, e, d, sr, look)
+    except (TypeError, ValueError, AttributeError, KeyError, IndexError):
+        out["tile"], out["facts"], out["counts"] = None, [], None
+    return out
+
+
+def replayable(st):
+    """A run the page can replay: no halt, no stage pending, running, failed or stopped, and at least 6 stages done."""
+    if not isinstance(st, dict) or st.get("halt") or not isinstance(st.get("stages"), dict):
+        return False
+    status = [e.get("status") for e in st["stages"].values() if isinstance(e, dict)]
+    return not any(s in ("pending", "running", "failed", "stopped", "stopped_on_limit") for s in status) and status.count("done") >= 6
 
 
 def eta_seconds(done, total, elapsed):
@@ -269,6 +498,43 @@ def _kb_end(stages):
     return ends[-1] if ends else None
 
 
+def db_changed(st, writes=None):
+    """Did the database change during this update? True / False / None (not known).
+    Order: (1) evidence of a change: first known fingerprint against the last known one, a write record or a stage whose fingerprints differ,
+    a stage that says it wrote with nothing to compare; (2) a started stage that left no after-fingerprint makes it unknown; (3) no_write
+    (a look-only run cannot write, and (1) already caught an earlier real write); (4) all fingerprints equal -> False."""
+    if not isinstance(st, dict):
+        return None
+    o = st.get("opts") if isinstance(st.get("opts"), dict) else {}
+    stg = sorted((e for e in (st.get("stages") or {}).values() if isinstance(e, dict)), key=lambda e: e.get("num", 99) if isinstance(e.get("num"), int) else 99)
+    start = st.get("kb_sha1_start") if isinstance(st.get("kb_sha1_start"), str) and st.get("kb_sha1_start") else None
+    valid = [e for e in stg if e.get("status") != "running"]     # a running step has no valid after-fingerprint: the runner leaves a stale one after a resume
+    end = _kb_end(valid)
+    if start and end and start != end:
+        return True
+    for w in writes or []:
+        b, a2 = w.get("sha1_before"), w.get("sha1_after")
+        if isinstance(b, str) and isinstance(a2, str) and b != a2:
+            return True
+    for e in valid:
+        b, a2 = e.get("kb_sha1_before"), e.get("kb_sha1_after")
+        if isinstance(b, str) and isinstance(a2, str) and b and a2 and b != a2:
+            return True
+        if stage_wrote(e) is True and not (b and a2):
+            return True
+    unknown = False
+    for e in stg:
+        if e.get("status") == "running" or (e.get("started") and e.get("status") != "skipped" and not e.get("kb_sha1_after")):
+            if o.get("no_write") and stage_wrote(e) is not True:
+                continue
+            unknown = True
+    if unknown:
+        return None
+    if o.get("no_write"):
+        return False
+    return False if (start and end) else None
+
+
 def summarize_update(st):
     """Plain facts about an update from its state.json: mode, one outcome sentence, KB hashes, totals, pull request."""
     o = st.get("opts") or {}
@@ -278,18 +544,19 @@ def summarize_update(st):
     start, end = st.get("kb_sha1_start"), _kb_end([e for _, e in stg])
     by = {n: e for n, e in stg}
     num = lambda n: (by.get(n) or {}).get("num", n)
+    nm = lambda n: SHORT_OF.get(n) or ("step %s" % num(n))
     wrote_ops = sum(_count((e.get("data") or {}).get("ops")) or 0 for n, e in stg if isinstance(e.get("data"), dict) and e["data"].get("wrote"))
     changed = bool(start and end and start != end)
     pend = [n for n, e in stg if e.get("status") in ("pending", "running") and e.get("num") != 13]
     kind, hs = halt.get("kind"), halt.get("stage")
     if kind == "stopped_by_owner":
         during = (by.get(hs) or {}).get("status") == "stopped"
-        what = "stopped by you %s stage %s" % ("during" if during else "before", num(hs))
+        what = "stopped by you %s %s" % ("during" if during else "before", nm(hs))
         tone = "warn"
     elif kind == "stopped_on_limit":
-        what, tone = "stopped on a usage limit at stage %s" % num(hs), "warn"
+        what, tone = "stopped on a usage limit at %s" % nm(hs), "warn"
     elif kind == "failed":
-        what, tone = "failed at stage %s" % num(hs), "bad"
+        what, tone = "failed at %s" % nm(hs), "bad"
     elif any(e.get("status") == "running" for _, e in stg):
         what, tone = "running", "run"
     elif pend:
@@ -298,9 +565,9 @@ def summarize_update(st):
         what, tone = "finished", "ok"
     parts = ["Look only", what] if look else [what[0].upper() + what[1:]]
     if changed or wrote_ops:
-        parts.append("wrote %s" % _plural(wrote_ops, "change") if wrote_ops else "knowledge base changed")
+        parts.append("wrote %s" % _plural(wrote_ops, "change") if wrote_ops else "database changed")
     elif start and (end or look):
-        parts.append("knowledge base unchanged")
+        parts.append("database unchanged")
     pr = (by.get("pr") or {}).get("data") or {}
     prn = pr_number(pr.get("url")) if isinstance(pr, dict) else None
     if isinstance(pr, dict) and pr.get("url"):
@@ -313,9 +580,9 @@ def summarize_update(st):
                     totals[c["key"]] = totals.get(c["key"], 0) + c["n"]
                     if not (e.get("data") or {}).get("wrote"):
                         staged.add(c["key"])
-    words = {"new_models": ("new model{s}", "new model{s}"), "filled": ("empty value{s} filled", "empty value{s} can be filled"),
+    words = {"new_models": ("new model{s} found", "new model{s} found"), "filled": ("empty value{s} filled", "empty value{s} can be filled"),
              "changed": ("value{s} changed", "value{s} to change"), "variants_added": ("variant{s} added", "variant{s} to add")}
-    tchips = [{"key": k, "n": v, "text": "%d %s" % (v, words[k][k in staged].replace("{s}", "" if v == 1 else "s"))} for k, v in totals.items()]
+    tchips = [{"key": k, "n": v, "text": "{:,} {}".format(v, words[k][k in staged].replace("{s}", "" if v == 1 else "s"))} for k, v in totals.items()]
     return {"mode": "look" if look else "write", "outcome": " \u00b7 ".join(parts), "tone": tone, "kb_start": start, "kb_end": end,
             "kb_unchanged": bool(start and end and start == end), "totals": tchips, "pr_url": pr.get("url") if isinstance(pr, dict) else None}
 
@@ -352,19 +619,36 @@ def _plain_result(r):
 
 
 def _norm_state(st):
-    """A state.json with a dict of stages, each a dict with an int `num`; anything else is dropped (None when there are no usable stages)."""
+    """A state.json with a dict of stages, each a dict with an int `num`; fields of the wrong type are dropped, so nothing downstream
+    has to guess (None when there are no usable stages)."""
     if not isinstance(st, dict) or not isinstance(st.get("stages"), dict):
         return None
     stages = {}
+    str_keys = ("status", "started", "finished", "result", "run_dir", "kb_sha1_before", "kb_sha1_after", "title")
     for n, e in st["stages"].items():
         if isinstance(e, dict):
+            e = dict(e)
             if isinstance(e.get("num"), bool) or not isinstance(e.get("num"), int):
-                e = dict(e, num=99)
+                e["num"] = 99
+            for k in str_keys:
+                if k in e and not isinstance(e[k], str):
+                    e[k] = None
+            if "seconds" in e and (isinstance(e["seconds"], bool) or not isinstance(e["seconds"], (int, float))):
+                e["seconds"] = None
+            if "data" in e and not isinstance(e["data"], dict):
+                e["data"] = None
+            if "warnings" in e and not isinstance(e["warnings"], list):
+                e["warnings"] = []
             stages[str(n)] = e
     st = dict(st, stages=stages)
     for k in ("opts", "halt"):
         if st.get(k) is not None and not isinstance(st[k], dict):
             st[k] = None
+    for k in ("created", "kb_sha1_start", "label"):
+        if k in st and not isinstance(st[k], str):
+            st[k] = None
+    if "resumes" in st and not isinstance(st["resumes"], list):
+        st["resumes"] = []
     return st
 
 
@@ -445,6 +729,165 @@ def _secs_since(iso):
         return None
 
 
+ORDINAL = {1: "first", 2: "second", 3: "third", 4: "fourth", 5: "fifth"}
+
+
+def _write_bad(w):
+    """A write record that does not prove a clean save: its after-write checks failed."""
+    return (w.get("integrity_check") not in (None, "ok")) or w.get("prod_equals_staging") is False
+
+
+def verdict(st, gates, active=False):
+    """The one place that decides what happened in an update. Everything the page shows about the run's outcome reads this:
+      run      running | ended (a step was left running by a dead run) | stopped | limit | failed | unfinished | finished
+      at       the step that run refers to (ended, stopped, limit, failed, unfinished)
+      db_changed  True | False | None
+      saves    none | ok | error | unreadable           (error: a failed attempt or an after-write check that failed)
+      audit    none | ok | wrong | unverified | unknown
+      nothing_saved  none (nothing was saved) | kept (saved steps are kept) | unknown
+      outside  the database changed but not through this run's saves
+      tone     run | ok | warn | bad          label  one short word for the picker and History
+      summary  one plain sentence about saves that errored, or None
+      todo     what the run left for the owner ([{kind, n, ...}])"""
+    o = st.get("opts") if isinstance(st.get("opts"), dict) else {}
+    halt = st.get("halt") if isinstance(st.get("halt"), dict) else {}
+    look = bool(o.get("no_write"))
+    stg = sorted(((n, e) for n, e in (st.get("stages") or {}).items() if isinstance(e, dict)), key=lambda kv: kv[1].get("num", 99))
+    planned = planned_skips(o)
+    status = lambda e: e.get("status")
+    W, F, U = gates.get("writes") or [], gates.get("failures") or [], gates.get("unreadable") or []
+    dc = gates.get("db_changed") if "db_changed" in gates else db_changed(st, W)
+    run, at = "finished", None
+    running = [n for n, e in stg if status(e) == "running"]
+    pend = [n for n, e in stg if status(e) == "pending" and n not in planned]
+    if active:
+        run, at = "running", (running[0] if running else None)
+    elif running:
+        run, at = "ended", running[0]
+    elif halt.get("kind") == "stopped_by_owner":
+        run, at = "stopped", halt.get("stage")
+    elif halt.get("kind") == "stopped_on_limit":
+        run, at = "limit", halt.get("stage")
+    elif halt.get("kind") == "failed":
+        run, at = "failed", halt.get("stage")
+    elif halt:
+        run, at = "unfinished", halt.get("stage")
+    else:
+        for want, k in (("failed", "failed"), ("stopped", "stopped"), ("stopped_on_limit", "limit")):
+            hit = [n for n, e in stg if status(e) == want]
+            if hit:
+                run, at = k, hit[0]
+                break
+        else:
+            if pend:
+                run, at = "unfinished", pend[0]
+    any_wrote = any(stage_wrote(e) is True for _n, e in stg)
+    if F or any(_write_bad(w) for w in W):
+        saves = "error"
+    elif U or any(not w.get("sha1_after") for w in W):
+        saves = "unreadable"
+    elif W:
+        saves = "ok"
+    else:
+        saves = "none"
+    ae = dict(stg).get("audit")
+    audit, ac = "none", None
+    if isinstance(ae, dict) and status(ae) == "done":
+        ac = audit_counts(ae.get("data"))
+        if not ac or not ac.get("n") or ac.get("match") is None:
+            audit = "unknown"
+        elif ac.get("mismatch"):
+            audit = "wrong"
+        elif ac.get("mismatch") is None or ac["match"] * 5 < ac["n"] * 4:
+            audit = "unverified"          # a mismatch count that is not recorded is unknown, not zero; under 80% matched is too little to call checked
+        else:
+            audit = "ok"
+    elif isinstance(ae, dict) and status(ae) in ("running", "failed", "stopped", "stopped_on_limit"):
+        audit = "unknown"
+    step_moved = any(isinstance(e.get("kb_sha1_before"), str) and isinstance(e.get("kb_sha1_after"), str) and e["kb_sha1_before"] != e["kb_sha1_after"]
+                     and status(e) != "running" for _n, e in stg)
+    outside = bool(dc is True and not W and not any_wrote and not F and not U and not step_moved)
+    if dc is True or W or any_wrote:
+        nothing = "kept"
+    elif dc is False and not F and not U:
+        nothing = "none"
+    else:
+        nothing = "unknown"
+    look_only = look and nothing != "kept"        # a run that wrote and was later resumed look-only is not a look-only run
+    if run == "running":
+        tone = "run"
+    elif run == "failed":
+        tone = "bad"
+    elif run in ("ended", "stopped", "limit", "unfinished"):
+        tone = "warn"
+    elif saves == "error":
+        tone = "warn" if dc is True else "bad"
+    elif saves == "unreadable" or audit in ("wrong", "unverified") or outside:
+        tone = "warn"
+    else:
+        tone = "ok"
+    labels = {"running": "Running", "ended": "Ended unexpectedly", "stopped": "Stopped", "limit": "Paused", "failed": "Failed", "unfinished": "Not finished"}
+    if run != "finished":
+        label = labels[run]
+    elif saves == "error":
+        label = "Save error"
+    elif saves == "unreadable":
+        label = "Record unreadable"
+    elif audit == "wrong":
+        label = "Audit found a problem"
+    elif audit == "unverified":
+        label = "Audit incomplete"
+    elif look_only:
+        label = "Look only finished"
+    else:
+        label = "Finished"
+    summary, steps = None, []
+    for name in ("specs", "brochures", "reviews", "text", "saved", "audit"):
+        nf = [f for f in F if f["stage"] == name]
+        bad = [w for w in W if w["stage"] == name and _write_bad(w)]
+        if not nf and bad:
+            steps.append(name)
+            summary = (summary + " " if summary else "") + "%s: a save's after-write check did not pass." % SHORT_OF.get(name, name)
+            continue
+        if not nf:
+            continue
+        steps.append(name)
+        total = nf[-1].get("attempts") or len(nf)
+        mine = [w for w in W if w["stage"] == name and w.get("last")]
+        bits = ["%s: %s reported an error." % (SHORT_OF.get(name, name), _plural(len(nf), "attempt"))]
+        if any(f.get("last") for f in nf):
+            bits.append("The attempt failed." if total == 1 else "The last attempt also failed.")
+        elif mine and not mine[-1].get("sha1_after"):
+            bits.append("The last attempt did not record its result.")
+        elif mine and mine[-1].get("sha1_before") != mine[-1].get("sha1_after"):
+            bits.append("The last attempt saved its changes.")
+        elif mine:
+            bits.append("The %s found nothing left to save." % (ORDINAL.get(total, "last attempt") if total in ORDINAL else "last attempt"))
+        summary = (summary + " " if summary else "") + " ".join(bits)
+    if summary and ac and ac.get("n") and ac.get("match") is not None:
+        summary += " The check matched %s of %s." % ("{:,}".format(ac["match"]), "{:,}".format(ac["n"]))
+    todo = []
+    pe = dict(stg).get("pr")
+    pd = pe.get("data") if isinstance(pe, dict) and isinstance(pe.get("data"), dict) else {}
+    if isinstance(pe, dict) and status(pe) == "done" and isinstance(pd.get("url"), str) and pd["url"].startswith("https://"):
+        todo.append({"kind": "pr", "n": pr_number(pd["url"]), "url": pd["url"]})
+    ie = dict(stg).get("images")
+    need = _count((ie.get("data") or {}).get("need_human")) if isinstance(ie, dict) and status(ie) == "done" and isinstance(ie.get("data"), dict) else None
+    if need:
+        todo.append({"kind": "photos", "n": need, "step": "images"})
+    items, first = 0, None
+    for n, e in stg:
+        c = _count((e.get("data") or {}).get("review_items")) if isinstance(e.get("data"), dict) and status(e) in ("done", "stopped_on_limit") else None
+        if c:
+            items += c
+            first = first or n
+    if items:
+        todo.append({"kind": "review", "n": items, "step": first})
+    return {"run": run, "at": at, "db_changed": dc, "saves": saves, "audit": audit, "audit_counts": ac, "nothing_saved": nothing, "outside": outside,
+            "tone": tone, "label": label, "summary": summary, "error_steps": steps, "look": look_only, "todo": todo,
+            "pending": pend[:1]}
+
+
 class Panel:
     def __init__(self, cfg, spawn=None):
         self.cfg, self.token, self.port = cfg, secrets.token_urlsafe(24), None
@@ -455,6 +898,8 @@ class Panel:
         self._busy = (0, None)         # (checked at, message or None)
         self._jcache = {}
         self._chcache = {}
+        self._mcache = {}      # llm_calls.jsonl -> model names, by (mtime, size)
+        self._acache = {}      # changeset.json -> added models, by (mtime, size)
         self.server = None
 
     # ---- paths
@@ -659,18 +1104,66 @@ class Panel:
             out["writes"] = rec
         return out
 
-    def run_gates(self, label):
-        """Safety-gate facts of one update from its sub-runs' run.json, kept per stage: numbers cross-checked, every write record, every
-        failed write (named by its stage), and verify batches that did not run. Fields of the wrong type are ignored."""
-        verify = {"n": 0, "match": 0, "mismatch": 0}
-        seen, unverified, writes, failures, gates_ok, unreadable = False, 0, [], [], None, []
-        for name in ("specs", "brochures", "reviews", "text", "saved", "audit"):
-            path = os.path.join(self.runs, "%s_%s" % (label, name), "run.json")
-            rj = self._jread(path)
-            if not isinstance(rj, dict):
-                if os.path.exists(path):
-                    unreadable.append(name)
+    def attempt_dirs(self, label, name):
+        """The folders of every attempt of a stage, in order: `<label>_<stage>`, `_2`, `_3` ... (never `_stopped_*`). Each must be a direct
+        child of runs_dir after symlinks are resolved."""
+        root = os.path.realpath(self.runs)
+        try:
+            names = os.listdir(self.runs)
+        except OSError:
+            return []
+        rx = re.compile(r"^%s_%s(?:_(\d+))?$" % (re.escape(label), re.escape(name)))
+        found = []
+        for n in names:
+            m = rx.match(n)
+            if not m:
                 continue
+            full = os.path.realpath(os.path.join(self.runs, n))
+            if os.path.dirname(full) == root and os.path.isdir(full):
+                found.append((int(m.group(1)) if m.group(1) else 1, n, full))
+        return sorted(found)
+
+    def run_gates(self, label, st=None):
+        """Safety-gate facts of one update from every attempt of its sub-runs' run.json: numbers cross-checked (from each stage's last readable
+        attempt), every write record and every failed write (each named by its stage and attempt folder), and verify batches that did not run.
+        Fields of the wrong type are ignored. `db_changed` is the run-level answer (see db_changed())."""
+        verify = {"n": 0, "match": 0, "mismatch": 0}
+        seen, unverified, writes, failures, gates_ok, unreadable, unreadable_runs = False, 0, [], [], None, [], []
+        for name in ("specs", "brochures", "reviews", "text", "saved", "audit"):
+            last, new_w, new_f = None, [], []
+            for no, folder, full in self.attempt_dirs(label, name):
+                path = os.path.join(full, "run.json")
+                rj = self._jread(path)
+                if not isinstance(rj, dict):
+                    if os.path.exists(path):
+                        if name not in unreadable:
+                            unreadable.append(name)
+                        unreadable_runs.append(folder)
+                    continue
+                last = (no, folder, rj)
+                w = rj.get("write")
+                if isinstance(w, dict):
+                    new_w.append({"stage": name, "attempt": folder, "attempt_no": no, "sha1_before": w.get("sha1_before"), "sha1_after": w.get("sha1_after"),
+                                   "backup": os.path.basename(str(w["backup"])) if w.get("backup") else None,
+                                   "integrity_check": w.get("integrity_check"), "prod_equals_staging": w.get("prod_equals_staging"),
+                                   "rows": w.get("rows") if isinstance(w.get("rows"), int) else None})
+                if isinstance(rj.get("stopped"), str) and rj["stopped"].startswith("write stopped"):
+                    new_f.append({"stage": name, "attempt": folder, "attempt_no": no, "message": rj["stopped"][:200]})
+            if last is not None:
+                # `last`: the stage's last readable attempt. `final`: the attempt the checklist judges: the last one when it failed, else the last
+                # one that saved something (fingerprint changed), else the last one.
+                saved = [w["attempt_no"] for w in new_w if isinstance(w["sha1_before"], str) and isinstance(w["sha1_after"], str) and w["sha1_before"] != w["sha1_after"]]
+                last_failed = any(f["attempt_no"] == last[0] for f in new_f)
+                chosen = last[0] if (last_failed or not saved) else max(saved)
+                for rec in new_w + new_f:
+                    rec["last"] = rec["attempt_no"] == last[0]
+                    rec["final"] = rec["attempt_no"] == chosen
+                    rec["attempts"] = last[0]
+            writes += new_w
+            failures += new_f
+            if last is None:
+                continue
+            rj = last[2]
             batches = rj.get("verify_batches") if isinstance(rj.get("verify_batches"), list) else []
             for b in batches:
                 o = b.get("overall") if isinstance(b, dict) else None
@@ -681,22 +1174,15 @@ class Panel:
                     verify["mismatch"] += o["mismatch"] if isinstance(o.get("mismatch"), int) else 0
                 else:
                     unverified += 1
-            w = rj.get("write")
-            if isinstance(w, dict):
-                writes.append({"stage": name, "sha1_before": w.get("sha1_before"), "sha1_after": w.get("sha1_after"),
-                               "backup": os.path.basename(str(w["backup"])) if w.get("backup") else None,
-                               "integrity_check": w.get("integrity_check"), "prod_equals_staging": w.get("prod_equals_staging"),
-                               "rows": w.get("rows") if isinstance(w.get("rows"), int) else None})
-            if isinstance(rj.get("stopped"), str) and rj["stopped"].startswith("write stopped"):
-                failures.append({"stage": name, "message": rj["stopped"][:200]})
             stg = rj.get("stage")
             if isinstance(stg, dict) and isinstance(stg.get("gates"), dict) and stg["gates"]:
                 ok = all(isinstance(g, dict) and g.get("ok") is True for g in stg["gates"].values())
                 gates_ok = ok if gates_ok is None else (gates_ok and ok)
         return {"verify": verify if seen else None, "unverified_batches": unverified, "writes": writes, "failures": failures,
-                "write": writes[0] if writes else None, "unreadable": unreadable,
+                "write": writes[0] if writes else None, "unreadable": unreadable, "unreadable_runs": unreadable_runs,
                 "write_failed": ("%s: %s" % (SHORT_OF.get(failures[0]["stage"], failures[0]["stage"]), failures[0]["message"])) if failures else None,
-                "gates_ok": gates_ok}
+                "gates_ok": gates_ok, "db_changed": db_changed(st, writes) if st is not None else None}
+
 
     def _change_rows(self, full):
         """(first 5 change lines, total) of one change-set file, cached by (mtime, size); the parsed file is not kept. None if too large."""
@@ -748,20 +1234,216 @@ class Panel:
             total += got[1]
             if got[1] and file is None:
                 file = full
+        dec = None
+        for r in sorted(glob.glob(os.path.join(self.runs, "%s_specs" % label, "REVIEW_*.md"))):
+            full = inside(r)
+            if not full or os.path.getsize(full) > READ_CAP:
+                continue
+            try:
+                heads = [l[3:].strip() for l in open(full, errors="replace") if l.startswith("## ")]
+            except OSError:
+                continue
+            if heads:
+                dec = {"rows": [h[:140] for h in heads[:5]], "total": len(heads), "file": full}
+            break
         if not rows and big:
-            return {"rows": [], "total": None, "file": big, "too_large": True}
-        if not rows:
-            for r in sorted(glob.glob(os.path.join(self.runs, "%s_specs" % label, "REVIEW_*.md"))):
-                full = inside(r)
-                if not full or os.path.getsize(full) > READ_CAP:
-                    continue
-                try:
-                    heads = [l[3:].strip() for l in open(full, errors="replace") if l.startswith("## ")]
-                except OSError:
-                    continue
-                rows, total, file = ["Needs your decision: " + h[:140] for h in heads[:5]], len(heads), full
-                break
-        return {"rows": rows, "total": total, "file": file} if rows else None
+            return {"rows": [], "total": None, "file": big, "too_large": True, "decisions": dec}
+        if not rows and not dec:
+            return None
+        return {"rows": rows, "total": total if rows else None, "file": file, "decisions": dec}
+
+    # ---- sub-runs of an update (v4 facts); every path stays a direct child of runs_dir
+    def sub_dir(self, label, name, entry=None):
+        """The folder of a stage's sub-run: the basename of entry.run_dir when that folder exists in runs_dir (the audit can be
+        `_audit_2`), else `<label>_<stage>`. A folder that resolves outside runs_dir (a symlink) is ignored."""
+        root = os.path.realpath(self.runs)
+        names = []
+        rd = entry.get("run_dir") if isinstance(entry, dict) else None
+        if isinstance(rd, str) and good_label(os.path.basename(rd.rstrip("/"))):
+            names.append(os.path.basename(rd.rstrip("/")))
+        names.append("%s_%s" % (label, name))
+        for n in names:
+            full = os.path.realpath(os.path.join(self.runs, n))
+            if os.path.dirname(full) == root and os.path.isdir(full):
+                return full
+        return None
+
+    def _call_models(self, path):
+        """The model names in a sub-run's llm_calls.jsonl, cached by (mtime, size); None when unreadable or over the cap."""
+        try:
+            st = os.stat(path)
+        except OSError:
+            return None
+        key = (st.st_mtime, st.st_size)
+        hit = self._mcache.get(path)
+        if hit and hit[0] == key:
+            return hit[1]
+        names = None
+        if st.st_size <= CALLS_CAP:
+            found = set()
+            try:
+                with open(path, errors="replace") as f:
+                    for line in f:
+                        try:
+                            m = json.loads(line).get("model")
+                        except (ValueError, AttributeError):
+                            continue
+                        if isinstance(m, str):
+                            found.add(m)
+                names = sorted(found)
+            except OSError:
+                names = None
+        if len(self._mcache) > 100:
+            self._mcache.clear()
+        self._mcache[path] = (key, names)
+        return names
+
+    def sub_info(self, label, name, entry=None):
+        """{"dir", "rj", "models"} of a stage's sub-run ({} when there is none): run.json, and the model names from its llm block
+        (by_model) or else from llm_calls.jsonl."""
+        d = self.sub_dir(label, name, entry)
+        if not d:
+            return {}
+        rj = self._jread(os.path.join(d, "run.json"))
+        rj = rj if isinstance(rj, dict) else None
+        llm = rj.get("llm") if rj and isinstance(rj.get("llm"), dict) else {}
+        by = llm.get("by_model") if isinstance(llm.get("by_model"), dict) else {}
+        models = [k for k, v in by.items() if v]
+        if not models:
+            models = self._call_models(os.path.join(d, "llm_calls.jsonl")) or []
+        return {"dir": d, "rj": rj, "models": models}
+
+    def _added_models(self, path):
+        """[(make, model)] of the add_model ops of a change-set, cached by (mtime, size); None when it is over CARS_CAP or unreadable."""
+        root = os.path.realpath(self.runs)
+        full = os.path.realpath(path)
+        try:
+            if os.path.commonpath([root, full]) != root or not os.path.isfile(full):
+                return None
+            st = os.stat(full)
+        except (OSError, ValueError):
+            return None
+        key = (st.st_mtime, st.st_size)
+        hit = self._acache.get(full)
+        if hit and hit[0] == key:
+            return hit[1]
+        val = None
+        if st.st_size <= CARS_CAP:
+            cs = _read_json(full)
+            if isinstance(cs, dict) and isinstance(cs.get("ops"), list):
+                val = sorted({(o["make"], o["model"]) for o in cs["ops"] if isinstance(o, dict) and o.get("op") == "add_model"
+                              and isinstance(o.get("make"), str) and isinstance(o.get("model"), str)})
+        if len(self._acache) > 20:
+            self._acache.clear()
+        self._acache[full] = (key, val)         # only the pairs are kept, not the parsed file
+        return val
+
+    def cars_added(self, stages, subs, makes=True):
+        """{"total", "variants", "makes": [{"make", "n"}]} for the specs and brochures stages that wrote and added models; None when
+        nothing was added. The makers come from the add_model ops; over the cap or unreadable they are [] but the total comes from stats."""
+        total, variants, vknown, pairs, ok, seen = 0, 0, True, [], True, False
+        for name in ("specs", "brochures"):
+            e = stages.get(name)
+            info = subs.get(name) or {}
+            if not stage_wrote(e) or not info:
+                continue
+            stats = info["rj"].get("stats") if info.get("rj") and isinstance(info["rj"].get("stats"), dict) else {}
+            ops = self._added_models(os.path.join(info["dir"], "changeset.json")) if (makes or _count(stats.get("models_added")) is None) else []
+            added = _count(stats.get("models_added"))
+            if added is None and ops is not None:
+                added = len(ops)
+            if not added:
+                continue
+            seen, total = True, total + added
+            va = _count(stats.get("variants_added"))
+            if va is None:
+                vknown = False
+            else:
+                variants += va
+            if ops is None:
+                ok = False
+            else:
+                pairs += ops
+        if not seen:
+            return None
+        makes = {}
+        for make, _m in (sorted(set(pairs)) if ok else []):
+            makes[make] = makes.get(make, 0) + 1
+        return {"total": total, "variants": variants if vknown else None,
+                "makes": [{"make": k, "n": v} for k, v in sorted(makes.items(), key=lambda kv: (-kv[1], kv[0]))]}
+
+    @staticmethod
+    def blanks_total(stages):
+        """{"filled", "changed", "ready", "ready_changed", "wrote"}: `filled` and `changed` sum only the specs and brochures stages that wrote
+        (None when none wrote, or one of them is unknown); `ready` and `ready_changed` sum the finished stages that did not write (found, not saved)."""
+        sf, sc, rf, rc, wrote, seen_s, seen_r = 0, 0, 0, 0, False, False, False
+        for name in ("specs", "brochures"):
+            e = stages.get(name)
+            if not isinstance(e, dict) or e.get("status") not in ("done", "stopped_on_limit"):
+                continue
+            f, c, _k = _blanks(e)
+            if stage_wrote(e) is True:
+                wrote = seen_s = True
+                sf = None if sf is None or f is None else sf + f
+                sc = None if sc is None or c is None else sc + c
+            else:
+                seen_r = True
+                rf = None if rf is None or f is None else rf + f
+                rc = None if rc is None or c is None else rc + c
+        return {"filled": sf if seen_s else None, "changed": sc if seen_s else None, "ready": rf if seen_r else None,
+                "ready_changed": rc if seen_r else None, "wrote": wrote}
+
+    def saved_by_step(self, stages, subs):
+        """One row per finished data step, from its stage record: {stage, wrote, cars, variants, blanks, changed, entries}; None fields are left out."""
+        out = []
+        for name in ("specs", "brochures", "reviews", "text", "saved"):
+            e = stages.get(name)
+            if not isinstance(e, dict) or e.get("status") not in ("done", "stopped_on_limit"):
+                continue
+            d = e.get("data") if isinstance(e.get("data"), dict) else {}
+            row = {"stage": name, "wrote": stage_wrote(e) is True}
+            if name in ("specs", "brochures"):
+                f, c, _k = _blanks(e)
+                stats = ((subs.get(name) or {}).get("rj") or {}).get("stats")
+                stats = stats if isinstance(stats, dict) else {}
+                row.update(blanks=f, changed=c, cars=_count(stats.get("models_added")) or None, variants=_count(stats.get("variants_added")) if _count(stats.get("models_added")) else None)
+            else:
+                row["entries"] = _count(d.get("ops"))
+            if any(v is not None for k, v in row.items() if k not in ("stage", "wrote")):
+                out.append({k: v for k, v in row.items() if v is not None})
+        return out
+
+    @staticmethod
+    def span_of(st, stages):
+        """{"work_seconds", "wall_seconds", "resumes"}: the sum of the stage seconds, created to the last finish, and how many times it was resumed."""
+        secs = [e["seconds"] for e in stages.values() if isinstance(e.get("seconds"), (int, float)) and not isinstance(e.get("seconds"), bool)]
+        fin = [e["finished"] for e in stages.values() if isinstance(e.get("finished"), str)]
+        wall = None
+        try:
+            if fin and isinstance(st.get("created"), str):
+                fmt = "%Y-%m-%dT%H:%M:%SZ"
+                wall = max(0, int((datetime.strptime(max(fin), fmt) - datetime.strptime(st["created"], fmt)).total_seconds()))
+        except ValueError:
+            wall = None
+        return {"work_seconds": round(sum(secs), 1) if secs else None, "wall_seconds": wall,
+                "resumes": len(st["resumes"]) if isinstance(st.get("resumes"), list) else 0}
+
+    @staticmethod
+    def variants_of(stages, subs):
+        """{"before", "after"} variant counts from the first and last sub-run coverage of this update (after only from a stage that wrote)."""
+        before, after = None, None
+        for name in SUB_STAGES:
+            info = subs.get(name) or {}
+            rj = info.get("rj") or {}
+            cb = rj.get("coverage_before") if isinstance(rj.get("coverage_before"), dict) else {}
+            if before is None and _n(cb.get("variants")) is not None:
+                before = cb["variants"]
+            e = stages.get(name)
+            wrote = isinstance(e, dict) and bool(stage_wrote(e))
+            ca = rj.get("coverage_after") if isinstance(rj.get("coverage_after"), dict) else {}
+            if wrote and _n(ca.get("variants")) is not None:
+                after = ca["variants"]
+        return {"before": before, "after": after} if before is not None or after is not None else None
 
     # ---- /api/progress
     def progress(self, label=None):
@@ -772,34 +1454,42 @@ class Panel:
         st = self.state(label)
         if st is None:
             raise Bad(404, "no such update")
+        raw = st.get("stages") or {}
+        planned = planned_skips(st.get("opts"))
+        subs = {n: self.sub_info(label, n, raw.get(n)) for n in SUB_STAGES}
         stages = []
-        for name, e in sorted((st.get("stages") or {}).items(), key=lambda kv: kv[1].get("num", 99)):
+        for name, e in sorted(raw.items(), key=lambda kv: kv[1].get("num", 99)):
             info = STAGE_INFO.get(name) or {}
             chips = []
             if e.get("status") in ("done", "stopped_on_limit"):
                 checked = None
-                if name in ("reviews", "text"):
-                    checked = (parse_inner(os.path.join(self.runs, "%s_%s" % (label, name), "run.log"), name) or {}).get("total")
+                sd = (subs.get(name) or {}).get("dir")
+                if name in ("reviews", "text") and sd:
+                    checked = (parse_inner(os.path.join(sd, "run.log"), name) or {}).get("total")
                 chips = stage_chips(name, e.get("data"), checked)
             warns = [w for w in (e.get("warnings") if isinstance(e.get("warnings"), list) else []) if isinstance(w, str)][:6]
+            facts = stage_facts(name, e, subs.get(name), skipped=e.get("status") == "pending" and name in planned, look=bool((st.get("opts") or {}).get("no_write")))
             stages.append({"num": e.get("num"), "name": name, "title": e.get("title"), "status": e.get("status"),
                            "started": e.get("started"), "finished": e.get("finished"), "seconds": e.get("seconds"),
                            "result": _plain_result(e.get("result")), "kb_sha1_before": e.get("kb_sha1_before"),
                            "kb_sha1_after": e.get("kb_sha1_after"), "run_dir": e.get("run_dir"),
                            "phase": info.get("phase"), "short": info.get("short"), "desc": info.get("desc"),
-                           "markers": info.get("markers", []), "chips": chips, "warnings": warns})
+                           "markers": info.get("markers", []), "chips": chips, "warnings": warns,
+                           "tile": facts["tile"], "facts": facts["facts"], "tools": facts["tools"], "counts": facts["counts"],
+                           "wrote": stage_wrote(e)})
         running = next((s for s in stages if s["status"] == "running"), None)
         inner, sublog = None, None
         if running:
-            sub = os.path.join(self.runs, "%s_%s" % (label, running["name"]), "run.log")
+            sub = os.path.join((subs.get(running["name"]) or {}).get("dir") or os.path.join(self.runs, "%s_%s" % (label, running["name"])), "run.log")
             if os.path.exists(sub):
                 sublog = sub
             inner = {"stage": running["name"], "elapsed": _secs_since(running["started"]), "last_line": (tail(sub, 1) or [None])[0] if sublog else None,
                      "stop_scope": "model" if running["name"] in MODEL_STOP_STAGES else "stage"}
             if sublog:
                 inner.update(parse_inner(sub, running["name"], (st.get("opts") or {}).get("max_models")))
-            if inner.get("phase") in (None, "models"):
-                inner["eta_seconds"] = eta_seconds(inner.get("done"), inner.get("total"), inner.get("elapsed"))
+            if inner.get("phase") in (None, "models") or (running["name"] == "audit" and inner.get("phase") == "verify"):
+                inner["eta_seconds"] = eta_seconds(inner.get("vdone") if inner.get("phase") == "verify" else inner.get("done"),
+                                                   inner.get("vtotal") if inner.get("phase") == "verify" else inner.get("total"), inner.get("elapsed"))
         if sublog:
             log = tail(sublog, 200)
         else:
@@ -813,19 +1503,25 @@ class Panel:
             if r:
                 review = r[0]
         summ_info = summarize_update(st)
-        return {"label": st.get("label"), "created": st.get("created"), "opts": st.get("opts"), "halt": st.get("halt"),
+        gates = self.run_gates(label, st)
+        out = {"label": st.get("label"), "created": st.get("created"), "opts": st.get("opts"), "halt": st.get("halt"),
                 "kb_sha1_start": st.get("kb_sha1_start"), "stages": stages, "inner": inner, "log": log,
                 "phases": PHASES, "stage_info": STAGE_INFO, "elapsed_run": _secs_since(st.get("created")),
                 "summary_info": summ_info,
                 "active": label == active, "stop_requested": os.path.exists(os.path.join(d, update.STOP_FILE)),
                 "summary_path": summ if os.path.exists(summ) else None, "review_path": review,
-                "gates": self.run_gates(label), "changes": self.changes(label)}
+                "gates": gates, "changes": self.changes(label), "verdict": verdict(st, gates, label == active),
+                "cars": self.cars_added(raw, subs), "totals": self.blanks_total(raw), "saved_by_step": self.saved_by_step(raw, subs),
+                "span": self.span_of(st, raw), "variants": self.variants_of(raw, subs), "replayable": replayable(st)}
+        out["db_changed"] = gates["db_changed"]
+        return out
 
     # ---- /api/history
     def history(self):
         """One row per update; the `<label>_<stage>` sub-runs of an update are folded into its row (listed in "sub_runs").
         A sub-run whose update folder is gone is still listed, marked "sub_run": true."""
         rows, runs_rows, updates = [], [], set()
+        _lk, active = self.active()
         if os.path.isdir(self.runs):
             for d in os.listdir(self.runs):
                 p = os.path.join(self.runs, d)
@@ -855,15 +1551,24 @@ class Panel:
                         elif k == "pending" and n in planned_skips(o):
                             k = "skipped"
                         grid.append({"num": e.get("num"), "name": n, "status": k})
+                    raw = st.get("stages") or {}
+                    subs = {n: self.sub_info(d, n, raw.get(n)) for n in SUB_STAGES}
+                    gates = self.run_gates(d, st)
+                    vd = verdict(st, gates, d == active)
+                    specs_data = (raw.get("specs") or {}).get("data") if isinstance((raw.get("specs") or {}).get("data"), dict) else {}
+                    pr_url = ((raw.get("pr") or {}).get("data") or {}).get("url") if isinstance((raw.get("pr") or {}).get("data"), dict) else None
                     rows.append({"kind": "update", "label": d, "created": st.get("created"),
                                  "mode": ("look-only" if o.get("no_write") else "write") + (", quick" if o.get("quick") else ""),
                                  "mode_word": "Look only" if o.get("no_write") else "Writes",
                                  "status": (st.get("halt") or {}).get("kind") or ("incomplete" if pend else "finished"),
-                                 "outcome": info["outcome"], "tone": info["tone"], "kb_unchanged": info["kb_unchanged"],
+                                 "outcome": info["outcome"], "tone": vd["tone"], "kb_unchanged": info["kb_unchanged"],
+                                 "verdict": vd, "cars": self.cars_added(raw, subs, makes=False), "totals_n": self.blanks_total(raw), "saved_by_step": self.saved_by_step(raw, subs),
+                                 "found": _count(specs_data.get("new_models")), "pr": pr_number(pr_url) if isinstance(pr_url, str) else None,
+                                 "span": self.span_of(st, raw),
                                  "kb_start": st.get("kb_sha1_start"), "kb_end": ends[-1] if ends else None, "sub_runs": [],
                                  "summary": summ if os.path.exists(summ) else None, "duration": dur, "totals": info["totals"],
-                                 "wrote": any(isinstance(e.get("data"), dict) and bool(e["data"].get("wrote")) for e in stg), "write_failed": False,
-                                 "grid": grid})
+                                 "wrote": any(isinstance(e.get("data"), dict) and bool(e["data"].get("wrote")) for e in stg), "write_failed": vd["saves"] == "error", "db_changed": vd["db_changed"],
+                                 "grid": grid, "replayable": replayable(st), "work": self.span_of(st, st.get("stages") or {})["work_seconds"]})
                     continue
                 rj = self._jread(os.path.join(p, "run.json"))
                 if isinstance(rj, dict):
@@ -1118,779 +1823,44 @@ def serve(cfg, port=8765, open_browser=True, echo=print, panel=None):
     return 0
 
 
+
 # ------------------------------------------------------------------ the page
-PAGE = r'''<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CarRec knowledge-base pipeline</title>
-<style>
-:root{color-scheme:light;
-  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-  --bg:#f7f5f0;--surface:#fff;--surface-2:#efebe3;--ink:#17181c;--ink-2:#44474f;--ink-3:#5b5e66;--line:#e2ddd2;--line-strong:#cbc5b8;--field:#8a8477;
-  --accent:#b4410f;--accent-hover:#983509;--accent-ink:#fff;--accent-soft:#fbeadf;--accent-text:#933208;
-  --good:#1d6b40;--good-soft:#e1f1e7;--good-ink:#fff;--warn:#6e5410;--warn-soft:#f6f0e1;--warn-line:#a37f1c;--danger:#a3241c;--danger-soft:#fbe6e3;
-  --focus:#1f5fd6;--neutral:#666970;--btn:#17181c;--btn-ink:#f7f5f0;--btn-hover:#34363c;--pulse:rgb(180 65 15/.28)}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;
-  --bg:#121316;--surface:#1b1d21;--surface-2:#25272c;--ink:#f2f0eb;--ink-2:#cdc9c1;--ink-3:#a29f97;--line:#2e3036;--line-strong:#44474e;--field:#7a7d85;
-  --accent:#f08a4b;--accent-hover:#f5a271;--accent-ink:#1c0e05;--accent-soft:rgb(240 138 75/.14);--accent-text:#f6ad80;
-  --good:#6fd09b;--good-soft:rgb(111 208 155/.13);--good-ink:#06210f;--warn:#e8cf8c;--warn-soft:rgb(230 196 110/.12);--warn-line:#a68a3e;--danger:#f3a097;--danger-soft:rgb(243 160 151/.12);
-  --focus:#8fb4ff;--neutral:#9a9da5;--btn:#f2f0eb;--btn-ink:#17181c;--btn-hover:#d8d4cb;--pulse:rgb(240 138 75/.34)}}
-*,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:.9375rem;font-weight:400;line-height:1.5;font-variant-numeric:tabular-nums;caret-color:var(--accent);-webkit-font-smoothing:antialiased}
-::selection{background:var(--accent-soft);color:var(--ink)}
-*{scrollbar-color:var(--line-strong) transparent}
-h1,h2,h3,p,ul,ol,dl,dd{margin:0}ul,ol{padding:0;list-style:none}
-h1,h2,h3{text-wrap:balance}p{text-wrap:pretty}
-a{color:var(--accent-text);text-underline-offset:.2em}a:hover{color:var(--accent-hover)}
-button,input,select{font:inherit;color:inherit}
-:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}
-code,.mono{font-family:var(--mono);font-size:.8125rem}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.ic{width:1em;height:1em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.15em}
-.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
-.small{font-size:.8125rem}.muted{color:var(--ink-2)}
-/* hero */
-header{border-bottom:1px solid var(--line)}
-.herotop{display:flex;gap:24px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;padding-top:24px}
-h1{font-size:1.5rem;font-weight:700;letter-spacing:-.01em;line-height:1.25}
-.purpose{margin-top:6px;color:var(--ink-2);max-width:68ch}
-.heroact{display:flex;gap:12px;align-items:center}
-.kbline{margin-top:8px;color:var(--ink-2);font-size:.8125rem}
-.proof{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px 32px;margin:20px 0 4px}
-.proof[hidden]{display:none}
-.stat{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px}
-.stat dd{font-size:1.5rem;font-weight:700;line-height:1.2;letter-spacing:-.01em}
-.stat dt{font-size:.8125rem;color:var(--ink-2);line-height:1.35}
-nav{display:flex;gap:4px;margin-top:12px}
-nav button{background:none;border:0;border-bottom:3px solid transparent;padding:8px 16px;min-height:40px;color:var(--ink-2);cursor:pointer;border-radius:6px 6px 0 0;font-weight:600}
-nav button:hover{color:var(--ink);background:var(--surface-2)}
-nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
-main{padding:24px 0 64px}
-[hidden]{display:none!important}
-.banner{background:var(--danger-soft);color:var(--danger);border:1px solid var(--danger);border-radius:10px;padding:10px 14px;margin:0 0 16px}
-h2{font-size:1.125rem;font-weight:700;line-height:1.3}
-/* buttons and fields */
-.btn{display:inline-flex;gap:8px;align-items:center;justify-content:center;border:1px solid var(--field);background:var(--surface);border-radius:10px;padding:8px 16px;min-height:40px;cursor:pointer;font-weight:600}
-.btn:hover{background:var(--surface-2)}
-.btn.primary{background:var(--btn);border-color:var(--btn);color:var(--btn-ink)}
-.btn.primary:hover{background:var(--btn-hover)}
-.btn.calm{background:var(--good);border-color:var(--good);color:var(--good-ink)}
-.btn.warnbtn{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.btn.warnbtn:hover{background:var(--accent-hover)}
-.btn:disabled{opacity:.55;cursor:not-allowed}
-.btn:active,.pill:active{transform:scale(.97)}
-@media (prefers-reduced-motion:reduce){.btn:active,.pill:active{transform:none}}
-@media (pointer:coarse){.pill,.linkbtn,.ck,details summary,#links a{min-height:44px}#links a{display:inline-flex;align-items:center}}
-.linkbtn{background:none;border:0;padding:2px 4px;min-height:24px;color:var(--accent-text);cursor:pointer;text-decoration:underline;text-underline-offset:.2em;font-weight:600}
-.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
-input[type=text],input[type=number]{padding:8px 10px;min-height:40px;border:1px solid var(--field);border-radius:8px;background:var(--surface);max-width:280px}
-input[type=checkbox],input[type=radio]{width:18px;height:18px;margin:0;accent-color:var(--accent);flex:none}
-.ck{display:flex;gap:8px;align-items:center;min-height:28px;cursor:pointer}
-.hint{color:var(--ink-2);font-size:.8125rem}
-.risk{display:flex;gap:6px;align-items:flex-start;color:var(--warn);font-size:.8125rem;margin:0 0 0 26px}
-.risk .ic{margin-top:.2em}
-/* layout of the Run view */
-.runlayout{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
-@media (min-width:900px){.runlayout{grid-template-areas:"card" "rail" "stages" "side"}
-  #railwrap{grid-area:rail}#runcard{grid-area:card}#stagescol{grid-area:stages}#sidecol{grid-area:side}}
-@media (min-width:1200px){.runlayout{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);grid-template-areas:"card side" "rail side" "stages side";grid-template-rows:auto auto 1fr;align-items:start}}
-#railwrap{container-type:inline-size}
-.sidecard{border-top:1px solid var(--line);padding-top:16px;margin-bottom:24px}
-.sidecard h2{margin-bottom:10px}
-/* run card */
-#runcard{border:1px solid var(--line-strong);border-radius:14px;background:var(--surface);padding:24px}
-.cardtop{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
-.badge{display:inline-flex;gap:8px;align-items:center;padding:4px 12px;border-radius:99px;font-size:.8125rem;font-weight:700;border:1px solid}
-.badge.look{background:var(--good-soft);color:var(--good);border-color:var(--good)}
-.badge.write{background:var(--warn-soft);color:var(--warn);border-color:var(--warn-line)}
-.sentence{font-size:2rem;font-weight:600;line-height:1.2;letter-spacing:-.015em;margin-top:14px;overflow-wrap:anywhere;text-wrap:balance}
-.sentence:focus{outline:none}
-.runid{margin-top:6px;color:var(--ink-2);font-size:.8125rem}
-.cardnote{margin-top:10px;color:var(--ink-2);max-width:68ch}
-.bar{height:10px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin-top:18px}
-.bar i{display:block;height:100%;width:100%;background:var(--accent);border-radius:99px;transform-origin:left center;transform:scaleX(0);transition:transform .6s cubic-bezier(.2,.7,.2,1)}
-.times{margin-top:10px;color:var(--ink-2)}
-.actions{margin-top:20px}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
-.chip{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line);font-size:.8125rem;font-weight:600;color:var(--ink-2)}
-.fpline{margin-top:14px;color:var(--ink-2);font-size:.8125rem;overflow-wrap:anywhere}
-.viewing{display:flex;gap:10px;align-items:center;margin-bottom:12px;color:var(--ink-2)}
-/* flow rail */
-.rail{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
-.rsrc,.rout{display:flex;flex-wrap:wrap;gap:6px 14px;align-content:flex-start}
-.rsrc .ic{display:none}
-@container (min-width:1000px){.rail{grid-template-columns:128px minmax(0,1fr) 156px;gap:20px}.rsrc,.rout{flex-direction:column;flex-wrap:nowrap;padding-top:32px}.rsrc .ic{display:inline-block}}
-.rsrc li,.rout li{display:flex;gap:8px;align-items:center;color:var(--ink-2);font-size:.8125rem;line-height:1.3;font-weight:600}
-.rout li small{display:block;font-size:.8125rem;font-weight:400;color:var(--ink-3)}
-.rhead{font-size:.8125rem;font-weight:700;color:var(--ink);line-height:30px}
-.rflow{display:grid;grid-template-columns:1fr;gap:12px;position:relative}
-@container (min-width:700px){.rflow{grid-template-columns:repeat(3,minmax(0,1fr)) 92px minmax(0,1fr);gap:10px}
-  .rflow::before{content:"";position:absolute;left:0;right:0;top:15px;height:2px;background:var(--line-strong)}
-  .rflow::after{content:"";position:absolute;right:-2px;top:9px;border:7px solid transparent;border-left:9px solid var(--line-strong);border-right:0}}
-.rseg h3,.rgate h3{position:relative;display:inline-block;background:var(--bg);padding:0 8px 0 0;font-size:.8125rem;font-weight:700;line-height:30px;color:var(--ink)}
-.rseg ol{display:grid;gap:6px;margin-top:6px}
-.rgate{text-align:center;position:relative}
-.rgate h3{padding:0 6px}
-.gate{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:6px;padding:10px 6px;border:2px solid var(--ink-2);border-radius:12px;background:var(--surface);color:var(--ink)}
-.gate .ic{width:28px;height:28px}
-.gate small{font-size:.8125rem;line-height:1.25;color:var(--ink-2)}
-.gate .gst{overflow-wrap:anywhere;font-size:.8125rem;font-weight:700;line-height:1.25}
-.gate[data-s=na]{border-style:dashed}
-.gate[data-s=ok]{border-color:var(--good);background:var(--good-soft)}.gate[data-s=ok] .ic{color:var(--good)}
-.gate[data-s=bad]{border-color:var(--danger);background:var(--danger-soft)}.gate[data-s=bad] .ic{color:var(--danger)}
-.pill{display:grid;grid-template-columns:16px minmax(0,1fr);grid-template-areas:"ic pt" ". pd";column-gap:6px;row-gap:1px;align-items:start;width:100%;min-height:32px;padding:4px 8px;border:1px solid var(--field);border-radius:8px;background:var(--surface);color:var(--ink);text-align:left;cursor:pointer;font-size:.8125rem;line-height:1.25}
-.pill:hover{background:var(--surface-2)}
-.pill .ic{width:16px;height:16px;grid-area:ic;margin-top:1px}
-.pill .pt{grid-area:pt;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:manual;text-wrap:balance}
-#links a,#changeslink a,.viewing a{display:inline-flex;align-items:center;min-height:24px;padding:0 4px}
-.pill .pn{color:var(--ink-2);font-weight:700;margin-right:4px}
-.pill .pd{grid-area:pd;color:var(--ink-2);font-size:.8125rem;font-variant-numeric:tabular-nums}.pill .pd:empty{display:none}
-.pill[data-s=pending] .ic{color:var(--neutral)}
-.pill[data-s=done]{background:var(--good-soft);border-color:var(--good)}.pill[data-s=done] .ic{color:var(--good)}
-.pill[data-s=running]{border:2px solid var(--accent);padding:3px 7px;background:var(--accent-soft);color:var(--accent-text);font-weight:600;animation:pulse 1.8s ease-in-out infinite}
-.pill[data-s=failed]{border-color:var(--danger);background:var(--danger-soft)}.pill[data-s=failed] .ic{color:var(--danger)}
-.pill[data-s=stopped],.pill[data-s=stopped_on_limit]{border-color:var(--warn-line);background:var(--warn-soft)}.pill[data-s=stopped] .ic,.pill[data-s=stopped_on_limit] .ic{color:var(--warn)}
-.pill[data-s=skipped]{border-style:dashed;background:transparent;color:var(--neutral)}
-.pill[data-s=skipped] .pl{text-decoration:line-through}.pill[data-s=skipped] .ic{color:var(--neutral)}
-@keyframes pulse{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 4px var(--pulse)}}
-@media (prefers-reduced-motion:reduce){.pill[data-s=running]{animation:none}.bar i{transition:none}}
-.storytoggle{display:flex;gap:12px;align-items:center;margin-top:12px;flex-wrap:wrap}
-.story{display:grid;gap:12px;margin-top:12px;grid-template-columns:minmax(0,1fr)}
-@container (min-width:700px){.story{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.story li{display:grid;gap:2px;align-content:start;padding-top:10px;border-top:2px solid var(--line-strong)}
-.story b{font-weight:700}
-.story span{color:var(--ink-2)}
-/* stage list */
-#stages li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--line);scroll-margin-top:12px}
-#stages li:target,#stages li.flash{background:var(--accent-soft);border-radius:8px}
-#stages li>.ic{width:22px;height:22px;margin-top:2px}
-#stages .t{font-weight:600}#stages .st{color:var(--ink-2)}
-#stages .meta{color:var(--ink-2);font-size:.8125rem;text-align:right;white-space:nowrap}
-#stages .desc{color:var(--ink-2);margin-top:2px}
-#stages .chips{margin-top:6px}
-#stages details{margin-top:6px;color:var(--ink-2)}
-#stages details summary{cursor:pointer;font-weight:600;min-height:24px;font-size:.8125rem}
-#stages details p{margin-top:4px;overflow-wrap:anywhere}
-#stages li.fold{grid-template-columns:24px minmax(0,1fr);color:var(--ink-2)}
-.warns{margin-top:6px}.warns li{display:flex!important;gap:6px;color:var(--warn);overflow-wrap:anywhere;border:0!important;padding:0!important}
-.warns .ic{margin-top:.25em}
-.s-pending>.ic,.s-skipped>.ic{color:var(--neutral)}
-.s-running>.ic{color:var(--accent-text)}.s-done>.ic{color:var(--good)}.s-failed>.ic{color:var(--danger)}.s-stopped>.ic,.s-stopped_on_limit>.ic{color:var(--warn)}
-.stageshead{display:flex;gap:12px;align-items:baseline;justify-content:space-between;margin-bottom:4px}
-/* side column */
-.gates li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:0 8px;padding:6px 0}
-.gates .ic{width:20px;height:20px;margin-top:1px}
-.gates .sub{grid-column:2;color:var(--ink-2);font-size:.8125rem;overflow-wrap:anywhere}
-.gates [data-s=unk] .ic{color:var(--warn)}.gates [data-s=ok] .ic{color:var(--good)}.gates [data-s=bad] .ic{color:var(--danger)}.gates [data-s=run] .ic{color:var(--accent-text)}
-.gates [data-s=wait] .ic,.gates [data-s=na] .ic{color:var(--neutral)}
-.gates [data-s=na]>span:nth-child(2){color:var(--ink-2)}
-.changes li{padding:4px 0;overflow-wrap:anywhere}
-.logd summary{cursor:pointer;font-weight:700;font-size:1.125rem;min-height:28px}
-.logbar{display:flex;gap:16px;align-items:center;margin-top:8px}
-#log{font-family:var(--mono);font-size:.8125rem;line-height:1.45;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;height:280px;overflow:auto;white-space:pre-wrap;word-break:break-word;margin-top:8px}
-#log .bad{color:var(--danger);font-weight:600}
-/* history */
-.histsum{margin:6px 0 16px;color:var(--ink-2);font-size:1.125rem}
-.tablewrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse}
-th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
-th{color:var(--ink-2);font-weight:600;font-size:.8125rem}
-td.when{white-space:nowrap}td.when .linkbtn{padding-left:0}
-.grid{display:flex;gap:2px;flex-wrap:nowrap}
-.sq{display:inline-flex;width:16px;height:16px;align-items:center;justify-content:center}
-.sq .ic{width:16px;height:16px}
-.sq[data-s=done]{color:var(--good)}.sq[data-s=failed]{color:var(--danger)}.sq[data-s=stopped],.sq[data-s=stopped_on_limit]{color:var(--warn)}.sq[data-s=pending],.sq[data-s=skipped],.sq[data-s=running]{color:var(--neutral)}
-.empty{color:var(--ink-2);padding:16px 0}
-/* dialogs and the sheet */
-dialog{border:1px solid var(--line-strong);border-radius:14px;background:var(--surface);color:var(--ink);max-width:640px;width:calc(100% - 32px);padding:24px;max-height:calc(100vh - 32px);overflow:auto}
-dialog::backdrop{background:color-mix(in srgb,var(--ink) 55%,transparent)}
-dialog h2{margin-bottom:12px}
-dialog pre{margin:10px 0;padding:10px 12px;background:var(--surface-2);border-radius:8px;white-space:pre-wrap;word-break:break-all}
-dialog ul.list{list-style:disc;padding-left:20px;margin:8px 0 16px;color:var(--ink-2)}
-dialog p+p{margin-top:10px}
-dialog .row.end{justify-content:flex-end;margin-top:16px}
-fieldset{border:0;margin:0;padding:0;min-width:0}
-legend{padding:0;font-weight:600;margin-bottom:8px}
-.presets{display:grid;gap:8px;margin-bottom:16px}
-.preset{display:grid;grid-template-columns:18px minmax(0,1fr);gap:4px 12px;padding:14px 16px;border:1px solid var(--field);border-radius:12px;background:var(--surface);cursor:pointer}
-.preset b{display:flex;gap:8px;align-items:center;font-weight:700}
-.preset .d{grid-column:2;color:var(--ink-2)}
-.preset .touch{grid-column:2;color:var(--ink-2);font-size:.8125rem}
-.preset.look:has(input:checked){border:2px solid var(--good);background:var(--good-soft);padding:13px 15px}
-.preset.write{background:var(--warn-soft)}
-.preset.write:has(input:checked){border:2px solid var(--warn-line);padding:13px 15px}
-.preset:hover{border-color:var(--ink-2)}
-details.more{margin:16px 0;border-top:1px solid var(--line);padding-top:12px}
-details.more summary{cursor:pointer;font-weight:600;min-height:28px}
-.opts{display:grid;gap:14px;margin-top:12px}
-.opts .f{display:grid;gap:4px}
-.checks{display:flex;flex-wrap:wrap;gap:2px 20px}
-.why{color:var(--warn);margin-top:8px}
-@media (max-width:820px){.wrap{padding:0 16px}#stages li{grid-template-columns:24px minmax(0,1fr)}#stages .meta{grid-column:2;text-align:left}}
-@media (max-width:600px){.sentence{font-size:1.5rem}#runcard{padding:16px}}
-</style>
-</head>
-<body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<symbol id="i-pending" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></symbol>
-<symbol id="i-running" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" opacity=".35"/><path d="M12 4a8 8 0 0 1 8 8"/></symbol>
-<symbol id="i-done" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></symbol>
-<symbol id="i-failed" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></symbol>
-<symbol id="i-stopped" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M10 9v6M14 9v6"/></symbol>
-<symbol id="i-stopped_on_limit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M10 9v6M14 9v6"/></symbol>
-<symbol id="i-skipped" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/><path d="M8.5 12h7"/></symbol>
-<symbol id="i-web" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
-<symbol id="i-kb" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></symbol>
-<symbol id="i-github" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="9" r="2"/><path d="M6 7v10M18 11c0 4-6 3-12 6"/></symbol>
-<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></symbol>
-<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
-<symbol id="i-write" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></symbol>
-<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
-<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></symbol>
-<symbol id="i-src" viewBox="0 0 24 24"><path d="M4 12h12M12 7l5 5-5 5"/></symbol>
-<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-</defs></svg>
-<div id="announce" class="sr" role="status" aria-live="polite"></div>
-<header><div class="wrap">
-  <div class="herotop">
-    <div><h1>CarRec knowledge-base pipeline</h1>
-      <p class="purpose" id="purpose">Keeps CarRec's database of Indian car variants current. It reads car sites and maker brochures, cross-checks every changed number, and writes to the database only through safety gates.</p>
-      <p class="kbline" id="kbline">Checking the knowledge base...</p></div>
-    <div class="heroact"><span class="hint" id="tz"></span><button class="btn primary" id="newrun" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>New run</button></div>
-  </div>
-  <dl class="proof" id="proof" aria-label="Proof numbers from the run files" hidden></dl>
-  <nav role="tablist" aria-label="Panel">
-    <button role="tab" id="tab-run" aria-selected="true" aria-controls="p-run" tabindex="0" data-tab="run">Run</button>
-    <button role="tab" id="tab-history" aria-selected="false" aria-controls="p-history" tabindex="-1" data-tab="history">History</button>
-  </nav>
-</div></header>
-<main class="wrap">
-<div id="gone" class="banner" role="alert" hidden>The panel server stopped. Start it again with ./bin/kbpipe panel. A run that was going keeps running.</div>
-<div id="err" class="banner" role="alert" hidden></div>
+# kbpipe/panel_page/ holds page.html (with the markers below), page.css, pure.js, page.js and the icons. They are put together once at
+# import; a missing file or a marker left over stops the import loudly, so the panel never serves a half page.
+PAGE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "panel_page")
 
-<section id="p-run" role="tabpanel" aria-labelledby="tab-run">
-  <div id="viewing" class="viewing" hidden></div>
-  <div class="runlayout">
-    <section id="runcard" aria-labelledby="sentence">
-      <div class="cardtop"><span class="badge look" id="mode" hidden></span><span class="hint" id="stagepos"></span></div>
-      <h2 class="sentence" id="sentence" tabindex="-1">Checking for runs...</h2>
-      <p class="runid" id="runid" hidden></p>
-      <p class="cardnote" id="cardnote" hidden></p>
-      <div class="bar" id="barw" role="progressbar" aria-label="Progress of this stage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><i id="bar"></i></div>
-      <p class="times" id="times" hidden></p>
-      <div class="chips" id="totals" hidden></div>
-      <p class="fpline" id="fpline" hidden></p>
-      <div class="row actions" id="actions"><button class="btn primary" id="primary" type="button" hidden></button><button class="linkbtn" id="secondary" type="button" hidden></button><button class="linkbtn" id="tertiary" type="button" hidden></button><span id="links" class="row"></span></div>
-    </section>
-    <section id="railwrap" aria-labelledby="rail-h">
-      <h2 class="sr" id="rail-h">How the pipeline flows</h2>
-      <div class="rail" id="rail"></div>
-      <div class="storytoggle"><button class="linkbtn" id="storybtn" type="button" aria-expanded="true" aria-controls="story">Hide the story</button><button class="linkbtn" id="howbtn" type="button">How it works, in full</button></div>
-      <ol class="story" id="story">
-        <li><b>1. Sources</b><span>Car sites list models, variants and prices. Maker brochures give the official numbers.</span></li>
-        <li><b>2. Cross-check</b><span>Two sources must agree before a number is trusted, and an AI model re-reads changed numbers.</span></li>
-        <li><b>3. Safety gate</b><span>Backup first, one transaction, fingerprint checked before and after. Look-only runs never write.</span></li>
-        <li><b>4. App pull request</b><span>New data goes to the app as a pull request for you to review. Nothing merges by itself.</span></li>
-      </ol>
-    </section>
-    <section id="stagescol" aria-labelledby="stages-h" hidden>
-      <div class="stageshead"><h2 id="stages-h">Stages</h2></div>
-      <ol id="stages"></ol>
-    </section>
-    <div id="sidecol" hidden>
-      <section class="sidecard" aria-labelledby="gates-h"><h2 id="gates-h">Safety gates</h2><ul class="gates" id="gates"></ul></section>
-      <section class="sidecard" id="changesbox" aria-labelledby="changes-h" hidden><h2 id="changes-h">What changed</h2><p class="hint" id="changeshint"></p><ul class="changes" id="changes"></ul><p id="changeslink"></p></section>
-      <section class="sidecard"><details class="logd" id="logd"><summary>Log</summary>
-        <div class="logbar"><label class="ck"><input type="checkbox" id="rawlines">Show raw lines</label></div>
-        <div id="log" tabindex="0" role="log" aria-live="off" aria-label="Log, last 200 lines"></div></details></section>
-    </div>
-  </div>
-</section>
 
-<section id="p-history" role="tabpanel" aria-labelledby="tab-history" hidden>
-  <h2>History</h2>
-  <p class="histsum" id="histsum" hidden></p>
-  <div id="hist"></div>
-</section>
-</main>
+def _page_file(*parts):
+    with open(os.path.join(PAGE_DIR, *parts), encoding="utf-8") as f:
+        return f.read()
 
-<dialog id="sheet" aria-labelledby="sheet-t"><h2 id="sheet-t">New run</h2>
-  <fieldset><legend>What do you want to run?</legend>
-  <div class="presets" role="radiogroup">
-    <label class="preset look"><input type="radio" name="preset" value="look" aria-labelledby="t-look" aria-describedby="d-look" checked><b id="t-look"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg>Look only</b><span class="d" id="d-look">Reads the sites and runs every stage on copies. Nothing is written to the knowledge base, pushed or opened.</span><span class="touch">Reads the sites; writes nothing; uses free AI quotas.</span></label>
-    <label class="preset write"><input type="radio" name="preset" value="weekly" aria-labelledby="t-weekly" aria-describedby="d-weekly"><b id="t-weekly"><svg class="ic" aria-hidden="true"><use href="#i-warn"/></svg>Weekly refresh: writes the knowledge base</b><span class="d" id="d-weekly">Writes new and changed specs and reviews to the knowledge base, pushes a branch and opens a pull request. Skips brochures and review text, so no Claude allowance is used.</span><span class="touch">Writes the KB and opens a PR; free AI quotas only.</span></label>
-    <label class="preset write"><input type="radio" name="preset" value="full" aria-labelledby="t-full" aria-describedby="d-full"><b id="t-full"><svg class="ic" aria-hidden="true"><use href="#i-warn"/></svg>Full update: writes the knowledge base</b><span class="d" id="d-full">Everything in the weekly refresh, plus brochures and review text, which use Sonnet and Opus.</span><span class="touch">Writes the KB and opens a PR; also uses Claude (Sonnet, Opus).</span></label>
-  </div></fieldset>
-  <details class="more"><summary>More options</summary>
-    <div class="opts">
-      <div class="f"><label for="o-max">Model cap (1 to 500, empty for no cap)</label><input type="number" id="o-max" min="1" max="500"></div>
-      <fieldset><legend>Skip these stages</legend><div class="checks" id="o-skip"></div></fieldset>
-      <div class="checks"><label class="ck" for="o-nopr"><input type="checkbox" id="o-nopr">No pull request (commit locally only)</label>
-        <div><label class="ck" for="o-noverify"><input type="checkbox" id="o-noverify" aria-describedby="r-nv">No verifier</label><p class="risk" id="r-nv"><svg class="ic" aria-hidden="true"><use href="#i-warn"/></svg>Turns off a safety check: changed numbers are not re-read by an AI model.</p></div></div>
-      <div class="f"><label for="o-label">Label (letters, digits, . _ -; empty for the default)</label><input type="text" id="o-label" maxlength="64" pattern="[A-Za-z0-9_.\-]{1,64}"></div>
-    </div>
-  </details>
-  <p class="why" id="why"></p>
-  <p class="hint" id="llm"></p>
-  <div class="row end"><button class="btn" id="sheet-no" type="button">Cancel</button><button class="btn primary calm" id="go" type="button">Start look-only run</button></div>
-</dialog>
 
-<dialog id="dlg" aria-labelledby="dlg-t"><h2 id="dlg-t">This run writes the knowledge base</h2>
-  <p>Writes the knowledge base at (the file from the panel's config):</p><pre class="mono" id="dlg-db"></pre>
-  <p>Exact command:</p><pre class="mono" id="dlg-cmd"></pre>
-  <p>Fingerprint (SHA-1) now: <code id="dlg-sha"></code></p>
-  <p>What may happen:</p><ul class="list" id="dlg-may"></ul>
-  <div class="row end"><button class="btn" id="dlg-no" type="button">Cancel</button><button class="btn primary warnbtn" id="dlg-yes" type="button">Start and write</button></div>
-</dialog>
+def _sprite():
+    """Every icon file as a <symbol id="i-<name>">; the file's own <title> is dropped (the page names things itself)."""
+    out, seen = [], set()
+    for kind in ("ui", "brand"):
+        for fn in sorted(os.listdir(os.path.join(PAGE_DIR, "icons", kind))):
+            if not fn.endswith(".svg"):
+                continue
+            stem = fn[:-4]
+            m = re.search(r"<svg[^>]*>(.*)</svg>", _page_file("icons", kind, fn), re.S)
+            if not m or stem in seen:
+                raise ValueError("panel_page icon %s/%s is not a plain svg or its name is used twice" % (kind, fn))
+            seen.add(stem)
+            out.append('<symbol id="i-%s" viewBox="0 0 24 24">%s</symbol>' % (stem, re.sub(r"\s+", " ", re.sub(r"<title>.*?</title>", "", m.group(1), flags=re.S)).strip()))
+    return "".join(out)
 
-<dialog id="how" aria-labelledby="how-t"><h2 id="how-t">How an update works</h2>
-  <p><b>Where the data comes from.</b> Car sites list the models, variants, prices and specs. Makers' brochures give the official numbers. Review sites give expert scores and owner ratings. You can add Team-BHP pages you saved by hand.</p>
-  <p><b>How it is checked.</b> Two sites must agree before a number is trusted. An AI model double-checks changed numbers against the page they came from. Brochures win over sites. Then an audit re-checks a sample.</p>
-  <p><b>How the knowledge base is protected.</b> Only one run goes at a time. A backup comes first, then one transaction. The fingerprint is checked before and after. Look-only runs never write.</p>
-  <p><b>What reaches the app.</b> The new data is exported, the app's tests run, and a pull request opens for you to review. Nothing is merged automatically.</p>
-  <div class="row end"><button class="btn primary" id="how-close" type="button">Close</button></div>
-</dialog>
 
-<script id="pure">
-/* Pure helpers: no DOM, no network. The tests run this block under node. */
-var NOWV={preflight:"Running the safety check",specs:"Reading new cars and specs",brochures:"Reading maker brochures",reviews:"Collecting review scores",
-  text:"Writing review notes",saved:"Reading the pages you saved",audit:"Auditing what changed",export:"Exporting to the app",checks:"Running the app's checks",
-  pages:"Updating the project pages",pr:"Preparing the pull request",images:"Looking for photos",summary:"Writing the report"};
-function pad2(n){return (n<10?"0":"")+n}
-/* "HH:MM:SS rest" (UTC) -> local time. The date comes from anchorIso: the last line is the newest, and a time that is later than the
-   line after it belongs to the day before. Lines without a leading time are returned unchanged. Returns [{text, raw}]. */
-function localizeLog(lines,anchorIso){
-  var a=new Date(anchorIso);
-  var out=lines.map(function(t){return {text:t,raw:t}});
-  if(isNaN(a))return out;
-  var day=Date.UTC(a.getUTCFullYear(),a.getUTCMonth(),a.getUTCDate()),next=null,lastIdx=-1;
-  for(var i=lines.length-1;i>=0;i--){
-    var m=/^(\d\d):(\d\d):(\d\d)(?=\s|$)(.*)$/.exec(lines[i]);if(!m)continue;
-    var s=(+m[1])*3600+(+m[2])*60+(+m[3]);
-    if(lastIdx<0){if(s>a.getUTCHours()*3600+a.getUTCMinutes()*60+a.getUTCSeconds()+300)day-=86400000}
-    else if(s>next)day-=86400000;
-    next=s;lastIdx=i;
-    var d=new Date(day+s*1000);
-    out[i].text=pad2(d.getHours())+":"+pad2(d.getMinutes())+":"+pad2(d.getSeconds())+m[4];
-  }
-  return out;
-}
-/* A log line whose message is a JSON blob: "HH:MM:SS [tag] {..." or "[...", or a bare "{...". A bare "[ 2 specs ] ..." runner line stays. */
-function isJsonLine(t){
-  var m=/^\d\d:\d\d:\d\d \[[^\]]*\] (.*)$/.exec(t);
-  if(m)return /^[\[{]/.test(m[1].trim());
-  return /^\s*\{/.test(t);
-}
-function visibleLog(lines,showRaw){return showRaw?lines:lines.filter(function(t){return !isJsonLine(t)})}
-function fmtEta(sec){
-  if(sec==null||!isFinite(sec)||sec<=0)return "";
-  var m=Math.max(1,Math.round(sec/60));
-  if(m<60)return "about "+m+" min left";
-  var h=Math.floor(m/60),r=m%60;return "about "+h+" h"+(r?" "+r+" min":"")+" left";
-}
-function fmtDur(s){if(s==null)return "";s=Math.round(s);if(s<60)return s+" s";var m=Math.floor(s/60);if(m<60)return m+" min "+(s%60)+" s";return Math.floor(m/60)+" h "+(m%60)+" min"}
-/* the one sentence of the run card */
-function nowSentence(p){
-  var i=p&&p.inner;if(!i)return "";
-  var v=NOWV[i.stage]||("Running "+i.stage),look=!!(p.opts&&p.opts.no_write);
-  if(i.phase==="gates")return look?"Running the safety gates on a copy; nothing is written.":"Running the safety gates before writing.";
-  if(i.phase==="verify"&&i.vtotal)return (i.stage==="audit"?"Re-checking the changed cells with AI: ":"Checking changed numbers with AI: ")+i.vdone+" of "+i.vtotal+".";
-  if(i.total)return v+": model "+i.done+" of "+i.total+(i.current?" ("+i.current+")":"")+".";
-  if(i.done)return v+": model "+i.done+(i.current?" ("+i.current+")":"")+".";
-  return v+(i.elapsed!=null?" (running for "+fmtDur(i.elapsed)+")":"")+".";
-}
-/* stages the run will skip by the owner's choice, from its options (a --no-pr run still runs stage 11) */
-function plannedSkips(o){
-  var out=[];if(!o)return out;
-  var sk=o.skip_stages;if(typeof sk==="string")sk=[sk];
-  (sk||[]).forEach(function(x){String(x).split(",").forEach(function(n){n=n.trim();if(n&&out.indexOf(n)<0)out.push(n)})});
-  if(o.quick)["brochures","text","saved"].forEach(function(n){if(out.indexOf(n)<0)out.push(n)});
-  return out;
-}
-/* "Look only · stopped by you ..." -> "Stopped by you ..." (the mode has its own badge) */
-function plainOutcome(s){
-  var t=String(s||"").replace(/^Look only \u00b7 /,"");
-  return t.charAt(0).toUpperCase()+t.slice(1);
-}
-function fmtInt(n){if(n==null||!isFinite(n))return "\u2014";return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,",")}
-function fmtShort(s){if(s==null)return "";if(s<1)return "<1 s";s=Math.round(s);if(s<60)return s+" s";var m=Math.floor(s/60);return m<60?m+" min":Math.floor(m/60)+" h "+(m%60)+" min"}
-/* the summary line of the History view */
-function histSummary(s){
-  if(!s)return "";
-  var t=s.runs+(s.runs===1?" run":" runs")+" \u00b7 "+s.wrote+" wrote the knowledge base \u00b7 "+s.failed_writes+(s.failed_writes===1?" failed write":" failed writes");
-  if(s.unknown)t+=" \u00b7 "+s.unknown+(s.unknown===1?" record":" records")+" could not be read";
-  if(s.writes>0&&s.failed_writes===0&&s.all_verified)t+=" \u00b7 every write verified";
-  return t;
-}
-</script>
+def build_page():
+    parts = {"__SPRITE__": _sprite(), "__CSS__": _page_file("page.css"), "__PURE__": _page_file("pure.js"), "__JS__": _page_file("page.js")}
+    for k, v in parts.items():
+        if "</script" in v.lower() or "</style" in v.lower():
+            raise ValueError("%s would end its own tag" % k)
+    html = re.sub("|".join(parts), lambda m: parts[m.group(0)], _page_file("page.html"))
+    left = [k for k in parts if k in html]
+    if left:
+        raise ValueError("page marker left over: %s" % left)
+    return html
 
-<script>
-(function(){
-var TOKEN="__TOKEN__";
-var STAGEDEF=__STAGES__;
-var STAGES=STAGEDEF.map(function(x){return x[0]});
-var SHORTS={};STAGEDEF.forEach(function(x){SHORTS[x[0]]=x[2]});
-var MARK={web:"reads websites",ai:"uses an AI model",kb:"writes the KB",github:"pushes to GitHub"};
-var RAILNAME={specs:"New cars",brochures:"Brochures",reviews:"Reviews",text:"Notes",saved:"Saved pages",export:"Export",checks:"App checks",pages:"Pages",pr:"Pull request"};
-var PHASENAME={find:"Find",enrich:"Enrich",check:"Check",publish:"Publish"};
-var $=function(id){return document.getElementById(id)};
-var st={status:null,prog:null,over:null,hist:null,tab:"run",down:false,pending:null,viewLabel:null,showOld:false,sig:{},open:{},starting:null,railKey:null,lastAnnounce:"",ovAt:0,wasActive:false,acts:{}};
-var REDUCE=window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches;
-function el(tag,attrs,kids){var e=document.createElement(tag);for(var k in (attrs||{})){if(k==="class")e.className=attrs[k];else if(k==="text")e.textContent=attrs[k];else e.setAttribute(k,attrs[k])}
-  (kids||[]).forEach(function(c){e.appendChild(typeof c==="string"?document.createTextNode(c):c)});return e}
-function api(method,path,body){
-  return fetch(path,{method:method,headers:{"X-Panel-Token":TOKEN,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined}).then(function(r){
-    st.down=false;$("gone").hidden=true;$("newrun").disabled=false;
-    return r.json().then(function(j){return {status:r.status,body:j}})
-  },function(){st.down=true;$("gone").hidden=false;$("newrun").disabled=true;setText($("kbline"),"Knowledge base: unknown (the panel server stopped)");throw new Error("down")});
-}
-function fmtTime(iso){if(!iso)return "";var d=new Date(iso);return isNaN(d)?iso:d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}
-function fmtDateTime(iso){if(!iso)return "";var d=new Date(iso);return isNaN(d)?iso:d.toLocaleDateString([],{day:"numeric",month:"short",year:"numeric"})+", "+d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}
-function fmtDate(iso){if(!iso)return "";var d=new Date(iso);return isNaN(d)?iso:d.toLocaleDateString([],{day:"numeric",month:"short",year:"numeric"})}
-function fmtDay(iso){if(!iso)return "";var d=new Date(iso);if(isNaN(d))return iso;var o={day:"numeric",month:"short"};if(d.getFullYear()!==new Date().getFullYear())o.year="numeric";return d.toLocaleDateString([],o)}
-function tzName(){try{var p=new Intl.DateTimeFormat("en-IN",{timeZoneName:"short"}).formatToParts(new Date()).filter(function(x){return x.type==="timeZoneName"})[0];return p?p.value:""}catch(e){return ""}}
-function short(h){return h?String(h).slice(0,8):"unknown"}
-function svg(name,cls){var s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("aria-hidden","true");s.setAttribute("class","ic"+(cls?" "+cls:""));var u=document.createElementNS("http://www.w3.org/2000/svg","use");u.setAttribute("href","#i-"+name);s.appendChild(u);return s}
-function fileLink(p,text){return el("a",{href:"/file?path="+encodeURIComponent(p)+"&token="+encodeURIComponent(TOKEN),target:"_blank",rel:"noopener",text:text})}
-function showErr(m){var e=$("err");e.textContent=m||"";e.hidden=!m}
-function setText(node,t){if(node.textContent!==t)node.textContent=t}
-function announce(t,force){if(!t)return;if(!force){if(t===st.lastAnnounce)return;st.lastAnnounce=t}   /* a forced message never changes what the poll has already said */
-  $("announce").textContent="";setTimeout(function(){$("announce").textContent=t},30)}
-function focusCard(){var e=$("sentence");if(e)e.focus()}
 
-/* tabs: the WAI-ARIA tabs pattern (roving tabindex, arrow keys, Home and End) */
-var TABS=Array.prototype.slice.call(document.querySelectorAll("nav button"));
-function setTab(t){st.tab=t;TABS.forEach(function(b){var on=b.dataset.tab===t;b.setAttribute("aria-selected",on?"true":"false");b.tabIndex=on?0:-1;$("p-"+b.dataset.tab).hidden=!on});
-  if(t==="history")loadHist();if(t==="run")pollProgress()}
-TABS.forEach(function(b,i){b.addEventListener("click",function(){setTab(b.dataset.tab)});
-  b.addEventListener("keydown",function(e){var n=TABS.length,j=null;
-    if(e.key==="ArrowRight")j=(i+1)%n;else if(e.key==="ArrowLeft")j=(i+n-1)%n;else if(e.key==="Home")j=0;else if(e.key==="End")j=n-1;
-    if(j!==null){e.preventDefault();setTab(TABS[j].dataset.tab);TABS[j].focus()}})});
-$("tz").textContent="times in "+tzName();
-$("howbtn").addEventListener("click",function(){$("how").showModal();$("how-close").focus()});
-$("how-close").addEventListener("click",function(){$("how").close()});
-
-/* the story under the rail: on until dismissed, and the choice is kept */
-function storyOn(){try{var v=localStorage.getItem("kbpipe.story");if(v===null){localStorage.setItem("kbpipe.story","off");return true}return v==="on"}catch(e){return true}}
-function showStory(on,keep){$("story").hidden=!on;var b=$("storybtn");b.textContent=on?"Hide the story":"Show the story";b.setAttribute("aria-expanded",on?"true":"false");
-  if(keep){try{localStorage.setItem("kbpipe.story",on?"on":"off")}catch(e){}}}
-$("storybtn").addEventListener("click",function(){showStory($("story").hidden,true)});
-showStory(storyOn(),false);
-
-/* the New run sheet */
-STAGEDEF.slice(0,12).forEach(function(x){var n=x[0],id="sk-"+n;
-  var c=el("input",{type:"checkbox",value:n,id:id});if(n==="preflight")c.setAttribute("aria-describedby","r-pf");
-  var box=el("div",{},[el("label",{class:"ck",for:id},[c,x[2]])]);
-  if(n==="preflight")box.appendChild(el("p",{class:"risk",id:"r-pf"},[svg("warn"),"Turns off a safety check: the knowledge base is not checked as free, and its fingerprint is not noted first."]));
-  $("o-skip").appendChild(box)});
-function preset(){return document.querySelector("input[name=preset]:checked").value}
-function options(){var o={};var m=$("o-max").value.trim();if(m)o.max_models=parseInt(m,10);
-  var sk=Array.prototype.filter.call($("o-skip").querySelectorAll("input"),function(c){return c.checked}).map(function(c){return c.value});if(sk.length)o.skip_stages=sk;
-  if($("o-nopr").checked)o.no_pr=true;if($("o-noverify").checked)o.no_verify=true;var l=$("o-label").value.trim();if(l)o.label=l;return o}
-function openSheet(p){
-  var r=document.querySelector("input[name=preset][value="+(p||"look")+"]");r.checked=true;
-  $("o-max").value="";$("o-label").value="";$("o-nopr").checked=false;$("o-noverify").checked=false;
-  Array.prototype.forEach.call($("o-skip").querySelectorAll("input"),function(c){c.checked=false});
-  refreshGo();$("sheet").showModal();r.focus()}
-$("newrun").addEventListener("click",function(){openSheet()});
-$("sheet-no").addEventListener("click",function(){$("sheet").close()});
-function refreshGo(){
-  var pr=preset(),w=pr!=="look",g=$("go");
-  g.className="btn primary "+(w?"warnbtn":"calm");g.textContent="";
-  g.appendChild(svg(w?"write":"eye"));g.appendChild(document.createTextNode(w?"Start: writes the knowledge base":"Start look-only run"));
-  var s=st.status,why="";
-  if(s){if(s.lock||s.child_alive)why="A run is going ("+((s.lock&&s.lock.label)||"started from this panel")+"). Wait for it or stop it from the Run view.";
-    else if(s.kb_busy)why="The knowledge base is busy: "+s.kb_busy}
-  g.disabled=!!why||!s;$("why").textContent=why;
-  renderRun()}
-document.querySelectorAll("input[name=preset]").forEach(function(r){r.addEventListener("change",refreshGo)});
-
-/* starting, stopping, resuming */
-function post(path,body){showErr("");return api("POST",path,body).then(function(r){
-  if(r.status===428){confirmDialog(path,body,r.body);return}
-  if(r.status!==200){showErr(r.body.error||("Request failed ("+r.status+")"));return}
-  if($("sheet").open)$("sheet").close();
-  var what=path==="/api/start"?"Run started":(path==="/api/resume"?"Resuming":"Redoing the export");
-  var so=null;if(path==="/api/start"){var pr=body.preset,o=body.options||{};so={quick:pr!=="full",no_write:pr==="look",skip_stages:o.skip_stages||[]}}
-  st.viewLabel=null;st.showOld=false;st.starting={label:r.body.label||null,prev:st.prog&&st.prog.label,at:Date.now(),opts:so};st.sig={};setTab("run");renderProgress();announce(what+". Starting\u2026",true);focusCard();pollAll()},function(){})}
-function confirmDialog(path,body,info){
-  $("dlg-db").textContent=info.db_path||"unknown";$("dlg-cmd").textContent=info.command;$("dlg-sha").textContent=info.kb_sha1||"unknown";
-  var ul=$("dlg-may");ul.textContent="";(info.may_do||[]).forEach(function(t){ul.appendChild(el("li",{text:t}))});
-  st.pending={path:path,body:body};$("dlg").showModal();$("dlg-no").focus()}
-$("dlg-no").addEventListener("click",function(){st.pending=null;$("dlg").close()});
-$("dlg-yes").addEventListener("click",function(){var p=st.pending;st.pending=null;$("dlg").close();if(p){p.body.confirm=true;post(p.path,p.body)}});
-$("go").addEventListener("click",function(){post("/api/start",{preset:preset(),options:options()})});
-["primary","secondary","tertiary"].forEach(function(id){$(id).addEventListener("click",function(){if(st.acts[id])st.acts[id]()})});
-function stopRun(){$("primary").disabled=true;focusCard();api("POST","/api/stop",{}).then(function(r){if(r.status!==200){showErr(r.body.error);announce("Stop failed: "+r.body.error,true)}else announce("Stop requested. Stopping after the current "+((st.prog&&st.prog.inner&&st.prog.inner.stop_scope==="model")?"model":"stage")+".",true);pollProgress()},function(){})}
-function copyText(text,b){if(navigator.clipboard)navigator.clipboard.writeText(text).then(function(){setText(b,"Copied")},function(){setText(b,"Copy failed")});else setText(b,"Select and copy")}
-
-/* header: the knowledge base state and the proof numbers */
-function niceModel(m){m=String(m||"");if(/gemini.*flash-lite/i.test(m))return "Gemini Flash Lite";if(/gemini.*flash/i.test(m))return "Gemini Flash";if(/gemini/i.test(m))return "Gemini";return m}
-function renderStatus(){var s=st.status;if(!s)return;var run=s.active_label||(s.lock&&s.lock.label)||(s.child_alive&&s.latest_label)||null;
-  var busyRun=s.lock||s.child_alive,text;
-  if(busyRun)text="Knowledge base: in use by run "+(run||"started from this panel");
-  else if(s.kb_busy)text="Knowledge base: busy (another program)";
-  else text="Knowledge base: free";
-  var k=$("kbline");k.textContent="";var parts=[text];if(s.changelog&&s.changelog.date)parts.push("last written "+fmtDate(s.changelog.date));
-  k.appendChild(document.createTextNode(parts.join(" · ")+" · fingerprint "));k.appendChild(el("code",{text:short(s.kb_sha1)}));k.title=s.kb_busy||"";
-  document.title=(busyRun?"Run going: "+(run||"started from this panel")+" · ":"")+"CarRec knowledge-base pipeline";
-  var l=s.llm,tx;
-  if(l===null)tx="AI quota today: not tracked.";
-  else{var u=l.filter(function(x){return x.used>0}).map(function(x){return niceModel(x.model||x.backend)+" "+fmtInt(x.used)+(x.limit?" of "+fmtInt(x.limit):"")+" calls"});tx=u.length?"AI quota today: "+u.join(", ")+".":"AI quota today: none used yet."}
-  setText($("llm"),tx);
-  var active=!!busyRun;
-  if(st.wasActive&&!active)st.ovAt=0;
-  st.wasActive=active;refreshGo()}
-function renderProof(){
-  var o=st.over,box=$("proof");if(!o){box.hidden=true;return}
-  var items=[];
-  if(o.variants){var v=o.variants;items.push({v:fmtInt(v.n),l:"variants, as of the run on "+fmtDay(v.at),t:"From the coverage block of run "+v.run+" ("+(v.which==="after"?"after":"before")+" its write)"+(v.models?"; "+v.models+" models":"")})}
-  if(o.last_refresh){var r=o.last_refresh;items.push({v:fmtDay(r.at),l:"last update that finished ("+(r.mode==="look"?"look only":"wrote the knowledge base")+")",t:"From update "+r.label})}
-  if(o.agreement){var a=o.agreement;items.push({v:(a.pct%1===0?a.pct.toFixed(0):a.pct.toFixed(1))+"%",l:"of "+fmtInt(a.n)+" checked numbers agreed (run on "+fmtDay(a.at)+")",t:"Verifier result of run "+a.run+": "+a.match+" agreed"+(a.mismatch!=null?", "+a.mismatch+" disagreed":"")})}
-  if(o.writes){var w=o.writes,l2;
-    if(w.writes>0)l2="writes to the knowledge base · "+w.failed+" failed"+(w.failed===0&&w.verified===w.writes&&!w.unknown?" \u00b7 all verified":"")+" \u00b7 "+w.runs+(w.runs===1?" run":" runs")+(w.unknown?" \u00b7 "+w.unknown+" could not be read":"");
-    else l2="writes so far \u00b7 "+w.runs+(w.runs===1?" run":" runs")+(w.unknown?" \u00b7 "+w.unknown+" could not be read":", all look only");
-    items.push({v:String(w.writes),l:l2,t:"Counted from the run files: "+w.verified+" of "+w.writes+" writes have a fingerprint recorded after the write"})}
-  box.textContent="";items.forEach(function(x){box.appendChild(el("div",{class:"stat"},[el("dt",{text:x.l,title:x.t}),el("dd",{text:x.v})]))});
-  box.hidden=!items.length;
-  var vn=o.variants?fmtInt(o.variants.n)+" ":"";
-  setText($("purpose"),"Keeps CarRec's database of "+vn+"Indian car variants current. It reads car sites and maker brochures, cross-checks every changed number, and writes to the database only through safety gates.")}
-
-/* progress */
-var WORDS={pending:"waiting",running:"running",done:"done",failed:"failed",stopped_on_limit:"stopped on a limit",stopped:"stopped by you",skipped:"skipped"};
-function stageState(s,halt,planned){if(halt&&halt.stage===s.name&&halt.kind==="stopped_by_owner"&&s.status==="pending")return "stopped";
-  if(s.status==="pending"&&planned.indexOf(s.name)>=0)return "skipped";return s.status}
-function stillStarting(p){var g=st.starting;if(!g)return false;
-  if(Date.now()-g.at>20000){st.starting=null;return false}
-  var fresh=p&&p.label&&(g.label?(p.label===g.label&&p.active):p.label!==g.prev);
-  if(fresh){st.starting=null;return false}
-  return true}
-function lastTouch(p){var t=p.created;(p.stages||[]).forEach(function(s){if(s.finished&&(!t||s.finished>t))t=s.finished});return t}
-
-/* the flow rail, built once and updated in place so keyboard focus survives the refresh */
-function buildRail(info,phases){
-  var key=JSON.stringify(phases)+Object.keys(info).join();if(st.railKey===key)return;st.railKey=key;
-  var r=$("rail");r.textContent="";
-  var src=el("div",{},[el("p",{class:"rhead",text:"Sources"}),el("ul",{class:"rsrc"},["Car sites","Maker brochures","Review sites","Your saved pages"].map(function(t){return el("li",{},[svg("src"),t])}))]);
-  var flow=el("div",{class:"rflow"});
-  function seg(ph){
-    var names=Object.keys(info).filter(function(n){return info[n].phase===ph.id}).sort(function(a,b){return info[a].num-info[b].num});
-    var ol=el("ol",{});names.forEach(function(n){var i=info[n];
-      var b=el("button",{class:"pill",type:"button","data-stage":n,"data-s":"pending",title:i.desc},[svg("pending"),el("span",{class:"pt"},[el("span",{class:"pn",text:i.num+" "}),el("span",{class:"pl",text:RAILNAME[n]||i.short}),el("span",{class:"sr"})]),el("span",{class:"pd","aria-hidden":"true"})]);
-      b.addEventListener("click",function(){goStage(n)});ol.appendChild(el("li",{},[b]))});
-    return el("div",{class:"rseg"},[el("h3",{text:PHASENAME[ph.id]||ph.name}),ol])}
-  var done=false;
-  phases.forEach(function(ph){if(ph.id==="publish"&&!done){done=true;
-    flow.appendChild(el("div",{class:"rgate"},[el("h3",{text:"Gate"}),el("div",{class:"gate",id:"gatebox","data-s":""},[svg("shield"),el("small",{text:"Backup, one transaction, fingerprint check"}),el("span",{class:"gst",id:"gatesr"})])]))}
-    flow.appendChild(seg(ph))});
-  var out=el("div",{},[el("p",{class:"rhead",text:"Outputs"}),el("ul",{class:"rout"},[el("li",{},[svg("kb"),el("span",{text:"Knowledge base"})]),el("li",{},[svg("github"),el("span",{},["App pull request",el("small",{text:"you review it"})])])])]);
-  r.appendChild(src);r.appendChild(flow);r.appendChild(out)}
-function goStage(n){var r=$("stage-"+n)||$("stage-fold");if(!r)return;r.scrollIntoView({behavior:REDUCE?"auto":"smooth",block:"center"});r.setAttribute("tabindex","-1");r.focus({preventScroll:true});r.classList.add("flash");setTimeout(function(){r.classList.remove("flash")},1600)}
-function updateRail(p,live){
-  var info=p.stage_info,by={},planned=live?plannedSkips(p.opts):[];(p.stages||[]).forEach(function(s){by[s.name]=s});
-  Array.prototype.forEach.call($("rail").querySelectorAll(".pill"),function(b){
-    var n=b.getAttribute("data-stage"),i=info[n],s=by[n],k=live&&s?stageState(s,p.halt,planned):(live&&planned.indexOf(n)>=0?"skipped":"pending");
-    var run=p.inner&&p.inner.stage===n&&k==="running";
-    b.setAttribute("data-s",k);b.firstChild.firstChild.setAttribute("href","#i-"+(k==="stopped_on_limit"?"stopped":k));
-    var d=s&&s.seconds!=null?fmtShort(s.seconds):(run&&p.inner.elapsed!=null?fmtShort(p.inner.elapsed):"");
-    setText(b.querySelector(".pd"),d);setText(b.querySelector(".sr"),(RAILNAME[n]?" ("+i.short+")":"")+", "+(WORDS[k]||k)+(d?", "+d:""));
-    b.title=i.desc+(i.markers.length?" It "+i.markers.map(function(m){return MARK[m]}).join(", ")+".":"")});
-  var gs=live&&p.gates,g=$("gatebox");if(!g)return;
-  var W=(gs&&gs.writes)||[],F=(gs&&gs.failures)||[],look=!!(live&&p.opts&&p.opts.no_write);
-  var unk=!!(gs&&(gs.unreadable||[]).length);
-  var ok=W.length>0&&!F.length&&!unk&&W.every(function(w){return w.sha1_after}),bad=F.length>0;
-  g.setAttribute("data-s",bad?"bad":(unk?"":(ok?"ok":(look?"na":""))));setText($("gatesr"),bad?"Failed":(unk?"Unknown: could not read run record":(ok?"Passed":(look?"Not needed: look only":""))))}
-
-/* the run card: one focal element with four states */
-function runKind(p){
-  if(stillStarting(p))return "starting";
-  if(!p||!p.label)return "empty";
-  if(p.active)return "running";
-  if(!st.viewLabel&&!st.showOld){var t=lastTouch(p),a=t?(Date.now()-new Date(t).getTime())/1000:0;if(a>86400)return "old"}
-  var open=!!p.halt||p.stages.some(function(x){return x.status==="pending"&&x.name!=="summary"});
-  return open?"halted":"finished"}
-function setBtn(id,cfg){var b=$(id);if(!cfg){b.hidden=true;st.acts[id]=null;return}b.hidden=false;setText(b,cfg.text);b.disabled=!!cfg.disabled;st.acts[id]=cfg.fn}
-function haltNote(p){
-  var stg=p.halt?p.stages.filter(function(x){return x.name===p.halt.stage})[0]:null;
-  var at=stg?stg.num+", "+(stg.short||stg.title):(p.halt?p.halt.stage:"");
-  var during=stg&&stg.status==="stopped";
-  var after=during&&p.halt&&p.halt.why?String(p.halt.why).replace(/^stopped by you /,""):"";
-  if(!p.halt)return "The update did not finish. Resume runs the stages that are not done.";
-  var kinds={stopped_by_owner:(after?"It stopped "+after+". ":"")+(during?"Nothing from that stage was kept. Resume runs it again from its start.":"Resume continues with that stage."),
-    stopped_on_limit:(p.halt.why?p.halt.why+". ":"")+"Resume runs that stage again once the limit has reset.",failed:(p.halt.why?p.halt.why+". ":"")+"Resume runs that stage again from its start."};
-  return kinds[p.halt.kind]||((p.halt.why||"The update stopped.")+" Resume continues from there.")}
-function renderRun(){
-  var p=st.prog,kind=runKind(p);if(!p&&!st.starting)return;
-  var look=!!(p&&p.opts&&p.opts.no_write),s=(p&&p.summary_info)||{},busy=!!(st.status&&(st.status.lock||st.status.child_alive));
-  var sent=$("sentence"),note=$("cardnote"),bar=$("barw"),times=$("times"),tot=$("totals"),fpl=$("fpline"),links=$("links"),mode=$("mode");
-  var live=kind==="running"||kind==="halted"||kind==="finished";
-  var text="",ntext="",pos="";bar.hidden=true;times.hidden=true;tot.hidden=true;fpl.hidden=true;links.textContent="";
-  mode.hidden=!live;
-  if(live){mode.className="badge "+(look?"look":"write");mode.textContent="";mode.appendChild(svg(look?"eye":"write"));
-    mode.appendChild(document.createTextNode(kind==="running"?(look?"Look only · nothing is written":"Writes the knowledge base"):(look?"Look only":"Write run")))}
-  var prim=null,sec=null,ter=null;
-  if(kind==="empty"){text="No runs yet.";ntext="A look-only run reads the car sites, runs every stage on copies and writes nothing.";prim={text:"Start your first look-only run",fn:function(){openSheet("look")}}}
-  else if(kind==="starting"){text="Starting…";ntext="Preparing the run. The stages appear in a moment."}
-  else if(kind==="old"){text="No run in progress.";ntext="Last run: "+plainOutcome(s.outcome||"")+", "+fmtDateTime(lastTouch(p))+".";prim={text:"New run",fn:function(){openSheet()}};sec={text:"Show the last run",fn:function(){st.showOld=true;renderProgress()}}}
-  else if(kind==="running"){
-    var i=p.inner,modelStop=!!(i&&i.stop_scope==="model"),running=p.stages.filter(function(x){return x.status==="running"})[0];
-    text=(i?nowSentence(p):"")||"Starting…";
-    if(running)pos="stage "+running.num+" of "+p.stages.length;
-    var frac=null,vt="";
-    if(i&&i.total&&i.phase!=="gates"&&i.phase!=="verify"){frac=Math.min(1,i.done/i.total)}
-    else if(i&&i.phase==="verify"&&i.vtotal){frac=Math.min(1,i.vdone/i.vtotal)}
-    if(frac!==null){bar.hidden=false;$("bar").style.transform="scaleX("+frac+")";bar.setAttribute("aria-valuenow",String(Math.round(frac*100)));bar.setAttribute("aria-valuetext",text)}
-    var bits=[];if(i&&i.elapsed!=null)bits.push("this stage "+fmtDur(i.elapsed));if(p.elapsed_run!=null)bits.push("whole run "+fmtDur(p.elapsed_run));
-    var eta=i&&fmtEta(i.eta_seconds);if(eta)bits.push(eta+" in this stage");
-    if(bits.length){times.hidden=false;setText(times,bits.join(" · "))}
-    ntext=p.stop_requested?(modelStop?"Stopping after the current model.":"Stopping when this stage ends"+(eta?" ("+eta+")":"")+"."):"";
-    prim={text:p.stop_requested?"Stop requested":(modelStop?"Stop after this model":"Stop after this stage"),disabled:!!p.stop_requested,fn:stopRun};
-    if(running)announce("Stage "+running.num+" of "+p.stages.length+": "+(running.short||running.name)+".")}
-  else{
-    text=plainOutcome(s.outcome||"The update ended.");
-    if(kind==="halted"){ntext=haltNote(p);var cmd=(p.halt&&p.halt.resume)||("./bin/kbpipe update --resume --label "+p.label);
-      prim={text:"Resume",disabled:busy,fn:function(){post("/api/resume",{label:p.label})}};
-      sec={text:"Copy command",fn:function(){copyText(cmd,$("secondary"))}}}
-    else{prim={text:"New run",fn:function(){openSheet()}};
-      if(p.stages.some(function(x){return x.name==="export"&&x.status==="done"})&&!busy)ter={text:"Redo export",fn:function(){post("/api/redo-export",{label:p.label})}}}
-    var tc=s.totals||[];if(tc.length){tot.hidden=false;tot.textContent="";tc.forEach(function(c){tot.appendChild(el("span",{class:"chip",text:c.text}))})}
-    fpl.hidden=false;fpl.textContent="";
-    fpl.appendChild(document.createTextNode(s.kb_unchanged?"Knowledge base unchanged, verified by fingerprint ":(s.kb_end&&s.kb_end!==s.kb_start?"Knowledge base changed, fingerprint ":"Knowledge base fingerprint ")));
-    fpl.appendChild(el("code",{text:s.kb_unchanged?short(s.kb_start):short(s.kb_start)+" → "+short(s.kb_end||s.kb_start)}));
-    if(s.pr_url&&/^https:\/\//.test(s.pr_url))links.appendChild(el("a",{href:s.pr_url,target:"_blank",rel:"noopener",text:"Pull request"}));
-    if(p.summary_path)links.appendChild(fileLink(p.summary_path,"Summary"));
-    if(p.review_path)links.appendChild(fileLink(p.review_path,"Review file"));
-    announce(text+(kind==="halted"?" "+ntext:""))}
-  setText(sent,text);setText(note,ntext);note.hidden=!ntext;setText($("stagepos"),pos);
-  var rid=$("runid");if(live&&p){var t0=p.created,t1=kind==="running"?null:lastTouch(p),dur=kind==="running"?p.elapsed_run:(t0&&t1?Math.max(0,(new Date(t1)-new Date(t0))/1000):null);
-    setText(rid,p.label+" \u00b7 started "+fmtDateTime(t0)+(dur!=null?" \u00b7 "+fmtDur(dur)+(kind==="running"?" so far":" in total"):""));rid.hidden=false}else rid.hidden=true;
-  setBtn("primary",prim);setBtn("secondary",sec);setBtn("tertiary",ter)}
-
-/* stage list */
-function plainWarn(t){var m=/^app_repo (\S+) is not a git checkout; stages 8-11 will fail$/.exec(t);
-  if(m)return {text:"The app folder isn't a git checkout, so Export, App checks, Project pages and Pull request will fail.",path:m[1]};
-  var q=/(\/[\w.@+~-]+){2,}/.exec(t);return {text:t,path:q?q[0]:null}}
-function chipEls(chips){return (chips||[]).map(function(c){return el("span",{class:"chip",text:c.text})})}
-function renderStages(p){
-  var planned=plannedSkips(p.opts),sig=JSON.stringify([p.stages,p.halt,p.opts]);if(st.sig.stages===sig)return;st.sig.stages=sig;
-  var ul=$("stages");ul.textContent="";var folded=[];
-  p.stages.forEach(function(s){var k=stageState(s,p.halt,planned);
-    if(k==="skipped"&&(s.status==="pending"||/^skipped by --(skip-stages|quick)$/.test(s.result||""))){folded.push(s);return}
-    var meta=[s.started?fmtTime(s.started):"",s.seconds!=null?fmtDur(s.seconds):""].filter(Boolean).join(" · ");
-    var main=el("div",{},[el("div",{},[el("span",{class:"t",text:s.num+". "+(s.short||s.title)}),el("span",{class:"st",text:" – "+(WORDS[k]||k)})])]);
-    if(k==="running"||k==="failed"||k==="stopped"||k==="stopped_on_limit")main.appendChild(el("p",{class:"desc",text:s.desc||s.title||""}));
-    var ch=chipEls(s.chips);if(ch.length)main.appendChild(el("div",{class:"chips"},ch));
-    if(s.warnings&&s.warnings.length){var w=el("ul",{class:"warns"});s.warnings.forEach(function(t){var x=plainWarn(t);var li=el("li",{},[svg("warn"),el("span",{},[x.text])]);if(x.path)li.lastChild.appendChild(el("code",{class:"mono",text:" "+x.path}));w.appendChild(li)});main.appendChild(w)}
-    if(s.result&&k!=="pending"){var d=el("details",{},[el("summary",{text:"Details"}),el("p",{text:s.result})]);if(st.open[s.name])d.open=true;
-      d.addEventListener("toggle",function(){st.open[s.name]=d.open});main.appendChild(d)}
-    ul.appendChild(el("li",{class:"s-"+k,id:"stage-"+s.name},[svg(k==="stopped_on_limit"?"stopped":k),main,el("div",{class:"meta",text:meta})]))});
-  if(folded.length)ul.appendChild(el("li",{class:"fold",id:"stage-fold"},[svg("skipped"),el("p",{text:folded.length+(folded.length===1?" stage":" stages")+" skipped by your choices: "+folded.map(function(s){return s.short||s.name}).join(", ")+"."})]))}
-
-/* side column: safety gates, what changed, log */
-function gateItems(p){
-  var look=!!(p.opts&&p.opts.no_write),g=p.gates||{},by={};p.stages.forEach(function(s){by[s.name]=s});
-  var pf=by.preflight||{},items=[];
-  function it(s,t,sub){items.push({s:s,t:t,sub:sub})}
-  var pfs=pf.status,planned=plannedSkips(p.opts);
-  if(planned.indexOf("preflight")>=0)it("na","Knowledge base free and locked for this run","skipped by you");
-  else it(pfs==="done"?"ok":(pfs==="running"?"run":(pfs==="failed"?"bad":"wait")),"Knowledge base free and locked for this run","");
-  var W=g.writes||[],F=g.failures||[],allSha=W.length>0&&W.every(function(w){return w.sha1_after});
-  var U=g.unreadable||[],unk="could not read run record ("+U.map(function(n){return SHORTS[n]||n}).join(", ")+")";
-  if(look)it("na","Backup taken","not needed: look only");
-  else if(U.length&&!F.length)it("unk","Backup taken",unk);
-  else if(F.length)it("bad","Backup taken","no backup record for "+(SHORTS[F[0].stage]||F[0].stage));
-  else if(W.length&&W.every(function(w){return w.backup}))it("ok","Backup taken",W.length+" of "+W.length+" writes: "+W[0].backup);
-  else it("wait","Backup taken","");
-  it(p.kb_sha1_start?"ok":"wait","Fingerprint noted",p.kb_sha1_start?short(p.kb_sha1_start):"");
-  var v=g.verify,nv=p.opts&&p.opts.no_verify,ub=g.unverified_batches||0;
-  if(U.length&&!ub)it("unk","Numbers cross-checked",unk);
-  else if(ub>0)it("bad","Numbers cross-checked","not run: AI quota ran out ("+ub+(ub===1?" batch":" batches")+")"+(v&&v.n?"; "+v.match+" of "+v.n+" agreed in the others":""));
-  else if(nv)it("na","Numbers cross-checked","skipped by you");
-  else if(v&&v.n>0)it("ok","Numbers cross-checked",v.match+" of "+v.n+" agreed");
-  else if(by.specs&&(by.specs.status==="done"||by.specs.status==="skipped"))it("na","Numbers cross-checked","no changed numbers needed re-checking in this run");
-  else it("wait","Numbers cross-checked","");
-  if(look){it("na","One transaction","not needed: look only");it("na","Fingerprint re-verified","not needed: look only")}
-  else if(F.length){it("bad","One transaction",g.write_failed||"a write failed");it("bad","Fingerprint re-verified",g.write_failed||"a write failed")}
-  else if(U.length){it("unk","One transaction",unk);it("unk","Fingerprint re-verified",unk)}
-  else{
-    if(allSha)it("ok","One transaction",W.reduce(function(a,w){return a+(w.rows||0)},0)+" rows written");else it("wait","One transaction","");
-    var okv=allSha&&W.every(function(w){return w.integrity_check==="ok"&&w.prod_equals_staging});
-    if(okv){var w0=W[W.length-1];it("ok","Fingerprint re-verified",short(w0.sha1_before)+" \u2192 "+short(w0.sha1_after)+" \u00b7 integrity ok")}
-    else if(allSha)it("bad","Fingerprint re-verified","the after-write checks did not all pass");
-    else it("wait","Fingerprint re-verified","")}
-  return items}
-var GICON={ok:"done",bad:"failed",run:"running",wait:"pending",na:"lock",unk:"warn"};
-var GWORD={ok:"passed",bad:"failed",run:"in progress",wait:"waiting",na:"not needed",unk:"unknown"};
-function renderSide(p){
-  var items=gateItems(p),sig=JSON.stringify(items);
-  if(st.sig.gates!==sig){st.sig.gates=sig;var ul=$("gates");ul.textContent="";
-    items.forEach(function(x){var li=el("li",{"data-s":x.s},[svg(GICON[x.s]),el("span",{},[x.t,el("span",{class:"sr",text:", "+GWORD[x.s]})])]);
-      if(x.sub)li.appendChild(el("span",{class:"sub",text:x.sub}));ul.appendChild(li)})}
-  var c=p.changes,box=$("changesbox"),csig=JSON.stringify([c,p.opts&&p.opts.no_write]);
-  box.hidden=!c;
-  if(c&&st.sig.changes!==csig){st.sig.changes=csig;var look=!!(p.opts&&p.opts.no_write);
-    setText($("changes-h"),look?"What would change":"What changed");
-    if(c.too_large)setText($("changeshint"),"This change file is too large to preview. Open the full file to read it.");
-    else setText($("changeshint"),c.rows.length<c.total?"The first "+c.rows.length+" of "+fmtInt(c.total)+(look?". Nothing was written.":"."):fmtInt(c.total)+(c.total===1?" item":" items")+(look?". Nothing was written.":"."));
-    var cl=$("changes");cl.textContent="";c.rows.forEach(function(t){cl.appendChild(el("li",{text:t}))});
-    var lk=$("changeslink");lk.textContent="";if(c.file)lk.appendChild(fileLink(c.file,"Open the full file"))}}
-function renderLog(p){
-  var lines=p.log||[],raw=$("rawlines").checked,sig=raw+"|"+lines.length+"|"+(lines[lines.length-1]||"");if(st.sig.log===sig)return;st.sig.log=sig;
-  var anchor=p.active?new Date().toISOString():((p.stages.filter(function(s){return s.finished}).map(function(s){return s.finished}).pop())||p.created);
-  var L=$("log"),atBottom=L.scrollTop+L.clientHeight>=L.scrollHeight-8;L.textContent="";
-  var loc=localizeLog(lines,anchor),shown=[];
-  loc.forEach(function(x,i){if(raw||!isJsonLine(lines[i]))shown.push(x)});
-  shown.forEach(function(x){var d=el("div",{text:x.text||" ",title:x.raw});if(/STOP|FAILED|error|Traceback/.test(x.raw))d.className="bad";L.appendChild(d)});
-  if(atBottom)L.scrollTop=L.scrollHeight}
-$("rawlines").addEventListener("change",function(){st.sig.log=null;if(st.prog)renderLog(st.prog)});
-function renderProgress(){
-  var p=st.prog;if(p&&p.stage_info)buildRail(p.stage_info,p.phases);
-  var kind=runKind(p),vb=$("viewing"),live=p&&p.label&&(kind==="running"||kind==="halted"||kind==="finished");
-  vb.hidden=!(st.viewLabel&&p&&p.label);
-  if(!vb.hidden){vb.textContent="";vb.appendChild(el("span",{text:"Showing "+p.label+" from History."}));var bk=el("button",{class:"linkbtn",type:"button",text:"Back to the latest"});bk.addEventListener("click",function(){st.viewLabel=null;st.sig={};pollProgress()});vb.appendChild(bk)}
-  var starting=kind==="starting";
-  if(p&&p.stage_info)updateRail(live?p:{stage_info:p.stage_info,stages:[],opts:starting&&st.starting?st.starting.opts:null,halt:null,gates:null},!!live||starting);
-  $("stagescol").hidden=!live;$("sidecol").hidden=!live;
-  var act=!!(p&&p.active);if(act&&!st.storyAuto){st.storyAuto=true;showStory(false,false)}if(!act)st.storyAuto=false;
-  renderRun();
-  if(live){renderStages(p);renderSide(p);renderLog(p)}}
-
-/* history */
-function resultText(x){return (x.outcome||x.status||"").replace(/^Look only · /,"").replace(/_/g," ").replace(/^./,function(c){return c.toUpperCase()})}
-function loadHist(){api("GET","/api/history").then(function(r){var h=$("hist");h.textContent="";var rows=r.body.rows||[];
-  var hs=$("histsum"),sm=histSummary(r.body.summary);hs.hidden=!sm;hs.textContent=sm;
-  if(!rows.length){h.appendChild(el("p",{class:"empty",text:"No updates yet. Start one with New run."}));return}
-  var t=el("table",{},[el("caption",{class:"sr",text:"Past updates and runs, newest first"}),el("thead",{},[el("tr",{},["When","Mode","Result","Duration","Knowledge base","Stages"].map(function(x){return el("th",{scope:"col",text:x})}))])]);var tb=el("tbody");
-  rows.forEach(function(x){
-    var first;
-    if(x.kind==="update"){first=el("button",{class:"linkbtn",type:"button",text:fmtDateTime(x.created)||x.label});first.addEventListener("click",function(){openUpdate(x.label)})}
-    else first=x.summary?fileLink(x.summary,fmtDateTime(x.created)||x.label):document.createTextNode(fmtDateTime(x.created)||x.label);
-    var sub=x.kind==="update"?"":(x.sub_run?"sub-run; its update is gone":"");
-    var same=x.kb_start&&x.kb_end&&x.kb_start===x.kb_end;
-    var kbt=el("td",{},[document.createTextNode(same?"unchanged ":(x.kb_start?"changed ":"")),el("code",{text:same?short(x.kb_start):(x.kb_start?short(x.kb_start)+" → "+short(x.kb_end):"")})]);
-    var res=el("td",{},[el("span",{text:resultText(x)+(x.write_failed?" · a write failed":"")})]);
-    if(x.totals&&x.totals.length)res.appendChild(el("div",{class:"chips"},chipEls(x.totals)));
-    var gridCell=el("td",{});
-    if(x.grid){var g=el("span",{class:"grid"});x.grid.forEach(function(c){var k=c.status||"pending";
-      var w=(WORDS[k]||k),nm=SHORTS[c.name]||c.name;
-      g.appendChild(el("span",{class:"sq","data-s":k,title:c.num+". "+nm+": "+w},[svg(k==="stopped_on_limit"?"stopped":k),el("span",{class:"sr",text:nm+" "+w+". "})]))});gridCell.appendChild(g)}
-    var tr=el("tr",{},[el("td",{class:"when"},[first,el("div",{class:"hint",text:x.label+(sub?" · "+sub:"")})]),el("td",{text:x.mode_word||x.mode}),res,el("td",{text:x.duration!=null?fmtDur(x.duration):""}),kbt,gridCell]);
-    tb.appendChild(tr)});t.appendChild(tb);h.appendChild(el("div",{class:"tablewrap",tabindex:"0",role:"region","aria-label":"History table"},[t]))},function(){})}
-function openUpdate(label){st.viewLabel=label;st.sig={};st.showOld=true;setTab("run")}
-
-/* polling */
-function pollStatus(){return api("GET","/api/status").then(function(r){st.status=r.body;renderStatus()},function(){})}
-function pollProgress(){var path="/api/progress"+(st.viewLabel?"?label="+encodeURIComponent(st.viewLabel):"");
-  return api("GET",path).then(function(r){if(r.status===200){st.prog=r.body;renderProgress()}else if(r.status===404&&st.viewLabel){st.viewLabel=null}},function(){})}
-function pollOverview(){if(Date.now()-st.ovAt<30000)return Promise.resolve();st.ovAt=Date.now();return api("GET","/api/overview").then(function(r){if(r.status===200){st.over=r.body;renderProof()}},function(){})}
-function pollAll(){return pollStatus().then(pollProgress).then(pollOverview)}
-function loop(){pollAll().then(function(){var s=st.status;var active=s&&(s.lock||s.child_alive);setTimeout(loop,active?2000:10000)},function(){setTimeout(loop,10000)})}
-loop();refreshGo();
-})();
-</script>
-</body>
-</html>
-'''
+PAGE = build_page()

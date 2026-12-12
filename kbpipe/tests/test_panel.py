@@ -310,9 +310,9 @@ def test_history_shows_staged_only_for_a_no_write_run(env):
 
 def test_page_has_the_polish():
     page = P.PAGE
-    assert "Resume continues with that stage." in page and "Nothing from that stage was kept." in page and "No run in progress." in page
     assert "dialog::backdrop{background:color-mix(in srgb,var(--ink)" in page
     assert "st.starting=" in page and "Starting\u2026" in page
+    assert '"You stopped this run "' in page                                    # the bar says it in these words (resultView)
 
 
 def test_start_response_carries_the_label(env):
