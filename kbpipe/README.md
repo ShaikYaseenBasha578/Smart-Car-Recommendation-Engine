@@ -55,6 +55,18 @@ Opens a page in your browser (`kbpipe panel --no-open` only prints the address; 
 - A stop request written before an update started is kept as `stop_request_<time>_stale.json` and ignored, so an old request never halts a fresh `--resume`.
 - **Close panel program** (or Ctrl-C in its terminal; two clicks on the page) does **not** stop a run: the child runs in its own session. Start the panel again and it picks the run up from the lock and `state.json`. Ctrl-C in the terminal that runs the update itself is still the emergency stop.
 
+### Open the panel from the Dock
+
+```bash
+kbpipe/mac/make_app.sh
+```
+
+Run it **once from Terminal**. It builds **CarRec Pipeline.app** in `~/Applications` (`--dest DIR` to put it elsewhere) and, so the panel can outlive a click on the app, it also writes `~/Library/LaunchAgents/com.carrec.kbpipe-panel.plist` and registers it with macOS. That job starts nothing at login (`RunAtLoad` and `KeepAlive` are off). macOS may show a "Background Items Added" notice and list it under Login Items; that is expected. Drag the app to the Dock, or right-click its Dock icon, Options, Keep in Dock.
+
+The app only starts that job: clicking it opens the panel in your browser, reusing a panel that is already running, otherwise starting it. The panel's output goes to `~/Library/Logs/kbpipe-panel.log`.
+
+`make_app.sh --remove` deletes the app and the plist. It refuses while the panel or a kbpipe run is going (close the panel with "Close panel program" first). If you move the repo, run `make_app.sh` again while the panel is closed, because the repo path is baked into the app and the plist. Running it while the panel or a run is going builds the app but leaves the registration as it was.
+
 ## Updating everything with one command
 
 ```bash
