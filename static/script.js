@@ -1032,6 +1032,7 @@ function compareContext() {
     return { q: last.dataset.q || "", drop: last.dataset.drop || "", sort: cards ? cards.dataset.sort : "" };
 }
 
+let searchSeq = 0;
 let trayPref = "";   // "open" / "closed" after a tap on the pill / the fold button; reset by a new search or a change to the selection
 
 // variant ids of the cards in the latest turn
@@ -1697,7 +1698,7 @@ async function loadDetail(body, opts) {
             refreshCompare();
         }
     } catch (error) {
-        body.innerHTML = errorState("We couldn't load the details for this car.");
+        body.innerHTML = errorState("We couldn't load the details for this car. Please try again.");
     }
     body.removeAttribute("aria-busy");
 }
@@ -1891,7 +1892,7 @@ function appendTurn(query, drop) {
     turn.dataset.drop = drop.join(",");
     document.getElementById("followup").hidden = false;
     const page = document.querySelector(".results-page");
-    if (page) page.classList.add("has-turns");   // phones: the top box's example searches step aside (CSS); the follow-up box has its own
+    if (page) page.classList.add("has-turns");   // the top box's example searches step aside (CSS); the follow-up box has its own
     fitSearchBox(document.getElementById("followupQuery"));
     return turn;
 }
@@ -1916,16 +1917,28 @@ function searchStatusText(data, ok, query) {
     return `${n} ${n === 1 ? "car" : "cars"} found for ${query}.` + (data.relaxation ? " Nothing matched every requirement." : "");
 }
 
+// The staged copy while /predict runs, as [delay ms, text, announce?]. Pure so the schedule can be tested without timers.
+// The last stage is for a cold start (Render sleeps after a quiet spell and can take up to a minute to wake); it is also
+// written once to the polite status line, because the visible copy is aria-hidden.
+const SLOW_WAIT_NOTE = "Still working. After a quiet spell the server can take up to a minute to wake up.";
+function loadingStages(checking) {
+    return [[2000, checking], [6000, "Ranking by reviews and owner feedback…"], [12000, SLOW_WAIT_NOTE, true]];
+}
+
 // three skeleton cards and staged copy while /predict runs (3-10 s); the shimmer is off under prefers-reduced-motion (CSS).
 // The visible copy is aria-hidden: the status line above announces "Searching…" once instead of every stage.
-function showSearchLoading(box) {
+function showSearchLoading(box, isCurrent = () => true) {
     const count = Number(((document.getElementById("results") || {}).dataset || {}).variantCount);
     const checking = count > 0 ? `Checking ${count.toLocaleString("en-IN")} variants…` : "Checking every current variant…";
     const card = `<div class="skeleton"><div class="skeleton-body"><div class="skeleton-line skeleton-line--title"></div><div class="skeleton-line"></div><div class="skeleton-line skeleton-line--short"></div></div></div>`;
     box.innerHTML = `<div class="loading-steps" aria-hidden="true"><p class="loading-status" data-loading-step>Reading your request…</p>${card.repeat(3)}</div>`;
     const label = box.querySelector("[data-loading-step]");
-    const timers = [[2000, checking], [6000, "Ranking by reviews and owner feedback…"]]
-        .map(([ms, text]) => setTimeout(() => { label.textContent = text; }, ms));
+    const timers = loadingStages(checking)
+        .map(([ms, text, announce]) => setTimeout(() => {
+            if (!isCurrent()) return;   // the turn was cleared or a newer search started: leave the status line alone
+            label.textContent = text;
+            if (announce) setSearchStatus(text);
+        }, ms));
     return () => timers.forEach(clearTimeout);
 }
 
@@ -1941,8 +1954,83 @@ function linkCarTitles(box, query, drop) {
     });
 }
 
-function errorState(message) {
-    return `<div class="state state--error" role="alert"><h3>Something went wrong</h3><p>${escapeHtml(message)} Please try again.</p></div>`;
+// A calm, left-aligned panel (the look of the relaxation notice, not an alarm). opts.retry adds a "Try again" button that
+// runSearch's click handler picks up through data-retry-search. The message is always our own copy, never server text.
+function errorState(message, opts = {}) {
+    const icon = ICONS.info.replace("<svg ", '<svg style="color:var(--accent-text)" ');
+    const retry = opts.retry ? `<p><button type="button" class="btn btn-quiet" data-retry-search>Try again</button></p>` : "";
+    return `<div class="state state--error" role="alert">${icon}<div><h3>${escapeHtml(opts.heading || "Couldn't load this")}</h3><p>${escapeHtml(message)}</p>${retry}</div></div>`;
+}
+
+// --- search failures: one fixed sentence per kind ---
+const SEARCH_TIMEOUT_MS = 75000;      // total budget for one search, including the automatic retry
+const SEARCH_RETRY_WAIT_MS = 3000;    // pause before the one automatic retry
+const SEARCH_ERROR_COPY = {
+    offline: "You seem to be offline. Check your connection, then try again.",
+    waking: "The server is starting up. Try again in a few seconds.",
+    timeout: "This is taking longer than it should.",
+    server: "The search hit a problem on our side. Try again, or reword your search."
+};
+
+// Pure. `status` is the HTTP status (undefined when fetch itself threw), `json` is false when the body was not JSON
+// (Render's own error page), `aborted` is our 75 s timer, `offline` is navigator.onLine === false.
+// A fetch TypeError while online counts as "waking": on Render that is usually the cold start.
+function searchErrorKind({ offline, aborted, status, json }) {
+    if (offline) return "offline";
+    if (aborted) return "timeout";
+    if (status === undefined || status === 502 || status === 503 || status === 504 || json === false) return "waking";
+    return "server";
+}
+
+function searchErrorState(kind) {
+    return errorState(SEARCH_ERROR_COPY[kind] || SEARCH_ERROR_COPY.server, { heading: "Search didn't finish", retry: true });
+}
+
+// resolves after ms, or at once when the signal aborts
+function abortableDelay(ms, signal) {
+    return new Promise(resolve => {
+        const t = setTimeout(done, ms);
+        function done() { clearTimeout(t); signal.removeEventListener("abort", done); resolve(); }
+        signal.addEventListener("abort", done);
+    });
+}
+
+// one POST to /predict -> { data } on success, or { kind } for searchErrorKind's answer
+async function attemptSearch(query, drop, signal) {
+    let response;
+    try {
+        response = await fetch("/predict", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(drop.length ? { query, drop } : { query }),
+            signal
+        });
+    } catch (error) {
+        return { kind: searchErrorKind({ offline: navigator.onLine === false, aborted: signal.aborted, status: undefined }) };
+    }
+    let data = null, json = true;
+    try { data = await response.json(); } catch (error) { json = false; }
+    if (signal.aborted) return { kind: "timeout" };
+    if (response.ok && json) return { data };
+    return { kind: searchErrorKind({ offline: navigator.onLine === false, aborted: false, status: response.status, json }) };
+}
+
+// The whole request: one 75 s budget covers the search and its single automatic retry; the budget timer is cleared on every exit.
+// Resolves to { data } or { kind }.
+async function requestSearch(query, drop) {
+    const controller = new AbortController();
+    const budget = setTimeout(() => controller.abort(), SEARCH_TIMEOUT_MS);
+    try {
+        let outcome = await attemptSearch(query, drop, controller.signal);
+        if (outcome.kind === "waking" && !controller.signal.aborted) {
+            // a 502/503/504 or Render's own page usually means the service is still waking: wait, then ask once more
+            await abortableDelay(SEARCH_RETRY_WAIT_MS, controller.signal);
+            outcome = controller.signal.aborted ? { kind: "timeout" } : await attemptSearch(query, drop, controller.signal);
+        }
+        return outcome;
+    } finally {
+        clearTimeout(budget);
+    }
 }
 
 // --- keeping the results across Back, forward and "Back to search" ---
@@ -2128,16 +2216,19 @@ function initBackCache() {
 async function runSearch(query, drop = [], push = true, sort = "", opts = {}) {
     if (!query.trim()) return;
 
-    const turn = appendTurn(query, drop);
+    // opts.turn: "Try again" reruns inside the turn that failed (same query, drops and sort), so no new turn and no history entry
+    const seq = ++searchSeq;   // the latest search owns the status line
+    const turn = opts.turn || appendTurn(query, drop);
+    turn.dataset.sortKey = sort;
     const url = searchUrl(query, drop, sort);
-    if (!opts.restore) {
+    if (!opts.restore && !opts.turn) {
         const state = { q: query, drop, turn: turn.dataset.turn };
         if (push && url !== location.pathname + location.search) window.history.pushState(state, "", url);
         else window.history.replaceState(state, "", url);
     }
     // the first turn sits right under the top box; later turns are scrolled into view, again once
     // their results are in (the page may be too short to bring the heading up before that)
-    const scroll = Boolean(turn.previousElementSibling) && !opts.restore;
+    const scroll = Boolean(turn.previousElementSibling) && !opts.restore && !opts.turn;
     // on a phone the first search also brings its heading up under the header once the results are in, unless the user scrolled meanwhile
     const phone = window.matchMedia("(max-width: 767px)").matches;
     const startY = window.scrollY;
@@ -2149,8 +2240,10 @@ async function runSearch(query, drop = [], push = true, sort = "", opts = {}) {
         if (ok) requestExplanations(box, data, query, drop, opts.restore);
         if (sort && sort !== "best") applySort(turn, sort);
         syncCompareButtons(box);
-        trayPref = "";
-        renderCompareTray();   // the tray's link follows the latest search, and it folds to a pill when none of its cars is in these results
+        if (!turn.nextElementSibling) {   // a retry on an older turn leaves the tray alone: it follows the latest search
+            trayPref = "";
+            renderCompareTray();
+        }   // the tray's link follows the latest search, and it folds to a pill when none of its cars is in these results
         setSearchStatus(searchStatusText(data, ok, query));
         if (opts.restore) return;
         if (scroll) {
@@ -2169,26 +2262,29 @@ async function runSearch(query, drop = [], push = true, sort = "", opts = {}) {
     }
 
     setSearchStatus("Searching…");
-    const stopLoading = showSearchLoading(box);
+    const stopLoading = showSearchLoading(box, () => turn.isConnected && seq === searchSeq);
     if (scroll) scrollToTurn(turn);
 
+    let outcome;
     try {
-        const response = await fetch("/predict", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(drop.length ? { query, drop } : { query })
-        });
-
-        const data = await response.json();
+        outcome = await requestSearch(query, drop);
+    } finally {
         stopLoading();
-        if (!turn.isConnected) return;  // thread was cleared meanwhile
-        show(data, response.ok);
-        if (response.ok) cachePut(query, drop, data);   // an error answer is never kept
-    } catch (error) {
-        stopLoading();
-        if (!turn.isConnected) return;
-        box.innerHTML = errorState("We couldn't reach the server.");
-        setSearchStatus("We couldn't reach the server.");
+    }
+    if (!turn.isConnected) return;  // thread was cleared meanwhile
+    if (outcome.kind) {
+        box.innerHTML = searchErrorState(outcome.kind);
+        setSearchStatus(SEARCH_ERROR_COPY[outcome.kind]);
+    } else {
+        try {
+            show(outcome.data, true);
+            cachePut(query, drop, outcome.data);
+        } catch (error) {
+            // drawing the answer threw: say so in the panel instead of leaving a half-drawn box
+            console.error(error);
+            box.innerHTML = searchErrorState("server");
+            setSearchStatus(SEARCH_ERROR_COPY.server);
+        }
     }
     saveThreadState(false);
 }
@@ -2197,7 +2293,7 @@ function renderResults(box, data, ok, link) {
     box.innerHTML = "";
 
     if (!ok) {
-        box.innerHTML = errorState(data.error || "The search didn't go through.");
+        box.innerHTML = searchErrorState("server");   // never the server's own text
         return;
     }
 
@@ -2327,6 +2423,12 @@ function initNewCarPage() {
             const turn = hint.closest("[data-turn]");
             const drop = turn.dataset.drop ? turn.dataset.drop.split(",") : [];
             runSearch(turn.dataset.q, [...drop, hint.dataset.dropKey]);
+        }
+        const retry = e.target.closest("[data-retry-search]");
+        if (retry) {
+            const turn = retry.closest("[data-turn]");
+            runSearch(turn.dataset.q, turn.dataset.drop ? turn.dataset.drop.split(",") : [], false, turn.dataset.sortKey || "", { turn });
+            turn.querySelector("[data-turn-heading]").focus({ preventScroll: true });   // the button is gone once loading shows
         }
         const refine = e.target.closest("[data-refine]");
         if (refine) {

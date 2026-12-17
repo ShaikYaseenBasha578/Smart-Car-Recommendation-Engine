@@ -226,7 +226,8 @@ def get_used_cars():
     except Exception as e:
         traceback.print_exc()
         print("❌ Used-car error:", e)
-        return jsonify({"error": str(e)}), 500
+        # fixed text: the exception detail stays in the server log, never in the response
+        return jsonify({"error": "The search hit a problem on our side."}), 500
 
 
 # =========================
@@ -255,7 +256,8 @@ def predict():
     except Exception as e:
         traceback.print_exc()
         print("❌ Prediction error:", e)
-        return jsonify({"error": str(e)}), 500
+        # fixed text: the exception detail stays in the server log, never in the response
+        return jsonify({"error": "The search hit a problem on our side."}), 500
 
 
 # =========================

@@ -24,8 +24,9 @@ Old check -> new check (checks not listed are unchanged):
   laptop ">= 2 full cards after scrolling the first to the top"
                                                   -> same rule, but the first card is placed just under the header (scrollIntoView stops 168px
                                                     down because of the card's scroll-margin plus the page's scroll-padding)
-  "More ideas rotates chips" in the top box       -> on phones the top box hides its chips once a thread exists (PR H), so the follow-up box's
-                                                    More ideas is used there
+  "More ideas rotates chips" in the top box       -> the top box hides its chips once a thread exists (PR H: phones; now every width), so the
+                                                    follow-up box's More ideas is used everywhere
+  (new) desktop first card top <= 420px at scrollY 0 after a search, top h1 visually hidden; after New search the h1 and chips are back
   [sunroof] no reason mentions SUV or sunroof     -> REMOVED: the design now says "Has sunroof, as you asked" on purpose (PR H);
                                                     replaced by "the sunroof is shown once, as a reason or a tag" (already present)
   [sunroof] budget reasons are headroom           -> with a budget, a budget reason ("Priced at Rs X lakh, N% of your budget") is among the
@@ -819,11 +820,23 @@ def run(base, shots):
             if shots:
                 page.screenshot(path=f"{shots}/{tag.replace("/", "-")}-bmw-banner.png")
 
+            # desktop: the top h1 is visually hidden (still in the DOM) and the first card starts high, measured with the page at the top
+            if page.viewport_size["width"] >= 768:
+                page.goto(base + "/recommend")
+                page.fill("#userQuery", "7 seater diesel SUV under 20 lakh with sunroof and good safety")
+                predict(page, lambda: page.click(".search-form:not(#followup) button[type=submit]"))
+                page.evaluate("window.scrollTo({ top: 0, behavior: 'instant' })")
+                card_top = page.locator("article.car").first.evaluate("el => el.getBoundingClientRect().top + window.scrollY")
+                check(f"{tag}: first card top <= 420px at scrollY 0", card_top <= 420, f"{card_top:.0f}")
+                check(f"{tag}: top h1 visually hidden but in the DOM", page.locator("h1.page-title").count() == 1 and page.locator("h1.page-title").evaluate("e => e.getBoundingClientRect().width") <= 1)
+
             # thread: 3 queries -> 3 turns, back/forward, New search, chips in the follow-up box
             page.goto(base + "/recommend")
             page.fill("#userQuery", "7 seater under 15 lakh")
             predict(page, lambda: page.click(".search-form:not(#followup) button[type=submit]"))
             check(f"{tag}: follow-up box appears", page.locator("#followup").is_visible())
+            top_box = page.locator(".search-form:not(#followup)")
+            check(f"{tag}: top box chips hidden once there are results", not top_box.locator("[data-suggestions]").is_visible())
             page.fill("#followupQuery", "EV under 15 lakh")
             predict(page, lambda: page.click("#followup button[type=submit]"))
             if shots:
@@ -842,6 +855,7 @@ def run(base, shots):
             check(f"{tag}: forward", parse_qs(urlparse(page.url).query).get("q", [""])[0] != "EV under 15 lakh")
             page.click("[data-new-search]")
             check(f"{tag}: New search clears", page.locator("[data-turn]").count() == 0 and not page.locator("#followup").is_visible() and "q=" not in page.url)
+            check(f"{tag}: New search brings back the h1 and the top box chips", top_box.locator("h1.page-title").is_visible() and top_box.locator("[data-suggestions] [data-suggestion]").first.is_visible())
 
             # 10-turn cap + More ideas
             page.fill("#userQuery", "EV under 15 lakh")
@@ -850,9 +864,8 @@ def run(base, shots):
                 page.fill("#followupQuery", f"automatic under {10 + i} lakh")
                 predict(page, lambda: page.click("#followup button[type=submit]"))
             check(f"{tag}: 10-turn cap", page.locator("[data-turn]").count() == 10)
-            # on phones the top box hides its chips once there are turns (PR H); the follow-up box keeps its own More ideas
-            top = page.locator(".search-form:not(#followup)")
-            scope = top if top.locator("[data-more-ideas]").is_visible() else page.locator("#followup")
+            # the top box hides its chips once there are turns (every width); the follow-up box keeps its own More ideas
+            scope = page.locator("#followup")
             before = scope.locator("[data-suggestion]").all_inner_texts()
             scope.locator("[data-more-ideas]").click()
             after = scope.locator("[data-suggestion]").all_inner_texts()
