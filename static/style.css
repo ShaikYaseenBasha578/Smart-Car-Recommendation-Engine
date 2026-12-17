@@ -204,12 +204,13 @@ button { cursor: pointer; }
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
     overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
   }
-  /* 44 px touch targets in the header: padding, not font size */
+}
+/* Below 700px the three links sit behind a menu button (a disclosure, opened by script.js; Escape closes it and focus returns to the button).
+   Measured with no page-level overflow: the full header is 589px wide, 684px with Used cars on, so 700px is the first width where it fits both ways.
+   44 px touch targets in the header: padding, not font size. */
+@media (max-width: 700px) {
   .logo { min-height: 44px; }
   .nav a { display: inline-flex; align-items: center; min-height: 44px; }
-}
-/* phones: the three links sit behind a menu button (a disclosure, opened by script.js; Escape closes it and focus returns to the button) */
-@media (max-width: 420px) {
   .nav-toggle {
     display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; min-height: 44px; margin-left: auto;
     border: 1px solid var(--line-ctl); border-radius: var(--r-ctl); background: transparent; color: var(--ink-2);
@@ -225,6 +226,11 @@ button { cursor: pointer; }
   .site-header--over .nav-toggle { color: var(--hero-ink-2); border-color: rgb(255 255 255 / 0.4); }
   .site-header--over .wrap > .nav { background: var(--bg); }
   .site-header--over .wrap > .nav a { color: var(--ink-2); }
+}
+/* forced colours (Windows High Contrast): a mask icon would take no system colour and show as an empty box */
+@media (forced-colors: active) {
+  .theme-btn::before { forced-color-adjust: none; background: ButtonText; }
+  .nav-toggle { forced-color-adjust: none; color: ButtonText; border-color: ButtonText; }
 }
 /* on the homepage the header floats over the dark hero */
 .site-header--over {

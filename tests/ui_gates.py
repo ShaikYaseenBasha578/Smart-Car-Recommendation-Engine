@@ -386,29 +386,47 @@ def detail_checks(page, base, tag, w, shots):
 
 
 def header_checks(ctx, base, tag, widths):
-    """Phone header: all three destinations reachable (menu button at 420px and below), no sideways scroll, 44px targets, Escape returns focus."""
+    """Phone header: all three destinations reachable (menu button at 700px and below), no sideways scroll at any width 320-800, 44px targets,
+    Escape (from inside the menu) returns focus to the button, a tap outside and a link tap close the menu."""
     page = ctx.new_page()
+    for path in ("/recommend", "/project"):
+        page.goto(base + path)
+        bad = []
+        for w in sorted(set(list(range(320, 801, 20)) + [421, 481, 589])):
+            page.set_viewport_size({"width": w, "height": 812})
+            sw, cw = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+            if sw > cw:
+                bad.append(f"{w}:{sw}")
+        check(f"{tag} [header {path}]: no page-level overflow at 320-800 (20px steps, 421, 481, 589)", not bad, " ".join(bad))
     for w in widths:
         page.set_viewport_size({"width": w, "height": 812})
         for path in ("/recommend", "/project"):
             t = f"{tag}@{w} [header {path}]"
             page.goto(base + path)
             toggle = page.locator(".site-header .nav-toggle")
-            if toggle.is_visible():
-                check(f"{t}: menu button collapsed", toggle.get_attribute("aria-expanded") == "false")
-                toggle.click()
-                check(f"{t}: menu button expanded", toggle.get_attribute("aria-expanded") == "true")
+            check(f"{t}: menu button visible", toggle.is_visible())
+            check(f"{t}: menu button collapsed", toggle.get_attribute("aria-expanded") == "false")
+            toggle.click()
+            check(f"{t}: menu button expanded", toggle.get_attribute("aria-expanded") == "true")
             hrefs = page.locator('.site-header nav[aria-label="Main"] a:visible').evaluate_all("els => els.map(e => e.getAttribute('href'))")
             check(f"{t}: Find a car, How it works, The project all reachable", {"/recommend", "/#how-it-works", "/project"} <= set(hrefs), str(hrefs))
             heights = page.evaluate("""() => [...document.querySelectorAll('.site-header .logo, .site-header nav[aria-label=Main] a, .site-header .nav-toggle, #themebtn')]
                 .filter(e => e.offsetParent).map(e => e.getBoundingClientRect().height)""")
             check(f"{t}: header targets >= 44px tall", bool(heights) and min(heights) >= 43.5, str(min(heights)))
-            sw, vw = page.evaluate("[document.documentElement.scrollWidth, window.innerWidth]")
-            check(f"{t}: no sideways scroll", sw <= vw, f"{sw}>{vw}")
-            if toggle.is_visible():
-                page.keyboard.press("Escape")
-                check(f"{t}: Escape closes the menu and focus returns", toggle.get_attribute("aria-expanded") == "false"
-                      and page.evaluate("document.activeElement.classList.contains('nav-toggle')"))
+            # focus goes into the menu first, so Escape has to bring it back to the button
+            page.keyboard.press("Tab")
+            check(f"{t}: Tab moves focus into the menu", page.evaluate("!!document.activeElement.closest('nav[aria-label=Main]')"))
+            page.keyboard.press("Escape")
+            check(f"{t}: Escape closes the menu and focus returns to the button", toggle.get_attribute("aria-expanded") == "false"
+                  and page.evaluate("document.activeElement.classList.contains('nav-toggle')"))
+            toggle.click()
+            page.mouse.click(w // 2, 700)
+            check(f"{t}: a tap outside closes the menu", toggle.get_attribute("aria-expanded") == "false")
+            if path == "/recommend":
+                toggle.click()
+                page.locator('.site-header nav[aria-label="Main"] a[href="/project"]').click()
+                page.wait_for_url("**/project")
+                check(f"{t}: a link tap leaves the menu closed on the next page", page.locator(".site-header .nav-toggle").get_attribute("aria-expanded") == "false")
             label = page.locator("#themebtn").get_attribute("aria-label")
             check(f"{t}: theme button has its mode in aria-label", label in ("Theme: Auto", "Theme: Light", "Theme: Dark"), str(label))
     page.close()

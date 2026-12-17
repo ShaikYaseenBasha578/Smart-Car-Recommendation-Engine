@@ -73,3 +73,23 @@ def test_vague_panel_headline_only_when_nothing_was_found():
     assert "We didn't find" not in soft_only and "<strong>This is a general shortlist, not personalised</strong>" in soft_only
     personalised = js("buildRelaxedNotice({personalised: true, recommendations: [{}], intent: D.it})", it=INTENT)
     assert "We didn't find" not in personalised
+
+
+@needs_node
+def test_inline_mode_marks_template_cards_from_predicts_own_rag_block():
+    cited = {**car(variant_id=1), "explanation_rag": CITED}
+    other = car(variant_id=2)
+    data = {"engine": "v3", "recommendations": [cited, other], "intent": INTENT, "personalised": True,
+            "rag": {"status": "ok", "cars": {"1": {"passed": True}, "2": {"passed": False, "reasons": ["bad_cite"]}}}}
+    html = js("(() => { const box = {innerHTML: ''}; renderResults(box, D.d, true, ''); return box.innerHTML; })()", d=data)
+    assert html.count("Standard summary:") == 1 and "didn't pass the source check" in html.replace("&#39;", "'")
+    no_rag = {**data, "rag": None}
+    html = js("(() => { const box = {innerHTML: ''}; renderResults(box, D.d, true, ''); return box.innerHTML; })()", d=no_rag)
+    assert "Standard summary" not in html
+
+
+@needs_node
+def test_a_failed_note_is_not_overwritten_when_a_cached_answer_is_drawn_again():
+    r = [{"variant_id": 1, "explanation_rag": CITED}, {"variant_id": 2, "rag_fallback": "failed"}]
+    out = js("(() => { const r = D.r; markRagText(r, {}, {}); return r[1].rag_fallback; })()", r=r)
+    assert out == "failed"

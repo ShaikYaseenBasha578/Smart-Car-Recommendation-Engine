@@ -1372,14 +1372,15 @@ function ragFallbackNote(kind) {
 // Pure (testable): puts the cited text on the recs that have it and, only when at least one rec on the turn is cited, marks the
 // others with rag_fallback ("failed" | "none"). Returns the indexes of the recs that changed. Both live on the rec, like the text.
 function markRagText(recs, explanations, ragCars = {}) {
-    const cited = car => { const e = explanations[String(car.variant_id)]; return Boolean(e && Array.isArray(e.sentences) && e.sentences.length); };
-    const anyCited = recs.some(cited);
+    const fresh = car => { const e = explanations[String(car.variant_id)]; return Boolean(e && Array.isArray(e.sentences) && e.sentences.length); };
+    const anyCited = recs.some(car => car.explanation_rag || fresh(car));   // inline mode: /predict already put the text on the recs
     const changed = [];
     recs.forEach((car, i) => {
-        if (cited(car)) {
+        if (car.explanation_rag) return;
+        if (fresh(car)) {
             car.explanation_rag = explanations[String(car.variant_id)];
             changed.push(i);
-        } else if (anyCited && !car.explanation_rag) {
+        } else if (anyCited && !car.rag_fallback) {
             const verdict = ragCars[String(car.variant_id)];
             car.rag_fallback = verdict && verdict.passed === false ? "failed" : "none";
             changed.push(i);
@@ -1429,6 +1430,8 @@ function renderV3Results(box, data, banner, link) {
     const { hard } = understoodChips(data);
     const personalised = data.personalised;
     const allMeet = allMeetEveryRequirement(recs, hard, personalised);
+    // inline mode: /predict's own rag block already holds the verdicts, so cards left on the standard summary get their note here
+    if (data.rag && data.rag.status === "ok") markRagText(recs, {}, data.rag.cars || {});
     sortableRecs.set(box, recs);
     v3Render.set(box, { hard, personalised, intent: data.intent, allMeet });
     box.innerHTML = banner + buildRelaxedNotice(data) + buildQueryEcho(data) + buildRagStatusLine(data) + buildRagWaitingLine(data) + buildResultsToolbar(data, link, recs.length >= 2)
@@ -2740,6 +2743,10 @@ function initNavMenu() {
         if (e.key === "Escape" && header.hasAttribute("data-nav-open")) { set(false); toggle.focus(); }
     });
     document.addEventListener("click", e => { if (header.hasAttribute("data-nav-open") && !header.contains(e.target)) set(false); });
+    // a tap on a link inside the menu (an in-page one like /#how-it-works too) closes it; so does Tab or a tap moving focus out of the header
+    const nav = document.getElementById("site-nav");
+    if (nav) nav.addEventListener("click", e => { if (e.target.closest("a")) set(false); });
+    header.addEventListener("focusout", e => { if (header.hasAttribute("data-nav-open") && e.relatedTarget && !header.contains(e.relatedTarget)) set(false); });
 }
 
 if (typeof document !== "undefined") {
