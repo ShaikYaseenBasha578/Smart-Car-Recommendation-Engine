@@ -4,8 +4,11 @@ Runs the real static/script.js in Node (vm), like tests/test_search_errors.py.""
 import json
 
 import pytest
+from pathlib import Path
 
-from test_search_errors import needs_node, run_js
+ROOT_DIR = Path(__file__).resolve().parents[1]
+
+from test_search_errors import client, needs_node, run_js  # noqa: F401
 from test_v3_frontend import car, expert, owner  # noqa: F401  (same card fixture as the v3 tests)
 
 CITED = {"sentences": [{"text": "Rides well.", "cites": ["f1"]}], "facts": {"f1": {"label": "Ride", "source": "Autocar India"}}}
@@ -93,3 +96,39 @@ def test_a_failed_note_is_not_overwritten_when_a_cached_answer_is_drawn_again():
     r = [{"variant_id": 1, "explanation_rag": CITED}, {"variant_id": 2, "rag_fallback": "failed"}]
     out = js("(() => { const r = D.r; markRagText(r, {}, {}); return r[1].rag_fallback; })()", r=r)
     assert out == "failed"
+
+
+# ---- UI polish batch: relaxed items, citation markers, favicon, stats note
+@needs_node
+def test_relaxed_items_are_plain_and_alternatives_say_drop():
+    data = {"personalised": True, "recommendations": [{}], "intent": INTENT, "message": "x",
+            "relaxation": {"moves": [{"label": "drop ventilated seats"}, {"label": "any fuel type"}],
+                           "alternatives": [{"key": "budget", "label": "budget", "models": 1}]}}
+    html = js("buildRelaxedNotice(D.d)", d=data)
+    assert html.count('class="relax-pill"') == 2
+    assert ">Drop budget <" in html and "Without budget" not in html
+
+
+def test_css_polish_rules():
+    css = (ROOT_DIR / "static" / "style.css").read_text()
+    import re
+    assert set(re.findall(r"font-weight: *(\d+)", css)) <= {"400", "600", "700"}
+    assert ".cite + .cite { margin-left: 9px; }" in css and "inset: -4px" in css
+    assert "font-size: 0.6875rem" not in css
+    for d in re.findall(r"transition:[^;]*", css):
+        assert not re.search(r"\b0\.(25|35|6)s\b", d), d
+    assert "grid-template-rows 0.3s" in css
+
+
+def test_favicon_is_served_and_linked(client):
+    r = client.get("/favicon.ico")
+    assert r.status_code == 200 and r.mimetype == "image/svg+xml" and b"<svg" in r.data
+    assert client.get("/static/favicon.svg").status_code == 200
+    for url in ("/", "/recommend", "/project", "/stats"):
+        assert 'rel="icon"' in client.get(url).get_data(as_text=True), url
+
+
+def test_stats_explains_fell_back():
+    # the table only renders once the checker has run, so the template itself is checked
+    html = (ROOT_DIR / "templates" / "stats.html").read_text()
+    assert "Fell back = the car showed its standard summary instead of AI text." in html and 'href="/stats.json"' in html

@@ -517,7 +517,7 @@ function buildRelaxedNotice(data) {
         : "No car matches everything you asked for.";
     const pills = rx.moves.map(m => `<li class="relax-pill">${escapeHtml(m.label)}</li>`).join("");
     const nv = /Not confirmed in our data for the cars shown: (.+?)\.\s*$/.exec(rx.message || "");
-    const alts = (rx.alternatives || []).map(a => `<li><button type="button" class="relax-alt" data-drop-key="${escapeHtml(a.key)}">Without ${escapeHtml(a.label)} <span aria-hidden="true">·</span> ${a.models} ${a.models === 1 ? "model" : "models"}</button></li>`).join("");
+    const alts = (rx.alternatives || []).map(a => `<li><button type="button" class="relax-alt" data-drop-key="${escapeHtml(a.key)}">Drop ${escapeHtml(a.label)} <span aria-hidden="true">·</span> ${a.models} ${a.models === 1 ? "model" : "models"}</button></li>`).join("");
     return `<div class="notice notice--relaxed" role="status">${icon}<div>
         <strong>${escapeHtml(head)}</strong>
         ${pills ? `<div class="relax-line">We relaxed: <ul class="relax-pills">${pills}</ul></div>` : ""}
@@ -2423,7 +2423,7 @@ async function initSuggestions(box, onPick, count = SUGGESTION_COUNT, initial = 
         initial = null;
         shown = kept ? kept : pickSuggestions(all, shown, count).map(s => s.query);
         box.innerHTML = shown.map(q => `<button type="button" data-suggestion="${escapeHtml(q)}" title="${escapeHtml(q)}" class="chip-btn">${escapeHtml(q)}</button>`).join("")
-            + `<button type="button" data-more-ideas class="chip-btn chip-more">More ideas ↻</button>`;
+            + `<button type="button" data-more-ideas class="chip-btn chip-more">Show more ideas ↻</button>`;
     };
     render();
 

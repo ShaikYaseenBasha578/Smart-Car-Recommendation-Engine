@@ -118,6 +118,17 @@ PROJECT_PAGES = {
 _PROJECT_HEADER = re.compile(r'<header class="site-header".*?</header>', re.S)
 
 
+# browsers ask for /favicon.ico on their own (pages without a <link rel="icon">, direct visits); answer with the same SVG as the pages link to
+@app.route("/favicon.ico")
+def favicon():
+    with open(os.path.join(BASE_DIR, "static", "favicon.svg"), "rb") as f:
+        svg = f.read()
+    return Response(svg, mimetype="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"})
+
+
+_ICON_LINK = '<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">'
+
+
 @app.route("/project", defaults={"name": ""})
 @app.route("/project/<name>")
 def project_page(name):
@@ -130,6 +141,8 @@ def project_page(name):
     if _PROJECT_HEADER.search(html):
         header = render_template("_project_header.html", current=name)
         html = _PROJECT_HEADER.sub(lambda _m: header, html, count=1)
+        if 'rel="icon"' not in html:   # the generated pages have their own <head>; add the icon at serve time like the header
+            html = html.replace("</head>", _ICON_LINK + "</head>", 1)
         body = html.encode("utf-8")
     return Response(body, mimetype="text/html", headers={"Cache-Control": "public, max-age=300"})
 
