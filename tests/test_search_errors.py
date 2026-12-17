@@ -85,7 +85,7 @@ def test_search_error_kind(args, kind):
 COPY = {
     "offline": "You seem to be offline. Check your connection, then try again.",
     "waking": "The server is starting up. Try again in a few seconds.",
-    "timeout": "This is taking longer than it should. Try again.",
+    "timeout": "This is taking longer than it should.",
     "server": "The search hit a problem on our side. Try again, or reword your search.",
 }
 
