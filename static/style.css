@@ -418,8 +418,13 @@ button { cursor: pointer; }
 .hint-btn small { display: block; color: var(--ink-2); font-size: var(--text-sm); }
 .hint-btn svg { flex: none; width: 20px; height: 20px; color: var(--accent-text); }
 .hint-static { padding: 14px var(--s2); color: var(--ink-2); }
-.state--error { background: var(--danger-soft); border-color: transparent; }
-.state--error h1, .state--error h3 { color: var(--danger-text); }
+/* a failed search or load: calm and left-aligned like the relaxation notice, not a red alarm block */
+.state--error { display: flex; gap: var(--s1); align-items: flex-start; text-align: left; padding: var(--s2) var(--s3); }
+.state--error > svg { flex: none; width: 22px; height: 22px; margin-top: 2px; color: var(--accent-text); }
+.state--error > div { min-width: 0; }
+.state--error h3 { font-size: var(--text-lg); }
+.state--error .btn { margin-top: 0; }
+.state--error p + p { margin-top: var(--s1); }
 @media (max-width: 599px) { .state { padding: var(--s3) var(--s1); } .hint-btn { padding: 12px var(--s1); } }
 
 .loading-steps { display: grid; gap: var(--s1); }
