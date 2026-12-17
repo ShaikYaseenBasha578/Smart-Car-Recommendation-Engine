@@ -1892,7 +1892,7 @@ function appendTurn(query, drop) {
     turn.dataset.drop = drop.join(",");
     document.getElementById("followup").hidden = false;
     const page = document.querySelector(".results-page");
-    if (page) page.classList.add("has-turns");   // phones: the top box's example searches step aside (CSS); the follow-up box has its own
+    if (page) page.classList.add("has-turns");   // the top box's example searches step aside (CSS); the follow-up box has its own
     fitSearchBox(document.getElementById("followupQuery"));
     return turn;
 }
@@ -1968,7 +1968,7 @@ const SEARCH_RETRY_WAIT_MS = 3000;    // pause before the one automatic retry
 const SEARCH_ERROR_COPY = {
     offline: "You seem to be offline. Check your connection, then try again.",
     waking: "The server is starting up. Try again in a few seconds.",
-    timeout: "This is taking longer than it should. Try again.",
+    timeout: "This is taking longer than it should.",
     server: "The search hit a problem on our side. Try again, or reword your search."
 };
 

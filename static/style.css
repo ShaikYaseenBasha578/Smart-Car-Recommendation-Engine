@@ -901,8 +901,20 @@ body.has-compare-tray { padding-bottom: calc(var(--tray-h, 64px) + var(--s1)); }
 @media (max-width: 767px) {
   /* html's scroll-padding-top is 88px (header + gap); -16px lands the heading 72px down, just under the 64px header */
   .thread > .turn:first-child .turn-head { scroll-margin-top: -16px; }
-  /* once a search exists, the follow-up box has its own examples */
-  .results-page.has-turns .search-form:not(.followup) [data-suggestions] { display: none; }
+}
+
+/* once a search exists, the follow-up box has its own examples, at every width */
+.results-page.has-turns .search-form:not(.followup) [data-suggestions] { display: none; }
+
+/* desktop and tablet: with results on the page the top box shrinks to the search bar so the first card starts higher.
+   The h1 stays in the DOM (still the page's h1) but is visually hidden; clearing the thread removes has-turns and brings it back. */
+@media (min-width: 768px) {
+  .results-page.has-turns { padding-top: var(--s1); }
+  .results-page.has-turns .thread { margin-top: calc(var(--s2) - var(--s-1)); }
+  .results-page.has-turns .search-form:not(.followup) .page-title {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
 }
 
 @media (max-width: 599px) {
