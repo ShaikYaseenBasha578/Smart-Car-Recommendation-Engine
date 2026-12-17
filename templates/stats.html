@@ -43,6 +43,7 @@
             <tr><th scope="row">Passed with a dropped sentence</th><td>{{ v.cars.passed_with_dropped_sentence }}</td></tr>
             <tr><th scope="row">Fell back</th><td>{{ v.cars.fell_back }}</td></tr>
         </tbody></table></div>
+        <p class="muted">Fell back = the car showed its standard summary instead of AI text. <a href="/stats.json">Raw JSON</a></p>
         {% if v.car_fallback_reasons %}
         <p class="stats-note">Why cars fell back (cars the checker judged):</p>
         {{ reasons(v.car_fallback_reasons) }}
