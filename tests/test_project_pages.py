@@ -144,7 +144,7 @@ const store = {}; let fail = process.argv.at(-3) === 'fail';
 const attrs = {};
 const label = { textContent: 'Auto' };
 let click = null;
-const btn = { querySelector: () => label, addEventListener: (t, f) => { click = f; } };
+const btn = { querySelector: () => label, addEventListener: (t, f) => { click = f; }, setAttribute: (k, v) => { attrs['btn.' + k] = v; } };
 const doc = { documentElement: { setAttribute: (k, v) => { attrs[k] = v; }, removeAttribute: (k) => { delete attrs[k]; } },
   getElementById: () => btn, addEventListener() {} };
 const ls = { getItem: k => { if (fail) throw new Error('x'); return k in store ? store[k] : null; },

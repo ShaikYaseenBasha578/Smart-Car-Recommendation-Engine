@@ -26,6 +26,8 @@ Old check -> new check (checks not listed are unchanged):
                                                     down because of the card's scroll-margin plus the page's scroll-padding)
   "More ideas rotates chips" in the top box       -> the top box hides its chips once a thread exists (PR H: phones; now every width), so the
                                                     follow-up box's More ideas is used everywhere
+  (new) phone header: menu button at <= 420px holding Find a car / How it works / The project; icon-only 44px theme button; 44px targets;
+        gate checks all three destinations, no overflow, Escape returns focus, aria-label "Theme: <mode>" (375 and 320)
   (new) desktop first card top <= 420px at scrollY 0 after a search, top h1 visually hidden; after New search the h1 and chips are back
   [sunroof] no reason mentions SUV or sunroof     -> REMOVED: the design now says "Has sunroof, as you asked" on purpose (PR H);
                                                     replaced by "the sunroof is shown once, as a reason or a tag" (already present)
@@ -381,6 +383,53 @@ def detail_checks(page, base, tag, w, shots):
         perm.locator("#car-detail .detail-section h2").first.wait_for()
         full_shot(perm, f"{shots}/{tag.replace("/", "-")}-slavia-permalink.png")
     perm.close()
+
+
+def header_checks(ctx, base, tag, widths):
+    """Phone header: all three destinations reachable (menu button at 700px and below), no sideways scroll at any width 320-800, 44px targets,
+    Escape (from inside the menu) returns focus to the button, a tap outside and a link tap close the menu."""
+    page = ctx.new_page()
+    for path in ("/recommend", "/project"):
+        page.goto(base + path)
+        bad = []
+        for w in sorted(set(list(range(320, 801, 20)) + [421, 481, 589])):
+            page.set_viewport_size({"width": w, "height": 812})
+            sw, cw = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+            if sw > cw:
+                bad.append(f"{w}:{sw}")
+        check(f"{tag} [header {path}]: no page-level overflow at 320-800 (20px steps, 421, 481, 589)", not bad, " ".join(bad))
+    for w in widths:
+        page.set_viewport_size({"width": w, "height": 812})
+        for path in ("/recommend", "/project"):
+            t = f"{tag}@{w} [header {path}]"
+            page.goto(base + path)
+            toggle = page.locator(".site-header .nav-toggle")
+            check(f"{t}: menu button visible", toggle.is_visible())
+            check(f"{t}: menu button collapsed", toggle.get_attribute("aria-expanded") == "false")
+            toggle.click()
+            check(f"{t}: menu button expanded", toggle.get_attribute("aria-expanded") == "true")
+            hrefs = page.locator('.site-header nav[aria-label="Main"] a:visible').evaluate_all("els => els.map(e => e.getAttribute('href'))")
+            check(f"{t}: Find a car, How it works, The project all reachable", {"/recommend", "/#how-it-works", "/project"} <= set(hrefs), str(hrefs))
+            heights = page.evaluate("""() => [...document.querySelectorAll('.site-header .logo, .site-header nav[aria-label=Main] a, .site-header .nav-toggle, #themebtn')]
+                .filter(e => e.offsetParent).map(e => e.getBoundingClientRect().height)""")
+            check(f"{t}: header targets >= 44px tall", bool(heights) and min(heights) >= 43.5, str(min(heights)))
+            # focus goes into the menu first, so Escape has to bring it back to the button
+            page.keyboard.press("Tab")
+            check(f"{t}: Tab moves focus into the menu", page.evaluate("!!document.activeElement.closest('nav[aria-label=Main]')"))
+            page.keyboard.press("Escape")
+            check(f"{t}: Escape closes the menu and focus returns to the button", toggle.get_attribute("aria-expanded") == "false"
+                  and page.evaluate("document.activeElement.classList.contains('nav-toggle')"))
+            toggle.click()
+            page.mouse.click(w // 2, 700)
+            check(f"{t}: a tap outside closes the menu", toggle.get_attribute("aria-expanded") == "false")
+            if path == "/recommend":
+                toggle.click()
+                page.locator('.site-header nav[aria-label="Main"] a[href="/project"]').click()
+                page.wait_for_url("**/project")
+                check(f"{t}: a link tap leaves the menu closed on the next page", page.locator(".site-header .nav-toggle").get_attribute("aria-expanded") == "false")
+            label = page.locator("#themebtn").get_attribute("aria-label")
+            check(f"{t}: theme button has its mode in aria-label", label in ("Theme: Auto", "Theme: Light", "Theme: Dark"), str(label))
+    page.close()
 
 
 NEXON_MANY_Q = "automatic SUV under 15 lakh with sunroof"   # 22 of the Nexon's 83 variants match
@@ -783,6 +832,8 @@ def run(base, shots):
             compare_checks(page, base, tag)
             if vp_name != "desktop":   # PR J: 1280 (from the laptop run), 375 and 320 (from the phone run)
                 carpage_checks(ctx, base, tag, [1280] if w >= 1000 else [375, 320])
+            if vp_name == "mobile":
+                header_checks(ctx, base, tag, [375, 320])
 
             # transmission label
             predict(page, lambda: page.goto(base + "/recommend?q=" + quote("DCT petrol under 15 lakh")))

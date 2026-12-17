@@ -184,19 +184,53 @@ button { cursor: pointer; }
   .nav { gap: 0; }
   .nav a { padding-inline: 8px; font-size: 0.8125rem; }
 }
-/* very narrow: the in-page anchor goes; "The project" is the way to the explanations */
-@media (max-width: 420px) { .nav .nav-extra { display: none; } }
-/* theme button: below 480px only the mode name shows; "Theme: " stays for screen readers */
+/* theme button: below 480px it is an icon (auto, sun, moon: drawn by ::before from the mode on <html>); "Theme: Auto" is its aria-label */
 .site-header .wrap > .nav { margin-left: auto; }
 .theme-btn { margin-left: var(--s0); flex: none; }
 .site-header--over .theme-btn { color: var(--hero-ink-2); border-color: rgb(255 255 255 / 0.4); }
 .site-header--over .theme-btn:hover { color: var(--hero-ink); border-color: var(--hero-ink); }
+.theme-btn::before {
+  display: none; content: ""; width: 20px; height: 20px; background: currentColor;
+  -webkit-mask: var(--theme-icon) center / 20px no-repeat; mask: var(--theme-icon) center / 20px no-repeat;
+}
+:root { --theme-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9' fill='none' stroke='%23000' stroke-width='2'/%3E%3Cpath d='M12 3a9 9 0 0 1 0 18z'/%3E%3C/svg%3E"); }
+:root[data-theme="light"] { --theme-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'/%3E%3C/svg%3E"); }
+:root[data-theme="dark"] { --theme-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z'/%3E%3C/svg%3E"); }
+.nav-toggle { display: none; }
 @media (max-width: 480px) {
-  .theme-btn { margin-left: 0; padding-inline: 10px; }
-  .theme-btn .lbl {
+  .btn.theme-btn { margin-left: 0; width: 44px; min-height: 44px; padding: 0; }
+  .theme-btn::before { display: block; }
+  .theme-btn .lbl, .theme-btn [data-theme-label] {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
     overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
   }
+}
+/* Below 700px the three links sit behind a menu button (a disclosure, opened by script.js; Escape closes it and focus returns to the button).
+   Measured with no page-level overflow: the full header is 589px wide, 684px with Used cars on, so 700px is the first width where it fits both ways.
+   44 px touch targets in the header: padding, not font size. */
+@media (max-width: 700px) {
+  .logo { min-height: 44px; }
+  .nav a { display: inline-flex; align-items: center; min-height: 44px; }
+  .nav-toggle {
+    display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; min-height: 44px; margin-left: auto;
+    border: 1px solid var(--line-ctl); border-radius: var(--r-ctl); background: transparent; color: var(--ink-2);
+  }
+  .nav-toggle:hover { border-color: var(--ink-3); color: var(--ink); }
+  .nav-toggle svg { width: 20px; height: 20px; }
+  .site-header .wrap > .nav {
+    display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; gap: 0; margin-left: 0;
+    padding: var(--s0) var(--s1); background: var(--bg); border-bottom: 1px solid var(--line);
+  }
+  .site-header[data-nav-open] .wrap > .nav { display: flex; }
+  .site-header .wrap > .nav a { padding-inline: 12px; font-size: 0.9375rem; }
+  .site-header--over .nav-toggle { color: var(--hero-ink-2); border-color: rgb(255 255 255 / 0.4); }
+  .site-header--over .wrap > .nav { background: var(--bg); }
+  .site-header--over .wrap > .nav a { color: var(--ink-2); }
+}
+/* forced colours (Windows High Contrast): a mask icon would take no system colour and show as an empty box */
+@media (forced-colors: active) {
+  .theme-btn::before { forced-color-adjust: none; background: ButtonText; }
+  .nav-toggle { forced-color-adjust: none; color: ButtonText; border-color: ButtonText; }
 }
 /* on the homepage the header floats over the dark hero */
 .site-header--over {
@@ -1026,8 +1060,6 @@ body.has-compare-tray { padding-bottom: calc(var(--tray-h, 64px) + var(--s1)); }
   .site-header .wrap { gap: 4px; padding-inline: 12px; }
   .logo { font-size: 1rem; gap: 4px; }
   .logo svg { width: 24px; height: 24px; }
-  .nav a { padding-inline: 5px; font-size: 0.75rem; }
-  .theme-btn { padding-inline: 8px; font-size: 0.8125rem; }
 }
 
 /* ---------- PR J: car page (legend, section menu, compare) ---------- */

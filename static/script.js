@@ -446,8 +446,9 @@ function understoodChips(data) {
     (it.exclude_features || []).forEach(x => need(`No ${String(FEATURE_LABELS[x] || x.replace(/_/g, " ")).toLowerCase()}`));
     (it.exclude_body_types || []).forEach(x => need(`not ${x}`));
     (it.exclude_fuel_types || []).forEach(x => need(`not ${x}`));
-    if (it.use_case) chips.push({ text: `for ${String(it.use_case).replace(/_/g, " ")}`, kind: "soft" });
-    (it.soft_preferences || []).forEach(x => chips.push({ text: String(x).replace(/_/g, " "), kind: "soft" }));
+    // a preference is not a requirement: the words say so ("Prefers: safety"), and the lighter fill is only a second cue
+    if (it.use_case) chips.push({ text: `Prefers: ${String(it.use_case).replace(/_/g, " ")} use`, kind: "soft" });
+    (it.soft_preferences || []).forEach(x => chips.push({ text: `Prefers: ${String(x).replace(/_/g, " ")}`, kind: "soft" }));
     const options = data.assumed_options || [];
     Object.entries(data.assumed || {}).forEach(([kind, values]) => {
         const opt = options.find(o => o.kind === kind);
@@ -484,16 +485,22 @@ const REFINERS = [
     { label: "Best mileage", add: "best mileage" }
 ];
 
-function buildVagueNotice() {
+// nothing found: the parser read no requirement and no preference in the words, so the panel says so before anything else
+const VAGUE_NOTHING_FOUND = "We didn't find a budget, body type or feature in that.";
+function buildVagueNotice(nothingFound = false) {
     return `<div class="notice notice--vague" role="status">${ICONS.info.replace("<svg ", '<svg style="color:var(--accent-text)" ')}<div>
-        <strong>This is a general shortlist, not personalised</strong>
+        <strong>${nothingFound ? VAGUE_NOTHING_FOUND : "This is a general shortlist, not personalised"}</strong>
+        ${nothingFound ? "<p>This is a general shortlist, not personalised.</p>" : ""}
         <p>Tap one to narrow it down:</p>
         <div class="refiners">${REFINERS.map(r => `<button type="button" class="refiner" data-refine="${escapeHtml(r.add)}">${escapeHtml(r.label)}</button>`).join("")}</div>
     </div></div>`;
 }
 
 function buildRelaxedNotice(data) {
-    if (data.personalised === false && data.recommendations && data.recommendations.length) return buildVagueNotice();
+    if (data.personalised === false && data.recommendations && data.recommendations.length) {
+        const found = understoodChips(data).chips.some(c => c.kind === "ask" || c.kind === "soft");
+        return buildVagueNotice(!found);
+    }
     if (!data.relaxation && !(data.message && data.recommendations && data.recommendations.length)) return "";
     const icon = ICONS.info.replace("<svg ", '<svg style="color:var(--accent-text)" ');
     const rx = data.relaxation;
@@ -889,8 +896,9 @@ function buildV3Card(car, index, hard, personalised, intent, quietLabel = false)
     const caveat = buildCaveatPill(car);
     const behind = behindCount(car);
     const reviewsId = `reviews-${++reviewsSeq}`;
+    const ragNote = !car.explanation_rag && car.rag_fallback ? ragFallbackNote(car.rag_fallback) : "";
     const why = car.explanation_rag ? buildWhyRag(car, reasons, reviewsId)
-        : reasons.length ? `<section class="why" aria-label="Why this car"><h4>Why this car</h4>${buildReasonsList(reasons, `reasons-${reviewsId}`)}</section>` : "";
+        : reasons.length ? `<section class="why" aria-label="Why this car"><h4>Why this car</h4>${buildReasonsList(reasons, `reasons-${reviewsId}`)}${ragNote}</section>` : ragNote;
     return `
         <article class="car car--v3${index === 0 ? " car--top" : ""}" data-rank-index="${index}"${behind ? ' data-reviews="collapsed"' : ""} aria-label="${escapeHtml(name)}" data-make-slug="${escapeHtml(slug(car.Make))}" data-model-slug="${escapeHtml(slug(car.Model))}"${car.variant_id != null ? ` data-variant-id="${escapeHtml(car.variant_id)}"` : ""}>
             <figure class="car-photo">
@@ -1308,7 +1316,7 @@ async function fetchDeferredExplanations(box, data, query, drop) {
         if (!current()) return;
         if (!response.ok || !out.rag || out.rag.status !== "ok") { setLine(RAG_FAILED_TEXT); return; }
         setLine("");
-        applyExplanations(box, recs, out.explanations || {});
+        applyExplanations(box, recs, out.explanations || {}, (out.rag && out.rag.cars) || {});
         linkCarTitles(box, query, drop);
         // the explanations now live on the recs (data.recommendations); mark the answer done and keep it, so Back shows them without asking again
         data.rag = { status: "ok", ids: rag.ids };
@@ -1352,14 +1360,44 @@ function focusSpot(card, el) {
     return spot;
 }
 
-function applyExplanations(box, recs, explanations) {
+// On a turn where some cards show cited text, a card with the standard summary says why. `kind` is "failed" (the call judged this
+// car's text and it did not pass the source check) or "none" (no verdict for it, e.g. never attempted). Never used when no card
+// on the turn is cited or when the whole call failed: the page-level line covers those.
+function ragFallbackNote(kind) {
+    const text = kind === "failed" ? "Standard summary: the AI text for this car didn't pass the source check."
+        : "Standard summary: no checked AI text for this car.";
+    return `<p class="why-rag-note" data-rag-fallback>${ICONS.info}<span>${text}</span></p>`;
+}
+
+// Pure (testable): puts the cited text on the recs that have it and, only when at least one rec on the turn is cited, marks the
+// others with rag_fallback ("failed" | "none"). Returns the indexes of the recs that changed. Both live on the rec, like the text.
+function markRagText(recs, explanations, ragCars = {}) {
+    const fresh = car => { const e = explanations[String(car.variant_id)]; return Boolean(e && Array.isArray(e.sentences) && e.sentences.length); };
+    const anyCited = recs.some(car => car.explanation_rag || fresh(car));   // inline mode: /predict already put the text on the recs
+    const changed = [];
+    recs.forEach((car, i) => {
+        if (car.explanation_rag) return;
+        if (fresh(car)) {
+            car.explanation_rag = explanations[String(car.variant_id)];
+            changed.push(i);
+        } else if (anyCited && !car.rag_fallback) {
+            const verdict = ragCars[String(car.variant_id)];
+            car.rag_fallback = verdict && verdict.passed === false ? "failed" : "none";
+            changed.push(i);
+        }
+    });
+    return changed;
+}
+
+// ragCars: the /explain answer's rag.cars ({variant id: {passed, reasons}}), used only to tell "failed the check" from "no verdict"
+function applyExplanations(box, recs, explanations, ragCars = {}) {
     const ctx = v3Render.get(box);
     if (!ctx) return;
     const cards = box.querySelector(".cards");
+    const changedIdx = new Set(markRagText(recs, explanations, ragCars));
     recs.forEach((car, i) => {
-        const e = explanations[String(car.variant_id)];
-        if (!e || !Array.isArray(e.sentences) || !e.sentences.length) return;
-        car.explanation_rag = e;   // kept on the rec: a later redraw of the card shows it too
+        const changed = changedIdx.has(i);
+        if (!changed) return;
         const old = cards && cards.querySelector(`:scope > article.car[data-rank-index="${i}"]`);
         if (!old) return;
         const holder = document.createElement("div");
@@ -1392,6 +1430,8 @@ function renderV3Results(box, data, banner, link) {
     const { hard } = understoodChips(data);
     const personalised = data.personalised;
     const allMeet = allMeetEveryRequirement(recs, hard, personalised);
+    // inline mode: /predict's own rag block already holds the verdicts, so cards left on the standard summary get their note here
+    if (data.rag && data.rag.status === "ok") markRagText(recs, {}, data.rag.cars || {});
     sortableRecs.set(box, recs);
     v3Render.set(box, { hard, personalised, intent: data.intent, allMeet });
     box.innerHTML = banner + buildRelaxedNotice(data) + buildQueryEcho(data) + buildRagStatusLine(data) + buildRagWaitingLine(data) + buildResultsToolbar(data, link, recs.length >= 2)
@@ -2679,6 +2719,7 @@ function initTheme() {
         else root.setAttribute("data-theme", mode);
         const label = btn && btn.querySelector("[data-theme-label]");
         if (label) label.textContent = mode.charAt(0).toUpperCase() + mode.slice(1);
+        if (btn) btn.setAttribute("aria-label", `Theme: ${mode.charAt(0).toUpperCase() + mode.slice(1)}`);   // the icon-only button on phones
     };
     apply();
     if (!btn) return;
@@ -2689,7 +2730,27 @@ function initTheme() {
     });
 }
 
+// phones: the main links sit behind a menu button; Escape or a tap outside closes it and Escape returns focus to the button
+function initNavMenu() {
+    const header = document.querySelector(".site-header"), toggle = document.querySelector(".nav-toggle");
+    if (!header || !toggle) return;
+    const set = open => {
+        header.toggleAttribute("data-nav-open", open);
+        toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    };
+    toggle.addEventListener("click", () => set(!header.hasAttribute("data-nav-open")));
+    document.addEventListener("keydown", e => {
+        if (e.key === "Escape" && header.hasAttribute("data-nav-open")) { set(false); toggle.focus(); }
+    });
+    document.addEventListener("click", e => { if (header.hasAttribute("data-nav-open") && !header.contains(e.target)) set(false); });
+    // a tap on a link inside the menu (an in-page one like /#how-it-works too) closes it; so does Tab or a tap moving focus out of the header
+    const nav = document.getElementById("site-nav");
+    if (nav) nav.addEventListener("click", e => { if (e.target.closest("a")) set(false); });
+    header.addEventListener("focusout", e => { if (header.hasAttribute("data-nav-open") && e.relatedTarget && !header.contains(e.relatedTarget)) set(false); });
+}
+
 if (typeof document !== "undefined") {
+    document.addEventListener("DOMContentLoaded", initNavMenu);
     document.addEventListener("DOMContentLoaded", initSearchBoxes);
     document.addEventListener("DOMContentLoaded", initTheme);
     document.addEventListener("DOMContentLoaded", initComparePage);
