@@ -117,3 +117,86 @@ def test_loading_stages_include_the_cold_start_sentence():
     assert stages[2][1] == "Still working. After a quiet spell the server can take up to a minute to wake up."
     assert stages[2][2] is True      # the 12 s stage also goes to the polite status line
     assert run_js("[SEARCH_TIMEOUT_MS, SEARCH_RETRY_WAIT_MS]") == [75000, 3000]
+
+
+# ---- the request itself (requestSearch): fetch mock + timers we control, no real waiting
+REQUEST_HARNESS = """
+const vm = require('vm'), fs = require('fs');
+const scenario = process.argv.at(-2);
+const timers = []; let now = 0, calls = 0, id = 0;
+const fakeSetTimeout = (fn, ms) => { timers.push({ id: ++id, at: now + ms, fn }); return id; };
+const fetchMock = (url, init) => {
+  calls++;
+  const steps = SCENARIOS[scenario], step = steps[Math.min(calls, steps.length) - 1];
+  if (step === 'hang') return new Promise((_, rej) => init.signal.addEventListener('abort', () => rej(new TypeError('aborted'))));
+  if (step === 'slow503') return new Promise(res => fakeSetTimeout(() => res({ ok: false, status: 503, json: () => Promise.resolve({}) }), 73500));
+  if (step === 'typeerror') return Promise.reject(new TypeError('Failed to fetch'));
+  const [status, body] = step;
+  return Promise.resolve({ ok: status < 400, status, json: () => body === null ? Promise.reject(new SyntaxError('x')) : Promise.resolve(body) });
+};
+const SCENARIOS = {
+  retry_ok: [[503, {}], [200, {a: 1}]], waking_twice: [[503, {}], [502, {}]], hang: ['hang'],
+  nonjson: [[200, null], [200, {a: 1}]], offline: ['typeerror'], wait_abort: ['slow503', [200, {a: 1}]],
+};
+const ctx = vm.createContext({
+  console, URL, AbortController, fetch: fetchMock, location: { origin: 'http://x', pathname: '/recommend', search: '' },
+  navigator: { onLine: scenario !== 'offline' },
+  setTimeout: fakeSetTimeout,
+  clearTimeout: (i) => { const k = timers.findIndex(t => t.id === i); if (k >= 0) timers.splice(k, 1); },
+});
+vm.runInContext(fs.readFileSync(process.argv.at(-1), 'utf8'), ctx);
+const tick = () => new Promise(r => setImmediate(r));
+async function advance(ms) {   // run due timers in order, letting promises settle between them
+  const end = now + ms;
+  for (;;) {
+    await tick(); await tick();
+    const next = timers.filter(t => t.at <= end).sort((a, b) => a.at - b.at)[0];
+    if (!next) break;
+    timers.splice(timers.indexOf(next), 1); now = next.at; next.fn();
+  }
+  now = end; await tick();
+}
+(async () => {
+  const p = vm.runInContext('requestSearch("q", [])', ctx);
+  let out; p.then(o => { out = o; });
+  await advance(100000);
+  process.stdout.write(JSON.stringify({ out, calls }));
+})();
+"""
+
+
+def run_request(scenario):
+    out = subprocess.run(["node", "-e", REQUEST_HARNESS, scenario, str(ROOT / "static" / "script.js")], capture_output=True, text=True, cwd=ROOT)
+    assert out.returncode == 0, out.stderr
+    return json.loads(out.stdout)
+
+
+@needs_node
+def test_request_503_then_200_retries_once_and_succeeds():
+    assert run_request("retry_ok") == {"out": {"data": {"a": 1}}, "calls": 2}
+
+
+@needs_node
+def test_request_503_twice_is_waking_after_exactly_two_calls():
+    assert run_request("waking_twice") == {"out": {"kind": "waking"}, "calls": 2}
+
+
+@needs_node
+def test_request_that_never_answers_times_out_at_75_s():
+    assert run_request("hang") == {"out": {"kind": "timeout"}, "calls": 1}
+
+
+@needs_node
+def test_budget_expiring_during_the_3_s_wait_is_timeout_with_no_second_fetch():
+    # the first answer (503) arrives at 73.5 s; the 75 s budget fires inside the 3 s wait
+    assert run_request("wait_abort") == {"out": {"kind": "timeout"}, "calls": 1}
+
+
+@needs_node
+def test_non_json_200_is_waking_and_retried():
+    assert run_request("nonjson") == {"out": {"data": {"a": 1}}, "calls": 2}
+
+
+@needs_node
+def test_offline_fetch_error_is_offline_with_no_retry():
+    assert run_request("offline") == {"out": {"kind": "offline"}, "calls": 1}

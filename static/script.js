@@ -1032,6 +1032,7 @@ function compareContext() {
     return { q: last.dataset.q || "", drop: last.dataset.drop || "", sort: cards ? cards.dataset.sort : "" };
 }
 
+let searchSeq = 0;
 let trayPref = "";   // "open" / "closed" after a tap on the pill / the fold button; reset by a new search or a change to the selection
 
 // variant ids of the cards in the latest turn
@@ -1926,7 +1927,7 @@ function loadingStages(checking) {
 
 // three skeleton cards and staged copy while /predict runs (3-10 s); the shimmer is off under prefers-reduced-motion (CSS).
 // The visible copy is aria-hidden: the status line above announces "Searching…" once instead of every stage.
-function showSearchLoading(box) {
+function showSearchLoading(box, isCurrent = () => true) {
     const count = Number(((document.getElementById("results") || {}).dataset || {}).variantCount);
     const checking = count > 0 ? `Checking ${count.toLocaleString("en-IN")} variants…` : "Checking every current variant…";
     const card = `<div class="skeleton"><div class="skeleton-body"><div class="skeleton-line skeleton-line--title"></div><div class="skeleton-line"></div><div class="skeleton-line skeleton-line--short"></div></div></div>`;
@@ -1934,6 +1935,7 @@ function showSearchLoading(box) {
     const label = box.querySelector("[data-loading-step]");
     const timers = loadingStages(checking)
         .map(([ms, text, announce]) => setTimeout(() => {
+            if (!isCurrent()) return;   // the turn was cleared or a newer search started: leave the status line alone
             label.textContent = text;
             if (announce) setSearchStatus(text);
         }, ms));
@@ -2011,6 +2013,24 @@ async function attemptSearch(query, drop, signal) {
     if (signal.aborted) return { kind: "timeout" };
     if (response.ok && json) return { data };
     return { kind: searchErrorKind({ offline: navigator.onLine === false, aborted: false, status: response.status, json }) };
+}
+
+// The whole request: one 75 s budget covers the search and its single automatic retry; the budget timer is cleared on every exit.
+// Resolves to { data } or { kind }.
+async function requestSearch(query, drop) {
+    const controller = new AbortController();
+    const budget = setTimeout(() => controller.abort(), SEARCH_TIMEOUT_MS);
+    try {
+        let outcome = await attemptSearch(query, drop, controller.signal);
+        if (outcome.kind === "waking" && !controller.signal.aborted) {
+            // a 502/503/504 or Render's own page usually means the service is still waking: wait, then ask once more
+            await abortableDelay(SEARCH_RETRY_WAIT_MS, controller.signal);
+            outcome = controller.signal.aborted ? { kind: "timeout" } : await attemptSearch(query, drop, controller.signal);
+        }
+        return outcome;
+    } finally {
+        clearTimeout(budget);
+    }
 }
 
 // --- keeping the results across Back, forward and "Back to search" ---
@@ -2197,6 +2217,7 @@ async function runSearch(query, drop = [], push = true, sort = "", opts = {}) {
     if (!query.trim()) return;
 
     // opts.turn: "Try again" reruns inside the turn that failed (same query, drops and sort), so no new turn and no history entry
+    const seq = ++searchSeq;   // the latest search owns the status line
     const turn = opts.turn || appendTurn(query, drop);
     turn.dataset.sortKey = sort;
     const url = searchUrl(query, drop, sort);
@@ -2219,8 +2240,10 @@ async function runSearch(query, drop = [], push = true, sort = "", opts = {}) {
         if (ok) requestExplanations(box, data, query, drop, opts.restore);
         if (sort && sort !== "best") applySort(turn, sort);
         syncCompareButtons(box);
-        trayPref = "";
-        renderCompareTray();   // the tray's link follows the latest search, and it folds to a pill when none of its cars is in these results
+        if (!turn.nextElementSibling) {   // a retry on an older turn leaves the tray alone: it follows the latest search
+            trayPref = "";
+            renderCompareTray();
+        }   // the tray's link follows the latest search, and it folds to a pill when none of its cars is in these results
         setSearchStatus(searchStatusText(data, ok, query));
         if (opts.restore) return;
         if (scroll) {
@@ -2239,22 +2262,13 @@ async function runSearch(query, drop = [], push = true, sort = "", opts = {}) {
     }
 
     setSearchStatus("Searching…");
-    const stopLoading = showSearchLoading(box);
+    const stopLoading = showSearchLoading(box, () => turn.isConnected && seq === searchSeq);
     if (scroll) scrollToTurn(turn);
 
-    // one 75 s budget for the search and its single automatic retry; every exit clears both timers
-    const controller = new AbortController();
-    const budget = setTimeout(() => controller.abort(), SEARCH_TIMEOUT_MS);
     let outcome;
     try {
-        outcome = await attemptSearch(query, drop, controller.signal);
-        if (outcome.kind === "waking" && !controller.signal.aborted) {
-            // a 502/503/504 or Render's own page usually means the service is still waking: wait, then ask once more
-            await abortableDelay(SEARCH_RETRY_WAIT_MS, controller.signal);
-            outcome = controller.signal.aborted ? { kind: "timeout" } : await attemptSearch(query, drop, controller.signal);
-        }
+        outcome = await requestSearch(query, drop);
     } finally {
-        clearTimeout(budget);
         stopLoading();
     }
     if (!turn.isConnected) return;  // thread was cleared meanwhile
@@ -2262,8 +2276,15 @@ async function runSearch(query, drop = [], push = true, sort = "", opts = {}) {
         box.innerHTML = searchErrorState(outcome.kind);
         setSearchStatus(SEARCH_ERROR_COPY[outcome.kind]);
     } else {
-        show(outcome.data, true);
-        cachePut(query, drop, outcome.data);
+        try {
+            show(outcome.data, true);
+            cachePut(query, drop, outcome.data);
+        } catch (error) {
+            // drawing the answer threw: say so in the panel instead of leaving a half-drawn box
+            console.error(error);
+            box.innerHTML = searchErrorState("server");
+            setSearchStatus(SEARCH_ERROR_COPY.server);
+        }
     }
     saveThreadState(false);
 }
