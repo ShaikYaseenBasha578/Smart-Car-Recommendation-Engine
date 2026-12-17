@@ -50,3 +50,10 @@ These files are the only source of evaluation numbers for the demo paper. Plan: 
 | (local) `rag_cache_step3.json` | `5e72da2ed5fd951f3fb9e2589aa21c1012fdc67393ede63456fcb3423f03423f` |
 | (local) `blind_sheet.csv` | `7ee8ea6402482f47b894255bcf95e22ab903e6dae25a217ebda93fee4b26a982` |
 | (local) `blind_judgements.csv` | `085270ab94b9bbc45b21049a2010d23a3654c18e9af3f39c1bf9bc8a7c53285d` |
+
+## Per-sentence gating replay (17 Dec 2026)
+`env -u GEMINI_API_KEY .venv/bin/python paper_demo/rag/replay_gating.py --blind-dir ~/carrec_saved/demo_paper`: cache only (a copy of `rag_cache_step3.json` in a temp dir, original untouched, client raises on any call, 0 misses), no network, no .db file. Unpatched it reproduces 774 of 913 and every `per_query` row of `rag_eval_summary.json`. The 6 queries whose answer was invalid JSON (never cached) are forced to that recorded outcome. Then `check_car` is replaced by the gating code copied verbatim from main 0ac26fe (PRs #70, #72; SHA-256 of the copied text in the output).
+
+| File | SHA-256 |
+|---|---|
+| `gating_replay.json` | `d3cf3cf32eb549e5123614256f2e7753ce3b33f22a1d4817244eee24455e1815` (counts only) |

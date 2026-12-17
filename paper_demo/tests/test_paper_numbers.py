@@ -118,6 +118,29 @@ def expected():
              RagPassedUnsupported=cp["unsupported"],
              RagWilsonLow=r(100 * cp["wilson95_share_supported"][0], 1), RagWilsonHigh=r(100 * cp["wilson95_share_supported"][1], 1),
              RagBlockedN=cf["n"], RagBlockedSupported=cf["supported"])
+    cm = J(RES / "compare.json")
+    T = cm["totals"]
+    for sysk, nm in (("P1", "Listed"), ("P2", "MissNo"), ("P3", "MissShown"), ("A1", "NoTri"), ("A2", "Silent"), ("C", "Carrec")):
+        for sub, sfx in (("all", ""), ("nothing_fits", "NF")):
+            a = T[sysk]["both"][sub]
+            e["Cmp" + nm + "Empty" + sfx] = a["empty_pages"]
+            e["Cmp" + nm + "SilentQ" + sfx] = a["queries_silent_violation"]
+            e["Cmp" + nm + "UnknownQ" + sfx] = a["queries_unknown_as_met"]
+            e["Cmp" + nm + "Relaxed" + sfx] = a["queries_relaxed"]
+            if a["queries_models_hidden_for_blanks"] is not None:
+                e["Cmp" + nm + "Hidden" + sfx] = a["queries_models_hidden_for_blanks"]
+    e.update(CmpN=T["C"]["both"]["all"]["n_queries"], CmpNF=T["C"]["both"]["nothing_fits"]["n_queries"],
+             CmpListedDropped=T["P1"]["both"]["all"]["queries_dropped_requirement"],
+             CmpNoTriUnneeded=T["A1"]["both"]["all"]["queries_unneeded_relaxation"],
+             CmpNoTriUnneededNF=T["A1"]["both"]["nothing_fits"]["queries_unneeded_relaxation"],
+             CmpQTotal=cm["n_queries_total"],
+             CmpDidntUseQ=cm["didnt_use"]["summary"]["both"]["queries_with_ignored_terms"])
+    gr = J(RES / "gating_replay.json")
+    bo = gr["blind_overlap"]
+    e.update(GateCarsOff=gr["cars_passed_off"], GateCarsOn=gr["cars_passed_on"], GateCarsTotal=gr["cars_total"],
+             GateOnRate=r(100 * gr["cars_passed_on"] / gr["cars_total"], 1), GatePartial=gr["cars_partial"],
+             GateCaveat=gr["cars_caveat_fallback"], GateBlindJudged=bo["newly_kept_and_judged"],
+             GateBlindSupported=bo["newly_kept_supported"], GateBlindContradicted=bo["newly_kept_contradicted"])
     return {k: str(v) for k, v in e.items()}
 
 

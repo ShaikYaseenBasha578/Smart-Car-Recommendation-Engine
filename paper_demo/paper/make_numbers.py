@@ -164,6 +164,19 @@ def main():
     add("RagBlockedN", cf["n"], bf, "checker_failed.n")
     add("RagBlockedSupported", cf["supported"], bf, "checker_failed.supported")
 
+    # per-sentence gating replayed on the same saved answers (paper_demo/rag/replay_gating.py); a later version than the one evaluated
+    gr = load(RES / "gating_replay.json"); grf = "paper_demo/results/gating_replay.json"
+    add("GateCarsOff", gr["cars_passed_off"], grf, "cars_passed_off")
+    add("GateCarsOn", gr["cars_passed_on"], grf, "cars_passed_on")
+    add("GateCarsTotal", gr["cars_total"], grf, "cars_total")
+    add("GateOnRate", pct(gr["cars_passed_on"], gr["cars_total"]), grf, "cars_passed_on / cars_total")
+    add("GatePartial", gr["cars_partial"], grf, "cars_partial")
+    add("GateCaveat", gr["cars_caveat_fallback"], grf, "cars_caveat_fallback")
+    bo = gr["blind_overlap"]
+    add("GateBlindJudged", bo["newly_kept_and_judged"], grf, "blind_overlap.newly_kept_and_judged")
+    add("GateBlindSupported", bo["newly_kept_supported"], grf, "blind_overlap.newly_kept_supported")
+    add("GateBlindContradicted", bo["newly_kept_contradicted"], grf, "blind_overlap.newly_kept_contradicted")
+
     # portal-style baselines and ablations (paper_demo/compare/run_compare.py), both query sets together
     cm = load(RES / "compare.json"); cmf = "paper_demo/results/compare.json"
     names = {"P1": "Listed", "P2": "MissNo", "P3": "MissShown", "A1": "NoTri", "A2": "Silent", "C": "Carrec"}

@@ -559,6 +559,51 @@
   "source": "paper_demo/results/rag_blind_score.json",
   "key_path": "checker_failed.supported"
  },
+ "GateCarsOff": {
+  "value": "774",
+  "source": "paper_demo/results/gating_replay.json",
+  "key_path": "cars_passed_off"
+ },
+ "GateCarsOn": {
+  "value": "830",
+  "source": "paper_demo/results/gating_replay.json",
+  "key_path": "cars_passed_on"
+ },
+ "GateCarsTotal": {
+  "value": "913",
+  "source": "paper_demo/results/gating_replay.json",
+  "key_path": "cars_total"
+ },
+ "GateOnRate": {
+  "value": "90.9",
+  "source": "paper_demo/results/gating_replay.json",
+  "key_path": "cars_passed_on / cars_total"
+ },
+ "GatePartial": {
+  "value": "56",
+  "source": "paper_demo/results/gating_replay.json",
+  "key_path": "cars_partial"
+ },
+ "GateCaveat": {
+  "value": "22",
+  "source": "paper_demo/results/gating_replay.json",
+  "key_path": "cars_caveat_fallback"
+ },
+ "GateBlindJudged": {
+  "value": "20",
+  "source": "paper_demo/results/gating_replay.json",
+  "key_path": "blind_overlap.newly_kept_and_judged"
+ },
+ "GateBlindSupported": {
+  "value": "19",
+  "source": "paper_demo/results/gating_replay.json",
+  "key_path": "blind_overlap.newly_kept_supported"
+ },
+ "GateBlindContradicted": {
+  "value": "1",
+  "source": "paper_demo/results/gating_replay.json",
+  "key_path": "blind_overlap.newly_kept_contradicted"
+ },
  "CmpListedEmpty": {
   "value": "19",
   "source": "paper_demo/results/compare.json",

@@ -11,6 +11,7 @@
 \newcommand{\chip}[1]{\textsf{\small #1}}
 % All numbers in the prose come from numbers.tex macros; see make_numbers.py.
 
+\renewcommand{\arraystretch}{0.88}% tables only; saves vertical space
 \begin{document}
 \setlength{\emergencystretch}{1.5em}
 \title{CarRec: A Car Recommender That Says What It Could Not Do}
@@ -28,7 +29,7 @@ screen, or marks a value that is missing from the data as \emph{Not verified}. A
 cannot filter on are shown back as \emph{Didn't use}. Optional LLM explanations must cite the facts the engine
 holds for each car and pass a deterministic checker, or the card keeps a template explanation. On
 \MainN{} plus \HeldN{} labelled queries the filter made no errors on the requirements it parsed and all \RelaxedTotal{} relaxed answers were
-labelled truthfully; a blind LLM reader judged \RagPassedSupported{} of \RagPassedN{} checker-passed sentences
+labelled truthfully; a blind LLM reader judged \RagPassedSupported{} of \RagPassedN{} sentences passed by the evaluated checker
 supported by their cited facts.
 \end{abstract}
 \maketitle
@@ -61,15 +62,14 @@ tagged \texttt{demo-v1}.
 
 \textbf{Audience and demo.} The demo is aimed at researchers and practitioners who build recommenders or
 LLM shopping assistants for domains with hard constraints and incomplete data. At the booth, visitors type their
-own requirements in English or Hinglish, try requests that nothing satisfies, and open any chip or numbered source
-to see the evidence behind it; the site is kept warm during the session, and the video is the fallback if the
-network fails.
+own requirements in English or Hinglish, try requests nothing satisfies, and open any chip or numbered source
+to see its evidence; the site is kept warm and the video is the fallback if the network fails.
 
 \section{System}
 Figure~\ref{fig:pipeline} shows the path of a query. \textbf{Data.} The catalogue holds \CatVariants{} priced
 variants of \CatModels{} models from \CatBrands{} brands, exported on \CatExportDate{} from a separate,
 provenance-tracked knowledge base in which each value keeps its source, and values found to be wrong are
-quarantined rather than deleted. Every cell that is blank or quarantined in the export is listed in the row's
+quarantined rather than deleted. Every blank or quarantined cell in the export is listed in the row's
 \emph{unverified fields}, except fields that do not apply to the car (such as EV range on a petrol car); the app
 treats listed fields as unknown, never as false. Each response carries the export
 date.
@@ -113,14 +113,14 @@ are listed because the data is blank, and marks each card \chip{Not verified: su
 \emph{Didn't use} (panel c), for \q{sunroof wali SUV 12 lakh ke andar convertible}: the strip above the results shows what was understood (the budget, \chip{SUV}, \chip{Sunroof}); a word the catalogue cannot filter on, such as \emph{convertible}, appears as
 \chip{Didn't use: convertible} instead of being dropped silently.
 
-The other scenes show a cited explanation, in which each sentence carries numbered sources (catalogue fields,
-ratings and review notes) that the user can open, and a car page that lists every variant with its
-specifications, the date the data was updated, and a link to an on-road price page. Car photos and review text are hidden in the figure and the video for licensing; the
+The other scenes show a cited explanation, whose sentences carry numbered sources (catalogue fields,
+ratings, review notes) the user can open, and a car page listing every variant with its
+specifications, the data date and a link to an on-road price page. Photos and review text are hidden in the figure and video for licensing; the
 live site shows them.
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=\textwidth]{fig2.pdf}
+  \includegraphics[width=0.9\textwidth]{fig2.pdf}
   \caption{Three scenes from the live system (photos hidden). (a) Nothing fits: the named relaxation and the
   per-car unmet requirement. (b) Blank data is not a pass: the message says so and the card is marked
   \emph{Not verified}. (c) The understood requirements of a Hinglish query and an unusable word shown as
@@ -144,7 +144,7 @@ not checked per car.
 % digits-ok-begin (values quoted from services/recsys/relax.py docstring, verified against generate_moves)
 \begin{table}[t]
   \caption{Relaxation cost order (lower is tried first). A pair of moves on different constraints costs the
-  sum. Excluded features, bodies, fuels and makes, and upper limits, have moves at the same levels.}
+  sum. Moves for excluded features, bodies, fuels and makes, and for upper limits, sit at the same levels.}
   \label{tab:cost}
   \small
   \begin{tabular}{@{}p{2.2in}r@{}}
@@ -178,7 +178,7 @@ each ending with the ids of the facts it rests on (specifications, price, rating
 test, and the requirements met or unknown). A deterministic checker accepts a car's text only if it is one to
 three short sentences; every sentence cites facts that exist for that car; every number appears in the cited facts; no other make
 or model is named; safety and crash-test wording cites a crash-test fact; comparatives and named features
-appear in the cited facts, and fuel, gearbox and body words in the car's facts; absence claims cite an \emph{unknown} fact; a claim that the car fits the request
+appear in the cited facts, and fuel, gearbox and body words must appear in the car's facts; absence claims cite an \emph{unknown} fact; a claim that the car fits the request
 is made only when every requirement is met; and no sentence rests on the query alone. A car whose text fails
 any rule keeps the template, and so does every car when the call fails, times out or returns a malformed or
 inconsistent response. The rules are pattern-based, so they narrow what the LLM can add rather than prove each
@@ -186,11 +186,11 @@ sentence true; Section~\ref{sec:eval} measures how well they do.
 
 \section{Evaluation}\label{sec:eval}
 \textbf{Setup.} All offline numbers come from one frozen run of the engine on the catalogue above (the
-tag \texttt{demo-v1} has the same engine code; it was cut after a later change to an evaluation script), with the rule parser and no
-network; runs were repeated and gave byte-identical results. Two query sets with hard-constraint labels were
+tag \texttt{demo-v1} marks the same engine code, cut after a later change to an evaluation script), with the rule parser and no
+network; repeated runs were byte-identical. Two query sets with hard-constraint labels were
 written for this project, by the author with an AI assistant: a main set (\MainN{} queries) and a second set
 (\HeldN{}) written later, without reference to the engine code. Some labels were corrected after the first
-runs, and the second set was then used while fixing the parser, so it is a second development set rather than
+runs, and the second set was then used while fixing the parser, so it is a second development set, not
 a held-out test. A car \emph{violates} a requirement only if its
 known value breaks it; it is \emph{verified} only if every requirement is known to be met.
 
@@ -228,16 +228,16 @@ requirement that the parser had read correctly: on the second set, the \HeldPars
 (\q{budget 12 lakh ke aaspaas}, \q{around 12 lakh}, read as a maximum; \q{petrol bachana hai}, ``want to save
 petrol'', read as petrol or hybrid). All \RelaxedTotal{} relaxed answers named exactly the constraints each
 shown car breaks, and no ``nothing fits'' query was answered silently. \RelaxedOne{} of the \RelaxedTotal{}
-relaxations gave up a single requirement; the largest gave up \RelaxedMax{} and was flagged as far from the
+relaxations gave up one requirement; the largest gave up \RelaxedMax{} and was flagged as far from the
 request. The median relaxed answer showed \MainMedModels{} models on the main set and \HeldMedModels{} on the
-second, each carrying its chip, where a fallback that keeps only the budget would have shown
+second, each with its chip, where a fallback that keeps only the budget would have shown
 \MainMedBudgetOnly{} and \HeldMedBudgetOnly{} unlabelled models.
 
 \begin{table}[t]
   \caption{Portal-style filters and ablations on the gold requirements of all \CmpN{} constrained queries of
   both sets (\CmpNF{} labelled ``nothing fits''). Counts are queries with: an empty page; a shown car that breaks a
   requirement with no label; a shown car of unknown fit, neither marked nor named in a relaxation; a model CarRec
-  shows, missing (for a portal, because of a blank). CarRec's zeros check its own labels.}
+  shows, missing (for a portal, because of a blank). CarRec's zeros check its own labels. Of the \RelaxedTotal{} relaxed answers of Table~\ref{tab:main}, \CmpCarrecRelaxed{} remain here; the other is the parse-error relaxation of a satisfiable query.}
   \label{tab:compare}
   \small
   \setlength{\tabcolsep}{3.5pt}
@@ -256,8 +256,8 @@ second, each carrying its chip, where a fallback that keeps only the budget woul
 \end{table}
 
 \textbf{Against portal-style filters.} Table~\ref{tab:compare} runs every system on the queries' gold
-requirements, so parse errors play no part in it; the portals are simulated on our catalogue. They may not
-relax, but get exact budget ranges and every gearbox type. A filter with only the facets on the static filter
+requirements, so parse errors play no part in it; the portals are simulated on our catalogue. They cannot
+relax, but are given exact budget ranges and every gearbox type. A filter with only the facets on the static filter
 menu of CarWale's new-car page (budget, body, fuel, gearbox, seats, make; we also allow a model) cannot express
 some requirement in \CmpListedDropped{} queries, and in \CmpListedSilentQ{} it shows cars that break one,
 unlabelled. With a facet for every requirement, a filter must still decide what a blank means: ``no'' hides
@@ -271,33 +271,39 @@ of them labelled ``nothing fits'', where it otherwise shows not-verified cars; w
 \textbf{Hinglish.} On the \MainHingN{} Hinglish queries of the main set, parsing was exact and every answer
 verified. On the second set's \HeldHingN{} Hinglish queries, parse precision and recall were \HeldHingParseP{} and
 \HeldHingParseR{}, and \HeldHingNoViolation{} answers broke no requirement; both violations of the second set are
-Hinglish parse errors. The samples are small.
+Hinglish parse errors; the samples are small.
 
 \textbf{Live system.} Before the LLM explanations were switched on, \LiveCompareMatch{} of
 \LiveCompareTotal{} sampled queries gave identical top results, relaxation messages and \emph{Didn't use} terms
-on the live site and offline. Over \LiveN{} live requests, made before the LLM explanations were switched on, the
-median response took \LivePFifty{}\,s and the 95th percentile \LivePNinetyFive{}\,s from the author's machine;
-with explanations on, a response can take up to the four-second explanation timeout longer. The free hosting
-tier sleeps when idle: after a pause the site answered only \LiveColdStart{}\,s after the first attempt, which
-timed out.
+on the live site and offline, and over \LiveN{} live requests, made before the
+explanations were switched on, the median response took \LivePFifty{}\,s and the 95th percentile
+\LivePNinetyFive{}\,s from the author's machine. The free tier sleeps when idle: after a pause the site answered only
+\LiveColdStart{}\,s after the first attempt, which timed out.
 
 \textbf{Cited explanations.} On \RagQueries{} queries (all relaxed answers plus a stratified sample), the
 checker passed the LLM text of \RagCarsPassed{} of \RagCarsTotal{} cars (\RagPassRate\%; \RagPassRateExclInvalid\%
 excluding \RagInvalidJson{} cars whose response was not valid JSON). The median call took \RagLatPFifty{}\,s and
-the 95th percentile \RagLatPNinetyFive{}\,s. A fresh LLM reader (from the same model family as the assistant that helped
-build the system) that saw only the query, the car, each sentence and its cited facts, not the checker's
-verdict, judged \RagPassedSupported{} of \RagPassedN{} sentences from passed cars supported
+the 95th percentile \RagLatPNinetyFive{}\,s. A fresh LLM reader (same model family as the assistant that helped
+build the system), shown only the query, car, sentence and cited facts, not the checker's verdict, judged \RagPassedSupported{} of \RagPassedN{} sentences from passed cars supported
 (Wilson \RagWilsonLow--\RagWilsonHigh\%) and \RagPassedContradicted{} contradicted; the one unsupported sentence
-claimed a fit to a requirement that no cited fact covered. Of \RagBlockedN{} sentences from blocked cars,
+claimed a fit no cited fact covered. Of \RagBlockedN{} sentences from blocked cars,
 \RagBlockedSupported{} were supported on their own: the checker blocks a whole car when any sentence fails, so
 sound sentences are lost with it. On relaxed answers only \RagRelaxedRate\% of cars passed (we did not record failure reasons per group); those
 cards keep the template and their chips.
 
-\textbf{Limitations.} The guarantee is relative to the parsed request, so parse errors still reach the user,
+\textbf{Changes after evaluation.} The live latency, parity check and blind judgements above are from the evaluated version.
+Since then the page shows results at once and adds the cited explanations when the model answers (a card keeps its template if
+that times out or fails), a scheduled request keeps the free instance awake, and a public \texttt{/stats} page counts checker
+fallback reasons in total since the last restart. The checker also works per sentence: it keeps sentences that pass every rule,
+drops one that leans on a dropped sentence, and falls back if a dropped sentence is a caveat. Only an offline replay covers it: on the same
+saved answers, cars with cited text rise from \GateCarsOff{} to \GateCarsOn{} of \GateCarsTotal{}; \GateBlindJudged{} newly kept sentences were in the blind
+sample (\GateBlindSupported{} supported, \GateBlindContradicted{} contradicted), an observation, not an estimate, as the sample was not drawn for this question.
+
+\textbf{Limitations.} Per-sentence checking trades some precision for coverage (\GateBlindContradicted{} of the \GateBlindJudged{} newly kept sentences in the blind sample was contradicted) and is unmeasured on a fresh sample. The guarantee is relative to the parsed request, so parse errors still reach the user,
 though the strip of understood requirements shows them; besides the two above, \q{kia seltos jaisi koi aur gaadi}
 (``another car like the Kia Seltos'') was also read as a Kia requirement, which forced an unneeded relaxation. The query sets and labels were written for this
-project rather than drawn from real users, and the blind reader is an LLM, not a person; there is no user study; the portal rows are simulations on our catalogue,
-not measurements of any site, and we do not compare with LLM assistants here (the companion study below does). The catalogue covers \CatBrands{} brands,
+project, not drawn from real users; the blind reader is an LLM, not a person; there is no user study; the portal rows are simulations on our catalogue,
+not measurements of any site, and LLM assistants are compared only in the companion study below. The catalogue covers \CatBrands{} brands,
 mileage is unknown for many petrol, diesel and hybrid variants, and prices are ex-showroom figures that can lag
 the market.
 
@@ -319,7 +325,7 @@ deterministic, fact-cited check. A companion study (in preparation) uses CarRec'
 rule baseline when measuring how often LLM recommenders disclose such violations.
 
 \textbf{Availability.} The site, video and code are linked in Section~\ref{sec:intro}. The repository holds the code
-and the specification catalogue under the MIT licence. It also holds third-party review scores and short
+and the specification catalogue under the MIT licence, and also third-party review scores and short
 attributed excerpts that the ranking reads; these remain their publishers' content, and we claim no right to
 redistribute them.
 

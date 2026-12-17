@@ -1,0 +1,50 @@
+{
+ "what": "per-sentence gating replayed on the step-3 saved answers; counts only",
+ "source_commit": "0ac26fe13ea7cff532cc0cbf77581fcc49b6c63c",
+ "source_file": "services/recsys/rag_explain.py",
+ "source_sha256": "1e40aeba31403df639c6d0e335e641355d89993405f0bfaf4a69a890e7abf572",
+ "cache_only": true,
+ "cache_misses_allowed": 0,
+ "forced_invalid_json_query_ids": [
+  "h-036",
+  "h-059",
+  "h-095",
+  "h-118",
+  "neg-10",
+  "neg-23"
+ ],
+ "forced_invalid_json_cars": 41,
+ "forced_note": "These queries' calls failed with invalid JSON and were never cached; their recorded outcome is forced in both runs, so they fail under gating too.",
+ "unpatched_reproduces_recorded": true,
+ "cars_total": 913,
+ "cars_passed_off": 774,
+ "cars_passed_on": 830,
+ "cars_partial": 56,
+ "cars_caveat_fallback": 22,
+ "cars_every_sentence_fails": 20,
+ "cars_with_parsed_answer": 872,
+ "sentences_kept": 1388,
+ "sentences_dropped": 56,
+ "sentences_dropped_by_reason": {
+  "safety_claim_without_ncap_fact": 12,
+  "attribute_not_in_facts": 12,
+  "comparison_not_in_facts": 8,
+  "query_only_citation": 8,
+  "number_not_in_cited": 8,
+  "fit_claim_with_unmet_requirement": 7,
+  "feature_not_in_cited": 1
+ },
+ "sentences_dropped_by_reason_note": "first reason of each dropped sentence, in passing cars only",
+ "sentences_in_failed_cars": 65,
+ "queries_all_cars_passed_off": 107,
+ "queries_all_cars_passed_on": 123,
+ "blind_overlap": {
+  "blocked_sentences_in_sheet": 50,
+  "matched_exactly": 50,
+  "unmatched": 0,
+  "newly_kept_and_judged": 20,
+  "newly_kept_supported": 19,
+  "newly_kept_unsupported": 0,
+  "newly_kept_contradicted": 1
+ }
+}

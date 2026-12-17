@@ -105,3 +105,11 @@ You set `RAG_EXPLAIN=on`, `RAG_EXPLAIN_TIMEOUT=4` and `GEMINI_API_KEY` in Render
 - The first request after the redeploy timed out at 60 s while the service woke up. The second took 21 s.
 
 So the paper's screenshots and video can show cited explanations from the live site.
+
+## 6. Per-sentence gating replay (17 Dec 2026): a later version than the one evaluated above
+Everything above is the evaluated version (all-or-nothing per car). Main later gained per-sentence gating (`RAG_SENTENCE_GATING=on`, live since 10 Dec; merge commit 0ac26fe, PRs #70 and #72). `paper_demo/rag/replay_gating.py` replays it on the same saved answers, cache only, with the gating code copied verbatim from that commit (a test checks the copy against `git show`). Output: `gating_replay.json` (counts only).
+
+- **Check:** unpatched, the replay gives 774 of 913 and the same per-query rows as `rag_eval_summary.json`.
+- **Forced queries:** the 6 queries whose answer was invalid JSON (h-036, h-059, h-095, h-118, neg-10, neg-23; 41 cars) were never cached because their call failed. Their recorded `invalid_json` outcome is forced in both runs, so they fail under gating too. Zero cache misses otherwise.
+- **Result:** cars with cited text go from 774 to 830 of 913 (56 partial cars, each with exactly one dropped sentence). 22 cars fall back because a dropped sentence is a caveat; 20 cars have every sentence failing.
+- **Blind overlap:** all 50 blocked-car sentences of the blind sheet match a model sentence exactly (query id, car id, text). 20 of them are newly kept by gating: 19 supported, 0 unsupported, 1 contradicted. The sample was not drawn for this question, so the share is not an estimate.
