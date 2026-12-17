@@ -1,0 +1,2407 @@
+{
+ "home-desktop-light": {
+  "overflowX": false,
+  "scrollWidth": 1280,
+  "vw": 1280,
+  "smallTargets": [],
+  "unlabelledInputs": [],
+  "imgsNoAlt": [],
+  "headings": [
+   "H1: Tell us what you need. We'll find the right car.",
+   "H2: How it works",
+   "H3: Describe your car",
+   "H3: We understand English and Hinglish",
+   "H3: We check 1,556 current variants",
+   "H3: You see matches, honestly labelled",
+   "H3: Behind the answers"
+  ],
+  "landmarks": {
+   "main": 1,
+   "nav": 2,
+   "h1": 1
+  },
+  "lowContrast": [
+   {
+    "text": "CarRec",
+    "cls": "logo",
+    "ratio": 1.09,
+    "size": 20
+   },
+   {
+    "text": "Find a car",
+    "cls": "",
+    "ratio": 1.14,
+    "size": 14
+   },
+   {
+    "text": "How it works",
+    "cls": "nav-extra",
+    "ratio": 1.14,
+    "size": 14
+   },
+   {
+    "text": "Theme:",
+    "cls": "lbl",
+    "ratio": 1.14,
+    "size": 14
+   }
+  ],
+  "fontSizes": [
+   "14px",
+   "16px",
+   "17px",
+   "20px",
+   "40px",
+   "56px"
+  ]
+ },
+ "search-empty-desktop-light": {
+  "overflowX": false,
+  "scrollWidth": 1280,
+  "vw": 1280,
+  "smallTargets": [],
+  "unlabelledInputs": [],
+  "imgsNoAlt": [],
+  "headings": [
+   "H1: What are you looking for?"
+  ],
+  "landmarks": {
+   "main": 1,
+   "nav": 1,
+   "h1": 1
+  },
+  "lowContrast": [],
+  "fontSizes": [
+   "14px",
+   "16px",
+   "17px",
+   "20px",
+   "32px"
+  ]
+ },
+ "results-cited-desktop-light": {
+  "overflowX": false,
+  "scrollWidth": 1280,
+  "vw": 1280,
+  "smallTargets": [
+   {
+    "tag": "input",
+    "name": "",
+    "w": 1,
+    "h": 1
+   },
+   {
+    "tag": "input",
+    "name": "",
+    "w": 1,
+    "h": 1
+   },
+   {
+    "tag": "input",
+    "name": "",
+    "w": 1,
+    "h": 1
+   },
+   {
+    "tag": "input",
+    "name": "",
+    "w": 1,
+    "h": 1
+   },
+   {
+    "tag": "a",
+    "name": "Source 1: Seats: 7",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 2: Fuel: diesel",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 3: Bharat NCAP adult: 5 stars",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 4: Sunroof: panoramic",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 1: Seats: 7",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 2: Fuel: diesel",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 3: Bharat NCAP adult: 5 stars",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 4: Sunroof: panoramic",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 1: Seats: 7",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 2: Fuel: diesel",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 3: Bharat NCAP adult: 5 stars",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 4: Sunroof: panoramic",
+    "w": 15,
+    "h": 15
+   }
+  ],
+  "unlabelledInputs": [],
+  "imgsNoAlt": [],
+  "headings": [
+   "H1: What are you looking for?",
+   "H2: You searched for\u201c7 seater diesel SUV under 20 lakh with sunr",
+   "H3: What we understood",
+   "H3: Mahindra XUV 7XO",
+   "H4: Why this car",
+   "H3: Tata Safari",
+   "H4: Why this car",
+   "H3: Mahindra Scorpio-N",
+   "H4: Why this car",
+   "H3: Hyundai Alcazar",
+   "H4: Why this car",
+   "H3: Mahindra Bolero Neo",
+   "H4: Why this car",
+   "H2: Try another search"
+  ],
+  "landmarks": {
+   "main": 1,
+   "nav": 1,
+   "h1": 1
+  },
+  "lowContrast": [
+   {
+    "text": "Image: Mahindra brochure",
+    "cls": "",
+    "ratio": 1.05,
+    "size": 13
+   }
+  ],
+  "fontSizes": [
+   "11px",
+   "13px",
+   "14px",
+   "15px",
+   "16px",
+   "17px",
+   "20px",
+   "21px",
+   "22px",
+   "30px",
+   "32px"
+  ]
+ },
+ "results-fallback-desktop-light": {
+  "overflowX": false,
+  "scrollWidth": 1280,
+  "vw": 1280,
+  "smallTargets": [
+   {
+    "tag": "input",
+    "name": "",
+    "w": 1,
+    "h": 1
+   },
+   {
+    "tag": "input",
+    "name": "",
+    "w": 1,
+    "h": 1
+   },
+   {
+    "tag": "input",
+    "name": "",
+    "w": 1,
+    "h": 1
+   },
+   {
+    "tag": "input",
+    "name": "",
+    "w": 1,
+    "h": 1
+   }
+  ],
+  "unlabelledInputs": [],
+  "imgsNoAlt": [],
+  "headings": [
+   "H1: What are you looking for?",
+   "H2: You searched for\u201c7 seater diesel SUV under 20 lakh with sunr",
+   "H3: What we understood",
+   "H3: Mahindra XUV 7XO",
+   "H4: Why this car",
+   "H3: Tata Safari",
+   "H4: Why this car",
+   "H3: Mahindra Scorpio-N",
+   "H4: Why this car",
+   "H3: Hyundai Alcazar",
+   "H4: Why this car",
+   "H3: Mahindra Bolero Neo",
+   "H4: Why this car",
+   "H2: Try another search"
+  ],
+  "landmarks": {
+   "main": 1,
+   "nav": 1,
+   "h1": 1
+  },
+  "lowContrast": [
+   {
+    "text": "Image: Mahindra brochure",
+    "cls": "",
+    "ratio": 1.05,
+    "size": 13
+   }
+  ],
+  "fontSizes": [
+   "13px",
+   "14px",
+   "15px",
+   "16px",
+   "17px",
+   "20px",
+   "21px",
+   "22px",
+   "30px",
+   "32px"
+  ]
+ },
+ "error-desktop-light": {
+  "overflowX": false,
+  "scrollWidth": 1280,
+  "vw": 1280,
+  "smallTargets": [],
+  "unlabelledInputs": [],
+  "imgsNoAlt": [],
+  "headings": [
+   "H1: What are you looking for?",
+   "H2: You searched for\u201chatchback under 8 lakh\u201d",
+   "H3: Something went wrong",
+   "H2: Try another search"
+  ],
+  "landmarks": {
+   "main": 1,
+   "nav": 1,
+   "h1": 1
+  },
+  "lowContrast": [],
+  "fontSizes": [
+   "14px",
+   "16px",
+   "17px",
+   "20px",
+   "26px",
+   "30px",
+   "32px"
+  ]
+ },
+ "stats-desktop-light": {
+  "overflowX": false,
+  "scrollWidth": 1280,
+  "vw": 1280,
+  "smallTargets": [],
+  "unlabelledInputs": [],
+  "imgsNoAlt": [],
+  "headings": [
+   "H1: Explanation checker stats",
+   "H2: Requests",
+   "H2: Cars",
+   "H2: Whole-answer failures and dropped sentences"
+  ],
+  "landmarks": {
+   "main": 1,
+   "nav": 1,
+   "h1": 1
+  },
+  "lowContrast": [],
+  "fontSizes": [
+   "14px",
+   "17px",
+   "20px",
+   "26px"
+  ]
+ },
+ "home-desktop-dark": {
+  "overflowX": false,
+  "scrollWidth": 1280,
+  "vw": 1280,
+  "smallTargets": [],
+  "unlabelledInputs": [],
+  "imgsNoAlt": [],
+  "headings": [
+   "H1: Tell us what you need. We'll find the right car.",
+   "H2: How it works",
+   "H3: Describe your car",
+   "H3: We understand English and Hinglish",
+   "H3: We check 1,556 current variants",
+   "H3: You see matches, honestly labelled",
+   "H3: Behind the answers"
+  ],
+  "landmarks": {
+   "main": 1,
+   "nav": 2,
+   "h1": 1
+  },
+  "lowContrast": [],
+  "fontSizes": [
+   "14px",
+   "16px",
+   "17px",
+   "20px",
+   "40px",
+   "56px"
+  ]
+ },
+ "search-empty-desktop-dark": {
+  "overflowX": false,
+  "scrollWidth": 1280,
+  "vw": 1280,
+  "smallTargets": [],
+  "unlabelledInputs": [],
+  "imgsNoAlt": [],
+  "headings": [
+   "H1: What are you looking for?"
+  ],
+  "landmarks": {
+   "main": 1,
+   "nav": 1,
+   "h1": 1
+  },
+  "lowContrast": [],
+  "fontSizes": [
+   "14px",
+   "16px",
+   "17px",
+   "20px",
+   "32px"
+  ]
+ },
+ "results-cited-desktop-dark": {
+  "overflowX": false,
+  "scrollWidth": 1280,
+  "vw": 1280,
+  "smallTargets": [
+   {
+    "tag": "input",
+    "name": "",
+    "w": 1,
+    "h": 1
+   },
+   {
+    "tag": "input",
+    "name": "",
+    "w": 1,
+    "h": 1
+   },
+   {
+    "tag": "input",
+    "name": "",
+    "w": 1,
+    "h": 1
+   },
+   {
+    "tag": "input",
+    "name": "",
+    "w": 1,
+    "h": 1
+   },
+   {
+    "tag": "a",
+    "name": "Source 1: Seats: 7",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 2: Fuel: diesel",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 3: Bharat NCAP adult: 5 stars",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 4: Sunroof: panoramic",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 1: Seats: 7",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 2: Fuel: diesel",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 3: Bharat NCAP adult: 5 stars",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 4: Sunroof: panoramic",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 1: Seats: 7",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 2: Fuel: diesel",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 3: Bharat NCAP adult: 5 stars",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 4: Sunroof: panoramic",
+    "w": 15,
+    "h": 15
+   }
+  ],
+  "unlabelledInputs": [],
+  "imgsNoAlt": [],
+  "headings": [
+   "H1: What are you looking for?",
+   "H2: You searched for\u201c7 seater diesel SUV under 20 lakh with sunr",
+   "H3: What we understood",
+   "H3: Mahindra XUV 7XO",
+   "H4: Why this car",
+   "H3: Tata Safari",
+   "H4: Why this car",
+   "H3: Mahindra Scorpio-N",
+   "H4: Why this car",
+   "H3: Hyundai Alcazar",
+   "H4: Why this car",
+   "H3: Mahindra Bolero Neo",
+   "H4: Why this car",
+   "H2: Try another search"
+  ],
+  "landmarks": {
+   "main": 1,
+   "nav": 1,
+   "h1": 1
+  },
+  "lowContrast": [],
+  "fontSizes": [
+   "11px",
+   "13px",
+   "14px",
+   "15px",
+   "16px",
+   "17px",
+   "20px",
+   "21px",
+   "22px",
+   "30px",
+   "32px"
+  ]
+ },
+ "results-fallback-desktop-dark": {
+  "overflowX": false,
+  "scrollWidth": 1280,
+  "vw": 1280,
+  "smallTargets": [
+   {
+    "tag": "input",
+    "name": "",
+    "w": 1,
+    "h": 1
+   },
+   {
+    "tag": "input",
+    "name": "",
+    "w": 1,
+    "h": 1
+   },
+   {
+    "tag": "input",
+    "name": "",
+    "w": 1,
+    "h": 1
+   },
+   {
+    "tag": "input",
+    "name": "",
+    "w": 1,
+    "h": 1
+   }
+  ],
+  "unlabelledInputs": [],
+  "imgsNoAlt": [],
+  "headings": [
+   "H1: What are you looking for?",
+   "H2: You searched for\u201c7 seater diesel SUV under 20 lakh with sunr",
+   "H3: What we understood",
+   "H3: Mahindra XUV 7XO",
+   "H4: Why this car",
+   "H3: Tata Safari",
+   "H4: Why this car",
+   "H3: Mahindra Scorpio-N",
+   "H4: Why this car",
+   "H3: Hyundai Alcazar",
+   "H4: Why this car",
+   "H3: Mahindra Bolero Neo",
+   "H4: Why this car",
+   "H2: Try another search"
+  ],
+  "landmarks": {
+   "main": 1,
+   "nav": 1,
+   "h1": 1
+  },
+  "lowContrast": [],
+  "fontSizes": [
+   "13px",
+   "14px",
+   "15px",
+   "16px",
+   "17px",
+   "20px",
+   "21px",
+   "22px",
+   "30px",
+   "32px"
+  ]
+ },
+ "error-desktop-dark": {
+  "overflowX": false,
+  "scrollWidth": 1280,
+  "vw": 1280,
+  "smallTargets": [],
+  "unlabelledInputs": [],
+  "imgsNoAlt": [],
+  "headings": [
+   "H1: What are you looking for?",
+   "H2: You searched for\u201chatchback under 8 lakh\u201d",
+   "H3: Something went wrong",
+   "H2: Try another search"
+  ],
+  "landmarks": {
+   "main": 1,
+   "nav": 1,
+   "h1": 1
+  },
+  "lowContrast": [],
+  "fontSizes": [
+   "14px",
+   "16px",
+   "17px",
+   "20px",
+   "26px",
+   "30px",
+   "32px"
+  ]
+ },
+ "stats-desktop-dark": {
+  "overflowX": false,
+  "scrollWidth": 1280,
+  "vw": 1280,
+  "smallTargets": [],
+  "unlabelledInputs": [],
+  "imgsNoAlt": [],
+  "headings": [
+   "H1: Explanation checker stats",
+   "H2: Requests",
+   "H2: Cars",
+   "H2: Whole-answer failures and dropped sentences"
+  ],
+  "landmarks": {
+   "main": 1,
+   "nav": 1,
+   "h1": 1
+  },
+  "lowContrast": [],
+  "fontSizes": [
+   "14px",
+   "17px",
+   "20px",
+   "26px"
+  ]
+ },
+ "home-mobile-light": {
+  "overflowX": false,
+  "scrollWidth": 375,
+  "vw": 375,
+  "smallTargets": [
+   {
+    "tag": "a",
+    "name": "CarRec home",
+    "w": 95,
+    "h": 28
+   },
+   {
+    "tag": "a",
+    "name": "Find a car",
+    "w": 77,
+    "h": 36
+   },
+   {
+    "tag": "a",
+    "name": "The project",
+    "w": 88,
+    "h": 36
+   },
+   {
+    "tag": "button",
+    "name": "Theme: Auto",
+    "w": 65,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "5 star safety sedan",
+    "w": 156,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "sedan with sunroof",
+    "w": 156,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "7 seater under 15 lakh",
+    "w": 179,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "automatic but not AMT",
+    "w": 181,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "something like Creta",
+    "w": 166,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "More ideas \u21bb",
+    "w": 119,
+    "h": 40
+   },
+   {
+    "tag": "a",
+    "name": "Read the code on GitHub",
+    "w": 168,
+    "h": 17
+   }
+  ],
+  "unlabelledInputs": [],
+  "imgsNoAlt": [],
+  "headings": [
+   "H1: Tell us what you need. We'll find the right car.",
+   "H2: How it works",
+   "H3: Describe your car",
+   "H3: We understand English and Hinglish",
+   "H3: We check 1,556 current variants",
+   "H3: You see matches, honestly labelled",
+   "H3: Behind the answers"
+  ],
+  "landmarks": {
+   "main": 1,
+   "nav": 2,
+   "h1": 1
+  },
+  "lowContrast": [
+   {
+    "text": "CarRec",
+    "cls": "logo",
+    "ratio": 1.09,
+    "size": 18
+   },
+   {
+    "text": "Find a car",
+    "cls": "",
+    "ratio": 1.14,
+    "size": 13
+   },
+   {
+    "text": "Theme:",
+    "cls": "lbl",
+    "ratio": 1.14,
+    "size": 14
+   }
+  ],
+  "fontSizes": [
+   "13px",
+   "14px",
+   "16px",
+   "17px",
+   "18px",
+   "20px",
+   "28px",
+   "32.7px"
+  ]
+ },
+ "search-empty-mobile-light": {
+  "overflowX": false,
+  "scrollWidth": 375,
+  "vw": 375,
+  "smallTargets": [
+   {
+    "tag": "a",
+    "name": "CarRec home",
+    "w": 95,
+    "h": 28
+   },
+   {
+    "tag": "a",
+    "name": "Find a car",
+    "w": 77,
+    "h": 36
+   },
+   {
+    "tag": "a",
+    "name": "The project",
+    "w": 88,
+    "h": 36
+   },
+   {
+    "tag": "button",
+    "name": "Theme: Auto",
+    "w": 65,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "automatic but not AMT",
+    "w": 181,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "like Nexon",
+    "w": 98,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "CNG gaadi under 8 lakh",
+    "w": 186,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "EV under 15 lakh",
+    "w": 142,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "sedan with sunroof",
+    "w": 156,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "More ideas \u21bb",
+    "w": 119,
+    "h": 40
+   }
+  ],
+  "unlabelledInputs": [],
+  "imgsNoAlt": [],
+  "headings": [
+   "H1: What are you looking for?"
+  ],
+  "landmarks": {
+   "main": 1,
+   "nav": 1,
+   "h1": 1
+  },
+  "lowContrast": [],
+  "fontSizes": [
+   "13px",
+   "14px",
+   "16px",
+   "17px",
+   "18px",
+   "24px"
+  ]
+ },
+ "results-cited-mobile-light": {
+  "overflowX": false,
+  "scrollWidth": 375,
+  "vw": 375,
+  "smallTargets": [
+   {
+    "tag": "a",
+    "name": "CarRec home",
+    "w": 95,
+    "h": 28
+   },
+   {
+    "tag": "a",
+    "name": "Find a car",
+    "w": 77,
+    "h": 36
+   },
+   {
+    "tag": "a",
+    "name": "The project",
+    "w": 88,
+    "h": 36
+   },
+   {
+    "tag": "button",
+    "name": "Theme: Auto",
+    "w": 65,
+    "h": 40
+   },
+   {
+    "tag": "select",
+    "name": "Best matchPriceMileageSafety",
+    "w": 139,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "Copy link",
+    "w": 96,
+    "h": 40
+   },
+   {
+    "tag": "a",
+    "name": "Mahindra XUV 7XO",
+    "w": 185,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "5 matching variants",
+    "w": 119,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "On-road price on CarDekho (opens in a new tab)",
+    "w": 167,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "Source 1: Seats: 7",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 2: Fuel: diesel",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 3: Bharat NCAP adult: 5 stars",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 4: Sunroof: panoramic",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Tata Safari",
+    "w": 101,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "6 matching variants",
+    "w": 119,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "On-road price on CarDekho (opens in a new tab)",
+    "w": 167,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "Source 1: Seats: 7",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 2: Fuel: diesel",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 3: Bharat NCAP adult: 5 stars",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 4: Sunroof: panoramic",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Mahindra Scorpio-N",
+    "w": 193,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "11 matching variants",
+    "w": 127,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "On-road price on CarDekho (opens in a new tab)",
+    "w": 167,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "Source 1: Seats: 7",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 2: Fuel: diesel",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 3: Bharat NCAP adult: 5 stars",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 4: Sunroof: panoramic",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Hyundai Alcazar",
+    "w": 157,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "2 matching variants",
+    "w": 119,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "On-road price on CarDekho (opens in a new tab)",
+    "w": 167,
+    "h": 24
+   },
+   {
+    "tag": "button",
+    "name": "+2 more reasons",
+    "w": 128,
+    "h": 28
+   },
+   {
+    "tag": "a",
+    "name": "Mahindra Bolero Neo",
+    "w": 199,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "5 matching variants",
+    "w": 119,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "On-road price on CarDekho (opens in a new tab)",
+    "w": 167,
+    "h": 24
+   },
+   {
+    "tag": "button",
+    "name": "+2 more reasons",
+    "w": 128,
+    "h": 28
+   },
+   {
+    "tag": "button",
+    "name": "CNG gaadi under 8 lakh",
+    "w": 186,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "EV under 15 lakh",
+    "w": 142,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "like Nexon",
+    "w": 98,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "More ideas \u21bb",
+    "w": 119,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "New search",
+    "w": 112,
+    "h": 40
+   }
+  ],
+  "unlabelledInputs": [],
+  "imgsNoAlt": [],
+  "headings": [
+   "H1: What are you looking for?",
+   "H2: You searched for\u201c7 seater diesel SUV under 20 lakh with sunr",
+   "H3: What we understood",
+   "H3: Mahindra XUV 7XO",
+   "H4: Why this car",
+   "H3: Tata Safari",
+   "H4: Why this car",
+   "H3: Mahindra Scorpio-N",
+   "H4: Why this car",
+   "H3: Hyundai Alcazar",
+   "H4: Why this car",
+   "H3: Mahindra Bolero Neo",
+   "H4: Why this car",
+   "H2: Try another search"
+  ],
+  "landmarks": {
+   "main": 1,
+   "nav": 1,
+   "h1": 1
+  },
+  "lowContrast": [
+   {
+    "text": "Image: Mahindra brochure",
+    "cls": "",
+    "ratio": 1.05,
+    "size": 13
+   }
+  ],
+  "fontSizes": [
+   "11px",
+   "13px",
+   "14px",
+   "15px",
+   "16px",
+   "17px",
+   "18px",
+   "20px",
+   "21px",
+   "22px",
+   "24px"
+  ]
+ },
+ "results-fallback-mobile-light": {
+  "overflowX": false,
+  "scrollWidth": 375,
+  "vw": 375,
+  "smallTargets": [
+   {
+    "tag": "a",
+    "name": "CarRec home",
+    "w": 95,
+    "h": 28
+   },
+   {
+    "tag": "a",
+    "name": "Find a car",
+    "w": 77,
+    "h": 36
+   },
+   {
+    "tag": "a",
+    "name": "The project",
+    "w": 88,
+    "h": 36
+   },
+   {
+    "tag": "button",
+    "name": "Theme: Auto",
+    "w": 65,
+    "h": 40
+   },
+   {
+    "tag": "select",
+    "name": "Best matchPriceMileageSafety",
+    "w": 139,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "Copy link",
+    "w": 96,
+    "h": 40
+   },
+   {
+    "tag": "a",
+    "name": "Mahindra XUV 7XO",
+    "w": 185,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "5 matching variants",
+    "w": 119,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "On-road price on CarDekho (opens in a new tab)",
+    "w": 167,
+    "h": 24
+   },
+   {
+    "tag": "button",
+    "name": "+2 more reasons",
+    "w": 128,
+    "h": 28
+   },
+   {
+    "tag": "a",
+    "name": "Tata Safari",
+    "w": 101,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "6 matching variants",
+    "w": 119,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "On-road price on CarDekho (opens in a new tab)",
+    "w": 167,
+    "h": 24
+   },
+   {
+    "tag": "button",
+    "name": "+2 more reasons",
+    "w": 128,
+    "h": 28
+   },
+   {
+    "tag": "a",
+    "name": "Mahindra Scorpio-N",
+    "w": 193,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "11 matching variants",
+    "w": 127,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "On-road price on CarDekho (opens in a new tab)",
+    "w": 167,
+    "h": 24
+   },
+   {
+    "tag": "button",
+    "name": "+2 more reasons",
+    "w": 128,
+    "h": 28
+   },
+   {
+    "tag": "a",
+    "name": "Hyundai Alcazar",
+    "w": 157,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "2 matching variants",
+    "w": 119,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "On-road price on CarDekho (opens in a new tab)",
+    "w": 167,
+    "h": 24
+   },
+   {
+    "tag": "button",
+    "name": "+2 more reasons",
+    "w": 128,
+    "h": 28
+   },
+   {
+    "tag": "a",
+    "name": "Mahindra Bolero Neo",
+    "w": 199,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "5 matching variants",
+    "w": 119,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "On-road price on CarDekho (opens in a new tab)",
+    "w": 167,
+    "h": 24
+   },
+   {
+    "tag": "button",
+    "name": "+2 more reasons",
+    "w": 128,
+    "h": 28
+   },
+   {
+    "tag": "button",
+    "name": "DCT petrol under 15 lakh",
+    "w": 196,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "7 seater under 15 lakh",
+    "w": 179,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "5 star safety sedan",
+    "w": 156,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "More ideas \u21bb",
+    "w": 119,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "New search",
+    "w": 112,
+    "h": 40
+   }
+  ],
+  "unlabelledInputs": [],
+  "imgsNoAlt": [],
+  "headings": [
+   "H1: What are you looking for?",
+   "H2: You searched for\u201c7 seater diesel SUV under 20 lakh with sunr",
+   "H3: What we understood",
+   "H3: Mahindra XUV 7XO",
+   "H4: Why this car",
+   "H3: Tata Safari",
+   "H4: Why this car",
+   "H3: Mahindra Scorpio-N",
+   "H4: Why this car",
+   "H3: Hyundai Alcazar",
+   "H4: Why this car",
+   "H3: Mahindra Bolero Neo",
+   "H4: Why this car",
+   "H2: Try another search"
+  ],
+  "landmarks": {
+   "main": 1,
+   "nav": 1,
+   "h1": 1
+  },
+  "lowContrast": [
+   {
+    "text": "Image: Mahindra brochure",
+    "cls": "",
+    "ratio": 1.05,
+    "size": 13
+   }
+  ],
+  "fontSizes": [
+   "13px",
+   "14px",
+   "15px",
+   "16px",
+   "17px",
+   "18px",
+   "20px",
+   "21px",
+   "22px",
+   "24px"
+  ]
+ },
+ "error-mobile-light": {
+  "overflowX": false,
+  "scrollWidth": 375,
+  "vw": 375,
+  "smallTargets": [
+   {
+    "tag": "a",
+    "name": "CarRec home",
+    "w": 95,
+    "h": 28
+   },
+   {
+    "tag": "a",
+    "name": "Find a car",
+    "w": 77,
+    "h": 36
+   },
+   {
+    "tag": "a",
+    "name": "The project",
+    "w": 88,
+    "h": 36
+   },
+   {
+    "tag": "button",
+    "name": "Theme: Auto",
+    "w": 65,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "sedan with sunroof",
+    "w": 156,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "7 seater under 15 lakh",
+    "w": 179,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "something like Creta",
+    "w": 166,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "More ideas \u21bb",
+    "w": 119,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "New search",
+    "w": 112,
+    "h": 40
+   }
+  ],
+  "unlabelledInputs": [],
+  "imgsNoAlt": [],
+  "headings": [
+   "H1: What are you looking for?",
+   "H2: You searched for\u201chatchback under 8 lakh\u201d",
+   "H3: Something went wrong",
+   "H2: Try another search"
+  ],
+  "landmarks": {
+   "main": 1,
+   "nav": 1,
+   "h1": 1
+  },
+  "lowContrast": [],
+  "fontSizes": [
+   "13px",
+   "14px",
+   "16px",
+   "17px",
+   "18px",
+   "20px",
+   "24px",
+   "26px"
+  ]
+ },
+ "stats-mobile-light": {
+  "overflowX": false,
+  "scrollWidth": 375,
+  "vw": 375,
+  "smallTargets": [
+   {
+    "tag": "a",
+    "name": "CarRec home",
+    "w": 95,
+    "h": 28
+   },
+   {
+    "tag": "a",
+    "name": "Find a car",
+    "w": 77,
+    "h": 36
+   },
+   {
+    "tag": "a",
+    "name": "The project",
+    "w": 88,
+    "h": 36
+   },
+   {
+    "tag": "button",
+    "name": "Theme: Auto",
+    "w": 65,
+    "h": 40
+   }
+  ],
+  "unlabelledInputs": [],
+  "imgsNoAlt": [],
+  "headings": [
+   "H1: Explanation checker stats",
+   "H2: Requests",
+   "H2: Cars",
+   "H2: Whole-answer failures and dropped sentences"
+  ],
+  "landmarks": {
+   "main": 1,
+   "nav": 1,
+   "h1": 1
+  },
+  "lowContrast": [],
+  "fontSizes": [
+   "13px",
+   "14px",
+   "17px",
+   "18px",
+   "20px",
+   "26px"
+  ]
+ },
+ "home-mobile-dark": {
+  "overflowX": false,
+  "scrollWidth": 375,
+  "vw": 375,
+  "smallTargets": [
+   {
+    "tag": "a",
+    "name": "CarRec home",
+    "w": 95,
+    "h": 28
+   },
+   {
+    "tag": "a",
+    "name": "Find a car",
+    "w": 77,
+    "h": 36
+   },
+   {
+    "tag": "a",
+    "name": "The project",
+    "w": 88,
+    "h": 36
+   },
+   {
+    "tag": "button",
+    "name": "Theme: Auto",
+    "w": 65,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "EV under 15 lakh",
+    "w": 142,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "like Nexon",
+    "w": 98,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "petrol SUV under 15 lakh",
+    "w": 196,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "automatic but not AMT",
+    "w": 181,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "7 seater under 15 lakh",
+    "w": 179,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "More ideas \u21bb",
+    "w": 119,
+    "h": 40
+   },
+   {
+    "tag": "a",
+    "name": "Read the code on GitHub",
+    "w": 168,
+    "h": 17
+   }
+  ],
+  "unlabelledInputs": [],
+  "imgsNoAlt": [],
+  "headings": [
+   "H1: Tell us what you need. We'll find the right car.",
+   "H2: How it works",
+   "H3: Describe your car",
+   "H3: We understand English and Hinglish",
+   "H3: We check 1,556 current variants",
+   "H3: You see matches, honestly labelled",
+   "H3: Behind the answers"
+  ],
+  "landmarks": {
+   "main": 1,
+   "nav": 2,
+   "h1": 1
+  },
+  "lowContrast": [],
+  "fontSizes": [
+   "13px",
+   "14px",
+   "16px",
+   "17px",
+   "18px",
+   "20px",
+   "28px",
+   "32.7px"
+  ]
+ },
+ "search-empty-mobile-dark": {
+  "overflowX": false,
+  "scrollWidth": 375,
+  "vw": 375,
+  "smallTargets": [
+   {
+    "tag": "a",
+    "name": "CarRec home",
+    "w": 95,
+    "h": 28
+   },
+   {
+    "tag": "a",
+    "name": "Find a car",
+    "w": 77,
+    "h": 36
+   },
+   {
+    "tag": "a",
+    "name": "The project",
+    "w": 88,
+    "h": 36
+   },
+   {
+    "tag": "button",
+    "name": "Theme: Auto",
+    "w": 65,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "5 star safety sedan",
+    "w": 156,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "petrol SUV under 15 lakh",
+    "w": 196,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "sedan with sunroof",
+    "w": 156,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "something like Creta",
+    "w": 166,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "automatic but not AMT",
+    "w": 181,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "More ideas \u21bb",
+    "w": 119,
+    "h": 40
+   }
+  ],
+  "unlabelledInputs": [],
+  "imgsNoAlt": [],
+  "headings": [
+   "H1: What are you looking for?"
+  ],
+  "landmarks": {
+   "main": 1,
+   "nav": 1,
+   "h1": 1
+  },
+  "lowContrast": [],
+  "fontSizes": [
+   "13px",
+   "14px",
+   "16px",
+   "17px",
+   "18px",
+   "24px"
+  ]
+ },
+ "results-cited-mobile-dark": {
+  "overflowX": false,
+  "scrollWidth": 375,
+  "vw": 375,
+  "smallTargets": [
+   {
+    "tag": "a",
+    "name": "CarRec home",
+    "w": 95,
+    "h": 28
+   },
+   {
+    "tag": "a",
+    "name": "Find a car",
+    "w": 77,
+    "h": 36
+   },
+   {
+    "tag": "a",
+    "name": "The project",
+    "w": 88,
+    "h": 36
+   },
+   {
+    "tag": "button",
+    "name": "Theme: Auto",
+    "w": 65,
+    "h": 40
+   },
+   {
+    "tag": "select",
+    "name": "Best matchPriceMileageSafety",
+    "w": 139,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "Copy link",
+    "w": 96,
+    "h": 40
+   },
+   {
+    "tag": "a",
+    "name": "Mahindra XUV 7XO",
+    "w": 185,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "5 matching variants",
+    "w": 119,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "On-road price on CarDekho (opens in a new tab)",
+    "w": 167,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "Source 1: Seats: 7",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 2: Fuel: diesel",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 3: Bharat NCAP adult: 5 stars",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 4: Sunroof: panoramic",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Tata Safari",
+    "w": 101,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "6 matching variants",
+    "w": 119,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "On-road price on CarDekho (opens in a new tab)",
+    "w": 167,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "Source 1: Seats: 7",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 2: Fuel: diesel",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 3: Bharat NCAP adult: 5 stars",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 4: Sunroof: panoramic",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Mahindra Scorpio-N",
+    "w": 193,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "11 matching variants",
+    "w": 127,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "On-road price on CarDekho (opens in a new tab)",
+    "w": 167,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "Source 1: Seats: 7",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 2: Fuel: diesel",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 3: Bharat NCAP adult: 5 stars",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Source 4: Sunroof: panoramic",
+    "w": 15,
+    "h": 15
+   },
+   {
+    "tag": "a",
+    "name": "Hyundai Alcazar",
+    "w": 157,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "2 matching variants",
+    "w": 119,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "On-road price on CarDekho (opens in a new tab)",
+    "w": 167,
+    "h": 24
+   },
+   {
+    "tag": "button",
+    "name": "+2 more reasons",
+    "w": 128,
+    "h": 28
+   },
+   {
+    "tag": "a",
+    "name": "Mahindra Bolero Neo",
+    "w": 199,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "5 matching variants",
+    "w": 119,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "On-road price on CarDekho (opens in a new tab)",
+    "w": 167,
+    "h": 24
+   },
+   {
+    "tag": "button",
+    "name": "+2 more reasons",
+    "w": 128,
+    "h": 28
+   },
+   {
+    "tag": "button",
+    "name": "5 star safety sedan",
+    "w": 156,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "like Nexon",
+    "w": 98,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "automatic but not AMT",
+    "w": 181,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "More ideas \u21bb",
+    "w": 119,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "New search",
+    "w": 112,
+    "h": 40
+   }
+  ],
+  "unlabelledInputs": [],
+  "imgsNoAlt": [],
+  "headings": [
+   "H1: What are you looking for?",
+   "H2: You searched for\u201c7 seater diesel SUV under 20 lakh with sunr",
+   "H3: What we understood",
+   "H3: Mahindra XUV 7XO",
+   "H4: Why this car",
+   "H3: Tata Safari",
+   "H4: Why this car",
+   "H3: Mahindra Scorpio-N",
+   "H4: Why this car",
+   "H3: Hyundai Alcazar",
+   "H4: Why this car",
+   "H3: Mahindra Bolero Neo",
+   "H4: Why this car",
+   "H2: Try another search"
+  ],
+  "landmarks": {
+   "main": 1,
+   "nav": 1,
+   "h1": 1
+  },
+  "lowContrast": [],
+  "fontSizes": [
+   "11px",
+   "13px",
+   "14px",
+   "15px",
+   "16px",
+   "17px",
+   "18px",
+   "20px",
+   "21px",
+   "22px",
+   "24px"
+  ]
+ },
+ "results-fallback-mobile-dark": {
+  "overflowX": false,
+  "scrollWidth": 375,
+  "vw": 375,
+  "smallTargets": [
+   {
+    "tag": "a",
+    "name": "CarRec home",
+    "w": 95,
+    "h": 28
+   },
+   {
+    "tag": "a",
+    "name": "Find a car",
+    "w": 77,
+    "h": 36
+   },
+   {
+    "tag": "a",
+    "name": "The project",
+    "w": 88,
+    "h": 36
+   },
+   {
+    "tag": "button",
+    "name": "Theme: Auto",
+    "w": 65,
+    "h": 40
+   },
+   {
+    "tag": "select",
+    "name": "Best matchPriceMileageSafety",
+    "w": 139,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "Copy link",
+    "w": 96,
+    "h": 40
+   },
+   {
+    "tag": "a",
+    "name": "Mahindra XUV 7XO",
+    "w": 185,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "5 matching variants",
+    "w": 119,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "On-road price on CarDekho (opens in a new tab)",
+    "w": 167,
+    "h": 24
+   },
+   {
+    "tag": "button",
+    "name": "+2 more reasons",
+    "w": 128,
+    "h": 28
+   },
+   {
+    "tag": "a",
+    "name": "Tata Safari",
+    "w": 101,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "6 matching variants",
+    "w": 119,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "On-road price on CarDekho (opens in a new tab)",
+    "w": 167,
+    "h": 24
+   },
+   {
+    "tag": "button",
+    "name": "+2 more reasons",
+    "w": 128,
+    "h": 28
+   },
+   {
+    "tag": "a",
+    "name": "Mahindra Scorpio-N",
+    "w": 193,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "11 matching variants",
+    "w": 127,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "On-road price on CarDekho (opens in a new tab)",
+    "w": 167,
+    "h": 24
+   },
+   {
+    "tag": "button",
+    "name": "+2 more reasons",
+    "w": 128,
+    "h": 28
+   },
+   {
+    "tag": "a",
+    "name": "Hyundai Alcazar",
+    "w": 157,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "2 matching variants",
+    "w": 119,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "On-road price on CarDekho (opens in a new tab)",
+    "w": 167,
+    "h": 24
+   },
+   {
+    "tag": "button",
+    "name": "+2 more reasons",
+    "w": 128,
+    "h": 28
+   },
+   {
+    "tag": "a",
+    "name": "Mahindra Bolero Neo",
+    "w": 199,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "5 matching variants",
+    "w": 119,
+    "h": 24
+   },
+   {
+    "tag": "a",
+    "name": "On-road price on CarDekho (opens in a new tab)",
+    "w": 167,
+    "h": 24
+   },
+   {
+    "tag": "button",
+    "name": "+2 more reasons",
+    "w": 128,
+    "h": 28
+   },
+   {
+    "tag": "button",
+    "name": "automatic but not AMT",
+    "w": 181,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "something like Creta",
+    "w": 166,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "sedan with sunroof",
+    "w": 156,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "More ideas \u21bb",
+    "w": 119,
+    "h": 40
+   },
+   {
+    "tag": "button",
+    "name": "New search",
+    "w": 112,
+    "h": 40
+   }
+  ],
+  "unlabelledInputs": [],
+  "imgsNoAlt": [],
+  "headings": [
+   "H1: What are you looking for?",
+   "H2: You searched for\u201c7 seater diesel SUV under 20 lakh with sunr",
+   "H3: What we understood",
+   "H3: Mahindra XUV 7XO",
+   "H4: Why this car",
+   "H3: Tata Safari",
+   "H4: Why this car",
+   "H3: Mahindra Scorpio-N",
+   "H4: Why this car",
+   "H3: Hyundai Alcazar",
+   "H4: Why this car",
+   "H3: Mahindra Bolero Neo",
+   "H4: Why this car",
+   "H2: Try another search"
+  ],
+  "landmarks": {
+   "main": 1,
+   "nav": 1,
+   "h1": 1
+  },
+  "lowContrast": [],
+  "fontSizes": [
+   "13px",
+   "14px",
+   "15px",
+   "16px",
+   "17px",
+   "18px",
+   "20px",
+   "21px",
+   "22px",
+   "24px"
+  ]
+ },
+ "stats-mobile-dark": {
+  "overflowX": false,
+  "scrollWidth": 375,
+  "vw": 375,
+  "smallTargets": [
+   {
+    "tag": "a",
+    "name": "CarRec home",
+    "w": 95,
+    "h": 28
+   },
+   {
+    "tag": "a",
+    "name": "Find a car",
+    "w": 77,
+    "h": 36
+   },
+   {
+    "tag": "a",
+    "name": "The project",
+    "w": 88,
+    "h": 36
+   },
+   {
+    "tag": "button",
+    "name": "Theme: Auto",
+    "w": 65,
+    "h": 40
+   }
+  ],
+  "unlabelledInputs": [],
+  "imgsNoAlt": [],
+  "headings": [
+   "H1: Explanation checker stats",
+   "H2: Requests",
+   "H2: Cars",
+   "H2: Whole-answer failures and dropped sentences"
+  ],
+  "landmarks": {
+   "main": 1,
+   "nav": 1,
+   "h1": 1
+  },
+  "lowContrast": [],
+  "fontSizes": [
+   "13px",
+   "14px",
+   "17px",
+   "18px",
+   "20px",
+   "26px"
+  ]
+ },
+ "tab-order-results": [
+  {
+   "tag": "A",
+   "text": "Skip to results",
+   "outline": "solid 3px rgb(31, 95, 214)",
+   "shadow": "none"
+  },
+  {
+   "tag": "A",
+   "text": "CarRec home",
+   "outline": "solid 3px rgb(31, 95, 214)",
+   "shadow": "none"
+  },
+  {
+   "tag": "A",
+   "text": "Find a car",
+   "outline": "solid 3px rgb(31, 95, 214)",
+   "shadow": "none"
+  },
+  {
+   "tag": "A",
+   "text": "How it works",
+   "outline": "solid 3px rgb(31, 95, 214)",
+   "shadow": "none"
+  },
+  {
+   "tag": "A",
+   "text": "The project",
+   "outline": "solid 3px rgb(31, 95, 214)",
+   "shadow": "none"
+  },
+  {
+   "tag": "BUTTON",
+   "text": "Theme: Auto",
+   "outline": "solid 3px rgb(31, 95, 214)",
+   "shadow": "none"
+  },
+  {
+   "tag": "TEXTAREA",
+   "text": "",
+   "outline": "none 3px rgb(23, 24, 28)",
+   "shadow": "none"
+  },
+  {
+   "tag": "BUTTON",
+   "text": "Find cars",
+   "outline": "solid 3px rgb(31, 95, 214)",
+   "shadow": "none"
+  },
+  {
+   "tag": "BUTTON",
+   "text": "petrol SUV under 15 lakh",
+   "outline": "solid 3px rgb(31, 95, 214)",
+   "shadow": "none"
+  },
+  {
+   "tag": "BUTTON",
+   "text": "DCT petrol under 15 lakh",
+   "outline": "solid 3px rgb(31, 95, 214)",
+   "shadow": "none"
+  },
+  {
+   "tag": "BUTTON",
+   "text": "papa ke liye automatic sedan, budget 15 ",
+   "outline": "solid 3px rgb(31, 95, 214)",
+   "shadow": "none"
+  },
+  {
+   "tag": "BUTTON",
+   "text": "15 lakh tak automatic chahiye, AMT nahi",
+   "outline": "solid 3px rgb(31, 95, 214)",
+   "shadow": "none"
+  },
+  {
+   "tag": "BUTTON",
+   "text": "automatic but not AMT",
+   "outline": "solid 3px rgb(31, 95, 214)",
+   "shadow": "none"
+  },
+  {
+   "tag": "BUTTON",
+   "text": "More ideas \u21bb",
+   "outline": "solid 3px rgb(31, 95, 214)",
+   "shadow": "none"
+  },
+  {
+   "tag": "INPUT",
+   "text": "",
+   "outline": "solid 3px rgb(31, 95, 214)",
+   "shadow": "none"
+  },
+  {
+   "tag": "BUTTON",
+   "text": "Copy link",
+   "outline": "solid 3px rgb(31, 95, 214)",
+   "shadow": "none"
+  },
+  {
+   "tag": "A",
+   "text": "Mahindra XUV 7XO",
+   "outline": "solid 3px rgb(31, 95, 214)",
+   "shadow": "none"
+  },
+  {
+   "tag": "A",
+   "text": "5 matching variants",
+   "outline": "solid 3px rgb(31, 95, 214)",
+   "shadow": "none"
+  }
+ ]
+}
