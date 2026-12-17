@@ -817,9 +817,9 @@ button { cursor: pointer; }
 /* relaxed-results notice: what was relaxed, and one-tap alternatives */
 .notice--relaxed > div { min-width: 0; }
 .relax-line { margin-top: 4px; }
-.relax-line .relax-pills { display: inline-flex; flex-wrap: wrap; gap: 0; vertical-align: middle; margin-left: 4px; }
+.relax-line .relax-pills { display: inline-flex; flex-wrap: wrap; gap: 0; vertical-align: middle; }
 .relax-pill { color: var(--ink-2); }
-.relax-pill + .relax-pill::before { content: " \00b7 "; white-space: pre; color: var(--ink-3); }
+.relax-pill:not(:last-child)::after { content: "\00a0\00b7  "; white-space: pre-wrap; color: var(--ink-3); }
 .relax-alts { display: flex; flex-wrap: wrap; gap: var(--s0); margin-top: 6px; }
 .relax-alt { min-height: 44px; padding: 8px var(--s2); border-radius: var(--r-pill); border: 1px solid var(--line-ctl); background: var(--surface); color: var(--ink); font: inherit; font-size: 0.9375rem; font-weight: 600; cursor: pointer; transition: border-color  0.15s, background 0.15s; }
 .relax-alt:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); }

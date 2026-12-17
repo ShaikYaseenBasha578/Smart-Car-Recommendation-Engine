@@ -121,8 +121,9 @@ _PROJECT_HEADER = re.compile(r'<header class="site-header".*?</header>', re.S)
 # browsers ask for /favicon.ico on their own (pages without a <link rel="icon">, direct visits); answer with the same SVG as the pages link to
 @app.route("/favicon.ico")
 def favicon():
-    return Response(open(os.path.join(BASE_DIR, "static", "favicon.svg"), "rb").read(), mimetype="image/svg+xml",
-                    headers={"Cache-Control": "public, max-age=86400"})
+    with open(os.path.join(BASE_DIR, "static", "favicon.svg"), "rb") as f:
+        svg = f.read()
+    return Response(svg, mimetype="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"})
 
 
 _ICON_LINK = '<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">'
