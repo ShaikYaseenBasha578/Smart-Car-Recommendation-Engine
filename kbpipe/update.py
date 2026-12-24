@@ -16,6 +16,7 @@ Exit codes: 0 all requested stages ok, 1 a stage failed, 2 usage error or anothe
 """
 import json
 import os
+import re
 import time
 import traceback
 from datetime import datetime, timezone
@@ -90,6 +91,14 @@ class Ctx:
 
     def sub_dir(self, name):
         return os.path.join(self.cfg["runs_dir"], self.sub_label(name))
+
+    def attempt_dirs(self, name):
+        """The folders of every attempt of a step, oldest first: <label>_<step>, _2, _3 ... A redo or a resume after a save gets
+        a new one, and each counts. `_stopped_` folders saved nothing and stay out."""
+        runs, rx = self.cfg["runs_dir"], re.compile(re.escape(self.sub_label(name)) + r"(?:_(\d+))?$")
+        got = [(int(m.group(1) or 1), os.path.join(runs, m.group(0)))
+               for m in map(rx.match, os.listdir(runs) if os.path.isdir(runs) else []) if m]
+        return [d for _, d in sorted(got) if os.path.isdir(d)]
 
     @property
     def current_db(self):
@@ -340,6 +349,7 @@ def _run(cfg, opts, stages, echo, sha_fn, update_dir_out):
             _save(update_dir, state)
             _halt_summary(ctx, stages, only, state, update_dir)
             break
+        e["earlier_status"] = e.get("status")     # "running" here means the last attempt was killed; the audit resumes on it
         e.update(status="running", started=utc(), kb_sha1_before=sha_fn())
         e.pop("finished", None)
         _save(update_dir, state)

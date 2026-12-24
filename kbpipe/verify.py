@@ -14,6 +14,7 @@ import os
 import random
 import re
 import stat
+from decimal import Decimal
 
 from . import fields as F
 from . import llm
@@ -45,6 +46,116 @@ def worked(row):
     if row["verdict"] in ("match", "mismatch"):
         return True
     return row["verdict"] == "unreachable" and bool(row.get("answered", NOT_STATED in (row.get("note") or "")))
+
+
+# ---------- re-check of a rejection by code: does the quoted line itself state our value? ----------
+# The whole value part must match a known pattern of that field, under a label that belongs to it. Anything else is None
+# (cannot read): the rejection then stands. Only the quote is read, never the AI's source_value.
+_NUM = r"(\d+(?:,\d+)*(?:\.\d+)?)"
+_RPM = r"(?:\s*@\s*[\d,]+(?:\s*-\s*[\d,]+)?\s*rpm)?"
+_LITRES = _NUM + r"\s*(?:litres?|liters?|l)"
+_MM = _NUM + r"\s*mm"
+_YN = {"yes": 1, "no": 0, "not available": 0}
+
+
+def _words(*yes, **more):
+    return dict(_YN, **dict({w: 1 for w in yes}, **more))
+
+
+_WIRES = _words("wireless", "wired", "wired + wireless")
+_QUOTE = {   # field: (labels as the two sites print them, a pattern with one number or a {word: value} table)
+    "price_ex_showroom": (("averageExShowRoomPrice", "exShowRoomPrice", "price"), r"(?:(?:rs\.?|\u20b9)\s*)?" + _NUM + r"(?:\s*(lakh|crore))?"),
+    "fuel_type": (("Fuel Type",), {"diesel": "Diesel", "cng": "CNG", "electric": "Electric"}),     # "Petrol": may be a hybrid by name
+    "engine_cc": (("Displacement",), _NUM + r"\s*cc"),
+    "power_bhp": (("Max Power", "Max Engine Power"), _NUM + r"\s*bhp" + _RPM),          # a motor line counts only without an engine
+    "torque_nm": (("Max Torque", "Max Engine Torque"), _NUM + r"\s*nm" + _RPM),          # line, which the quote alone cannot show
+    "transmission": (("Transmission Type", "Transmission"), {   # plain "Manual" / "Automatic": the car's name may say iMT, AMT, DCT
+        "amt": "AMT", "automatic (amt)": "AMT", "cvt": "CVT", "automatic (cvt)": "CVT",
+        "dct": "DCT", "automatic (dct)": "DCT", "torque converter": "Torque Converter", "automatic (tc)": "Torque Converter",
+        "imt": "iMT", "clutchless manual (imt)": "iMT", "e-cvt": "e-CVT", "automatic (e-cvt)": "e-CVT"}),
+    "drivetrain": (("Drivetrain", "Drive Type"), {d.lower(): d for d in F.DRIVETRAINS}),     # "2WD" is neither FWD nor RWD
+    "length_mm": (("Length",), _MM), "width_mm": (("Width",), _MM), "height_mm": (("Height",), _MM),
+    "wheelbase_mm": (("Wheel Base", "Wheelbase"), _MM),
+    "ground_clearance_mm": (("Ground Clearance", "Ground Clearance Unladen", "Ground Clearance (Unladen)"), _MM),
+    "kerb_weight_kg": (("Kerb Weight",), _NUM + r"\s*kg"),
+    "seating_capacity": (("Seating Capacity",), _NUM + r"(?:\s*(?:persons?|people|seater|seats))?"),
+    "boot_space_litres": (("Boot Space",), _LITRES),
+    "fuel_tank_litres": (("Fuel Tank Capacity", "Petrol Fuel Tank Capacity", "Diesel Fuel Tank Capacity"), _LITRES),
+    "mileage_arai_kmpl": (("Mileage (ARAI)", "Petrol Mileage ARAI", "Diesel Mileage ARAI"), _NUM + r"\s*(?:kmpl|km/l)"),
+    "mileage_arai_km_per_kg": (("Mileage (ARAI)", "CNG Mileage ARAI"), _NUM + r"\s*km/kg"),
+    "claimed_ev_range_km": (("Range", "Driving Range", "Expected Range"), _NUM + r"\s*km"),
+    "airbags": (("Airbags", "No. of Airbags"), _NUM + r"(?:\s*airbags)?"),
+    "drive_modes": (("Drive Modes",), _NUM),
+    "abs": (("Anti-lock Braking System (ABS)", "Anti-lock Braking System"), _YN),
+    "esc": (("Electronic Stability Control (ESC)", "Electronic Stability Program (ESP)"), _YN),
+    "hill_assist": (("Hill Assist", "Hill Hold Control"), _YN),
+    "tyre_pressure_monitoring_system": (("Tyre Pressure Monitoring System (TPMS)", "Tyre Pressure Monitoring System"),
+                                        _words("direct", "indirect")),
+    "rear_parking_sensors": (("Parking Sensors",), {"rear": 1, "front & rear": 1, "no": 0, "not available": 0}),
+    "rear_camera": (("Rear Camera", "Parking Assist"), _words("with guidedlines", "without guidedlines", "reverse camera",
+                                                              "reverse camera with guidance", "360 degree camera")),
+    "camera_360": (("360 View Camera", "Parking Assist"), _words("360 degree camera", **{"reverse camera": 0,
+                                                                                         "reverse camera with guidance": 0})),
+    "adas_available": (("ADAS",), _YN),
+    "automatic_climate_control": (("Automatic Climate Control", "Air Conditioner Control"), _words(
+        "automatic climate control", "automatic climate control: dual zone", "automatic climate control: three zone", manual=0)),
+    "rear_ac_vents": (("Rear AC Vents",), _words("vents behind front armrest", "vents on pillars", "vents on roof",
+                                                 "vents behind front armrest and on pillars")),
+    "sunroof": (("Sunroof", "Sunroof Type"), _words("single pane", "dual pane", "panoramic", "panoramic sunroof",
+                                                    "electrically adjustable sunroof", "fixed glass sunroof",
+                                                    "fixed glass panoramic sunroof")),
+    "ventilated_front_seats": (("Ventilated Seats",), _words("front only", "front row", "front and rear", "front & middle rows")),
+    "cruise_control": (("Cruise Control",), _words("adaptive", "adaptive with stop and go")),
+    "paddle_shifters": (("Paddle Shifters",), _YN),
+    "wireless_charging": (("Wireless Charger", "Wireless Phone Charging"), _YN),
+    "heads_up_display": (("Heads-Up Display (HUD)",), _YN),
+    "connected_car_features": (("Connected Car Features",), _YN),
+    "android_auto": (("Android Auto",), _WIRES),
+    "apple_carplay": (("Apple CarPlay",), _WIRES),
+}
+RECHECKED = "the AI said mismatch; the line it quoted states our value"
+
+
+def quote_agrees(field, kb_value, evidence):
+    """True / False: the quoted "Label: value" line states / does not state `kb_value`. None: code cannot read it, or the
+    line alone does not settle it."""
+    want = F.norm(field, kb_value) if field in _QUOTE else None
+    label, sep, text = str(evidence or "").partition(":")
+    if want is None or not sep:
+        return None
+    labels, how = _QUOTE[field]
+    squash = lambda t: " ".join(t.split()).lower()
+    if squash(label) not in [l.lower() for l in labels]:
+        return None
+    text = squash(text)
+    label = squash(label)
+    if (text == "yes" and label in ("parking assist", "air conditioner control")) or \
+            (label == "rear camera" and how.get(text) == 0):      # the readers decide these from more than this line
+        return None
+    if isinstance(how, dict):
+        got = how.get(text)
+        return None if got is None else got == want
+    m = re.fullmatch(how, text)
+    if not m:
+        return None
+    num = Decimal(m.group(1).replace(",", ""))
+    if field == "price_ex_showroom":
+        num *= {"lakh": 100000, "crore": 10000000, None: 1}[m.group(2)]
+    return float(num) == float(want)           # the stored precision; no tolerance
+
+
+def overruled(rows):
+    """How many rejections code overruled (one per car, field and value)."""
+    return len({(r.get("variant_id"), r.get("field"), str(r.get("kb_value"))) for r in rows if r.get("ai_verdict") == "mismatch"})
+
+
+def recheck(row):
+    """A rejection whose quoted line states our value counts as a match; the AI's own answer and a note stay on the row.
+    Brochure quotes are not held to the page text, so they are left alone."""
+    if row.get("verdict") != "mismatch" or row.get("source_class") == "brochure" or row.get("partial_quote") or \
+            quote_agrees(row.get("field"), row.get("kb_value"), row.get("evidence")) is not True:
+        return row
+    return dict(row, verdict="match", ai_verdict="mismatch", note="; ".join(x for x in (row.get("note"), RECHECKED) if x))
 
 
 # ---------- independent source readers (generic JSON walkers; no field mapping) ----------
@@ -295,7 +406,9 @@ def check_cell(cell, cfg, fetcher, backends, legacy_lookup=None):
             res.update(verdict="verifier_error", note="quoted evidence is not in the source text")
         else:
             res.update(verdict=v, answered=True)
-    return res
+            if v == "mismatch" and not images and ev not in {" ".join(l.split()).lower() for l in (content or "").split("\n")}:
+                res["partial_quote"] = True          # part of a line can say something the whole line does not
+    return res if cell.get("planted") else recheck(res)    # a planted wrong value must stand or fall on the AI's answer
 
 
 def run(cells, cfg, fetcher, backends, out_dir, log, legacy_lookup=None, batch="", with_cached=False):
@@ -310,7 +423,7 @@ def run(cells, cfg, fetcher, backends, out_dir, log, legacy_lookup=None, batch="
         os.chmod(path, stat.S_IRUSR | stat.S_IWUSR)
         with open(path) as f:
             for line in f:
-                r = json.loads(line)
+                r = recheck(json.loads(line))
                 done[(r["variant_id"], r["field"])] = r
     out, cached = [], []
     try:
@@ -339,7 +452,7 @@ def load(out_dir):
     if not os.path.exists(path):
         return []
     with open(path) as f:
-        return [json.loads(l) for l in f if l.strip()]
+        return [recheck(json.loads(l)) for l in f if l.strip()]
 
 
 def summarise(rows):
@@ -399,7 +512,7 @@ def planted(cells, verdicts, n, cfg, fetcher, backends, out_dir, log, legacy_loo
             wrong = _perturb(c["field_name"], c["value"])
             if wrong is None:
                 continue
-            r = check_cell(dict(c, value=wrong), cfg, fetcher, backends, legacy_lookup)
+            r = check_cell(dict(c, value=wrong, planted=True), cfg, fetcher, backends, legacy_lookup)
             r["true_value"], r["planted_value"] = c["value"], wrong
             if r.get("note"):
                 r["note"] = llm.mask(cfg, r["note"])

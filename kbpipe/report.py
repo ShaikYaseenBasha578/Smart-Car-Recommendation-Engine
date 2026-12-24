@@ -79,11 +79,11 @@ def human_sheet(run_dir, rows, cfg):
     path = os.path.join(run_dir, "human_check.csv")
     with open(path, "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["car", "field", "definition", "kb_value", "source_link", "verifier_verdict", "verifier_evidence",
+        w.writerow(["car", "field", "definition", "kb_value", "source_link", "verifier_verdict", "ai_verdict", "verifier_evidence",
                     "your_verdict (match/mismatch/cannot tell)"])
         for r in rows[:cfg["human_sheet_n"]]:
             w.writerow([r["car"], r["field"], F.DEFINITIONS.get(r["field"], ""), r["kb_value"], r["source_ref"], r["verdict"],
-                        r["evidence"] or r["source_value"], ""])
+                        r.get("ai_verdict") or r["verdict"], r["evidence"] or r["source_value"], ""])
     return path
 
 
@@ -113,11 +113,20 @@ def _acc(a):
         100 * a["accuracy"], a["match"], a["match"] + a["mismatch"], a["unreachable"], a["verifier_error"])
 
 
+def unchecked_sentence(groups):
+    return "; ".join("%s (batch %d: %d of %d checks worked)" % (u["group"], u["batch"], u["worked"], u["picked"]) for u in groups)
+
+
 def write_summary(cfg, run_dir, R, P, items, sheet):
     L = ["# Run %s" % R["run"], ""]
     src = lambda name: "`%s`" % os.path.join(os.path.basename(run_dir), name)
     if R.get("stopped"):
         L += ["**Stopped / not merged:** %s" % R["stopped"], ""]
+    if R.get("holds_warning"):
+        L += ["**Held values:** %s" % R["holds_warning"], ""]
+    if R.get("waiting"):
+        L += ["**%d earlier held value(s) still wait for your decision, in: %s.**" % (
+            sum(R["waiting"].values()), ", ".join(sorted(R["waiting"]))), ""]
     cb, ca = R.get("coverage_before"), R.get("coverage_after")
     if cb and ca:
         L += ["## Coverage (before → after)", "Source: database counts in %s." % src("run.json"), "",
@@ -147,6 +156,8 @@ def write_summary(cfg, run_dir, R, P, items, sheet):
     if v:
         L += ["## Verification", "Source: %s only (written by the verifier, read-only)." % src("verify/results.jsonl"), "",
               "- Overall: %s. Sample size %d." % (_acc(v["overall"]), v["overall"]["n"])]
+        if R.get("overruled"):
+            L.append("- Code overruled %d rejection(s) of the AI: the line it quoted states our value." % R["overruled"])
         if R.get("audit_incomplete"):
             L.append("- **The audit did not finish:** %s" % R["audit_incomplete"])
         al = R.get("audit_legacy")
@@ -165,6 +176,8 @@ def write_summary(cfg, run_dir, R, P, items, sheet):
         L.append("**Below the %d%% bar:** %s." % (100 * cfg["verify_bar"], ", ".join(low)) if low else "No field type is below the %d%% bar." % (100 * cfg["verify_bar"]))
         if R.get("stopped_groups"):
             L.append("**Stopped during the run:** " + "; ".join("%s (%s)" % kv for kv in R["stopped_groups"].items()) + ".")
+        if R.get("unchecked_groups"):
+            L.append("**Not checked, so not saved:** " + unchecked_sentence(R["unchecked_groups"]) + ".")
         L += ["", "By field type and source class:", "", "| Stratum | Accuracy | Checked |", "|---|---|---|"]
         for k, a in sorted(v["by_group_and_class"].items()):
             L.append("| %s | %s | %d |" % (k, "n/a" if a["accuracy"] is None else "%.1f%%" % (100 * a["accuracy"]), a["match"] + a["mismatch"]))

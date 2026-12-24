@@ -89,8 +89,9 @@ def test_unreachable_source_and_missing_version(cfg):
 def test_results_file_is_append_only_read_only_and_drives_the_numbers(cfg, tmp_path):
     be, _ = backend({"verdict": "mismatch", "source_value": "6", "evidence": "Airbags: 6"})
     out = str(tmp_path / "verify")
-    verify.run([cell()], cfg, F(), be, out, lambda *a: None, batch="b1")
-    verify.run([cell()], cfg, F(), be, out, lambda *a: None, batch="b2")                # same cell again: not re-judged
+    wrong = dict(cell(), value=2)          # the quoted line says 6, so the rejection stands
+    verify.run([wrong], cfg, F(), be, out, lambda *a: None, batch="b1")
+    verify.run([wrong], cfg, F(), be, out, lambda *a: None, batch="b2")                # same cell again: not re-judged
     rows = verify.load(out)
     assert len(rows) == 1 and not os.access(os.path.join(out, "results.jsonl"), os.W_OK)
     s = verify.summarise(rows)
