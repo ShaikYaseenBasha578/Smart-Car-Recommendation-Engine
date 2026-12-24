@@ -140,6 +140,14 @@ if (require.main === module) {
       H.$("dlg-yes").fire("click"); await H.settle(10);
       out.posts = H.fetches.filter(f => f.method === "POST").map(f => [f.path, f.body]);
       out.sheetClosed = !H.$("sheet").open; out.errors = H.errors;
+    } else if (sc === "refused") {
+      const H = mk(F.idle, p => p === "/api/start" ? { status: 409, body: { error: "No AI checker is available: X." } } : null);
+      await H.settle(50);
+      H.click(H.$("newrun")); H.$("go").fire("click"); await H.settle(10);
+      out.now = H.text(H.$("why"));
+      for (let i = 0; i < 4; i++) { H.advance(2100); await H.flush(); }
+      out.later = H.text(H.$("why")); out.open = H.$("sheet").open;
+      H.click(H.$("sheet-no")); H.click(H.$("newrun")); out.reopened = H.text(H.$("why")); out.errors = H.errors;
     } else if (sc === "resume" || sc === "stop" || sc === "redo") {
       let n = 0;
       const H = mk(F.current_for[sc], (p, rec) => { if (p !== "/api/stop") { n++; return n === 1 ? { status: 428, body: { db_path: "/x/kb.db", command: "c", kb_sha1: "b".repeat(40), may_do: [] } } : null; } }, F.status_for[sc]);

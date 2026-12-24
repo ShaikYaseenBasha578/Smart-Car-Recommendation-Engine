@@ -45,6 +45,20 @@ def _robots_warning(R):
         len(b), ", ".join(b[:3]) + (" ..." if len(b) > 3 else ""))] if b else []
 
 
+def _not_saved_warnings(cfg, R):
+    """One warning for each review source (text or numbers) that was withheld, naming it and why."""
+    rc, out = cfg["reviews"], []
+    for src, t in sorted((R.get("text") or {}).items()):
+        if t.get("withheld"):
+            out.append("%s text was not saved: %s" % (src, t.get("incomplete") or "%d of %d checked claims supported, below the %.0f%% bar" % (
+                t.get("ok", 0), t.get("verified", 0), 100 * rc["verify_bar"])))
+    for src, t in sorted((R.get("numbers_check") or {}).items()):
+        if t.get("below_bar"):
+            out.append("%s numbers were not saved: %s" % (src, t.get("incomplete") or "%d of %d re-checked values agree, below the %.0f%% bar" % (
+                t.get("ok", 0), t.get("checked", 0), 100 * rc["numbers_bar"])))
+    return out
+
+
 def _staging(R, ctx):
     p = (R.get("stage") or {}).get("staging") if isinstance(R.get("stage"), dict) else None
     return p
@@ -74,10 +88,11 @@ def preflight(ctx):
             if spec.get("daily_calls") and used > 0.8 * spec["daily_calls"]:
                 warn.append("%s is at %d of %d daily calls" % (name, used, spec["daily_calls"]))
     data["llm_budget_today"] = q
-    if not ctx.opts.get("quick"):
+    if not ctx.opts.get("no_verify"):
         for k in ("GEMINI_API_KEY", "GROQ_API_KEY"):
             if not os.environ.get(k):
                 warn.append("%s is not set (stages that use the free-tier verifier will stop)" % k)
+    if not ctx.opts.get("quick"):
         if not shutil.which("claude"):
             warn.append("the claude command is not on PATH (brochure and text stages need it)")
     app = os.path.expanduser(cfg["app_repo"])
@@ -111,6 +126,13 @@ def _owner_stop(R, ctx):
     """A stage the owner stopped between models: nothing was staged or written, the stage re-runs from its start on --resume.
     Its sub-run folder is renamed to <sub label>_stopped_<UTC> (kept, never deleted), so the resume starts in a clean folder and no
     cached verifier verdict of the stopped attempt can stand in for the new run's accuracy gate."""
+    _set_aside(R, ctx)
+    return {"status": STAGE_STOPPED, "why": R["stopped"], "result": R["stopped"], "data": {"run": R["run"], "kept_in": os.path.basename(R["moved_to"]) if R.get("moved_to") else None,
+                                                                         "stopped_by_owner": True, "wrote": False}}
+
+
+def _set_aside(R, ctx):
+    """Rename a sub-run folder to <name>_stopped_<UTC> (kept, never deleted); R["moved_to"] says where it went."""
     folder = os.path.join(ctx.cfg["runs_dir"], R["run"])
     if os.path.isdir(folder):
         dest = "%s_stopped_%s" % (folder, datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
@@ -120,8 +142,6 @@ def _owner_stop(R, ctx):
             dest = "%s_stopped_%s_%d" % (folder, datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"), n)
         os.rename(folder, dest)
         R["moved_to"] = dest
-    return {"status": STAGE_STOPPED, "why": R["stopped"], "result": R["stopped"], "data": {"run": R["run"], "kept_in": os.path.basename(R["moved_to"]) if R.get("moved_to") else None,
-                                                                         "stopped_by_owner": True, "wrote": False}}
 
 
 def op_kinds(changeset):
@@ -181,6 +201,12 @@ def specs(ctx):
     R = _pipeline_stage(ctx, "specs", cfg, no_verify=bool(ctx.opts.get("no_verify")), should_stop=ctx.should_stop)
     if R.get("stopped_by_owner"):
         return _owner_stop(R, ctx)
+    missing = R.get("checks_missing")
+    if missing and not ctx.no_write:     # nothing was saved: the stage runs again from a clean folder on --resume
+        _set_aside(R, ctx)
+        return {"status": LIMIT if missing["reason"] == "usage limit" else FAILED, "result": R["stopped"], "run_dir": R.get("moved_to"),
+                "data": {"run": R["run"], "kept_in": os.path.basename(R["moved_to"]) if R.get("moved_to") else None, "wrote": False,
+                         "checks_missing": missing}}
     folder, res = _summarise_pipeline(R, ctx, "specs")
     st = _fold(R, ctx, "specs")
     blocked = _blocked(R)
@@ -196,7 +222,16 @@ def specs(ctx):
                 "result": "robots.txt disallows every brand page of %s for this tool's identity; nothing was read or written for it" % ", ".join(dead)}
     if st:
         return {"status": st[0], "run_dir": folder, "data": data, "result": st[1][:300], "warnings": _robots_warning(R)}
-    return {"status": DONE, "run_dir": folder, "result": res, "data": data, "warnings": _robots_warning(R)}
+    warn = _robots_warning(R)
+    if R.get("checks_quota"):
+        warn = ["the AI usage limit was reached while checking; %s%s" % (
+            pipeline.checks_sentence(R["checks_quota"]), ", and the run saved" if R.get("write") else "")] + warn
+    if missing:       # look-only: recorded and said, not a failure
+        said = "%s; a run that saves would not save" % pipeline.checks_sentence(missing)
+        data["checks_missing"] = missing
+        warn = [said] + warn
+        res = "%s. %s" % (said, res)
+    return {"status": DONE, "run_dir": folder, "result": res, "data": data, "warnings": warn}
 
 
 # ------------------------------------------------------------------ 3
@@ -257,10 +292,12 @@ def _reviews_stage(ctx, name, no_text):
     folder = os.path.join(ctx.cfg["runs_dir"], R["run"])
     ctx.set_current_db(_staging(R, ctx))
     ts = R.get("text_stopped")
-    nc = {k: "%d of %d re-checked values agree" % (v.get("ok", 0), v.get("checked", 0)) for k, v in (R.get("numbers_check") or {}).items()}
+    nc = {k: "%d of %d re-checked values agree" % (v.get("ok", 0), v.get("checked", 0))
+          for k, v in (R.get("numbers_check") or {}).items() if v.get("checked") and not v.get("below_bar")}
     data = {"run": R["run"], "models": len(R.get("models") or {}), "numbers_check": R.get("numbers_check"), "text": R.get("text"),
             "ops": (R.get("stage") or {}).get("ops", 0), "wrote": bool(R.get("write")), "llm_calls": R.get("llm_calls", 0)}
-    warn = _robots_warning(R)
+    lost = _not_saved_warnings(cfg, R)
+    warn = lost + _robots_warning(R)
     if ts:
         status = LIMIT if LIMIT_WORDS.search(str(ts.get("why", ""))) else FAILED
         return {"status": status, "run_dir": folder, "data": data, "warnings": warn,
@@ -269,7 +306,7 @@ def _reviews_stage(ctx, name, no_text):
     if st:
         return {"status": st[0], "run_dir": folder, "data": data, "result": st[1][:300], "warnings": warn}
     return {"status": DONE, "run_dir": folder, "data": data, "warnings": warn,
-            "result": "%d model(s) read, %d change(s) %s; %s" % (data["models"], data["ops"], "written" if data["wrote"] else "staged", "; ".join(nc.values()) or "no numbers re-check")}
+            "result": "%d model(s) read, %d change(s) %s; %s" % (data["models"], data["ops"], "written" if data["wrote"] else "staged", "; ".join(nc.values()) or ("see the warnings" if lost else "no numbers re-check"))}
 
 
 def reviews_numbers(ctx):
@@ -302,16 +339,17 @@ def saved_pages(ctx):
     folder_run = os.path.join(ctx.cfg["runs_dir"], R["run"])
     st = _fold(R, ctx, "saved")
     ctx.set_current_db(_staging(R, ctx))
+    warn = _not_saved_warnings(ctx.cfg, R)
     if st:
-        return {"status": st[0], "run_dir": folder_run, "result": st[1][:300], "data": {"new_files": len(new)}}
+        return {"status": st[0], "run_dir": folder_run, "result": st[1][:300], "data": {"new_files": len(new)}, "warnings": warn}
     if R.get("write"):
         p = os.path.join(ctx.cfg["cache_dir"], "saved_pages_imported.json")
         done = _read_json(p, {})
         done.update(dict(new))
         with open(p, "w") as f:
             json.dump(done, f, indent=1)
-    return {"status": DONE, "run_dir": folder_run, "data": {"new_files": len(new)},
-            "result": "%d new saved page(s) read; %s" % (len(new), "written" if R.get("write") else "staged only")}
+    return {"status": DONE, "run_dir": folder_run, "data": {"new_files": len(new)}, "warnings": warn,
+            "result": "%d new saved page(s) read; %s" % (len(new), "written" if R.get("write") else "not saved, see the warnings" if warn else "staged only")}
 
 
 # ------------------------------------------------------------------ 7
@@ -333,6 +371,10 @@ def audit(ctx):
     if R.get("stopped_on_limit"):
         return {"status": LIMIT, "run_dir": R["run_dir"], "data": data, "warnings": warn,
                 "result": "audit stopped on a limit after %d of %d cells (%s); resume continues from results.jsonl" % (R["already_done"] + R["checked_now"], R["cells"], R["stopped_on_limit"][:100])}
+    worked = R["worked"] if ov.get("match", 0) + ov.get("mismatch", 0) else 0      # with no match or mismatch at all, nothing was checked
+    if R["cells"] > 0 and (not worked or worked < ctx.cfg["verify_min_completed"] * R["cells"]):
+        return {"status": FAILED, "run_dir": R["run_dir"], "data": data, "warnings": warn,
+                "result": "audit incomplete: only %d of %d checks worked" % (worked, R["cells"])}
     bar = ctx.cfg["verify_bar"]
     low = [g for g, a in ((R.get("verify") or {}).get("by_group") or {}).items() if a.get("accuracy") is not None and a["match"] + a["mismatch"] >= ctx.cfg["verify_stop_min_n"] and a["accuracy"] < bar]
     if ov.get("accuracy") is not None and ov["accuracy"] < bar or low:

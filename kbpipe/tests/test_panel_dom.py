@@ -198,6 +198,13 @@ def test_new_run_sheet_posts_the_chosen_options_then_confirms(env, tmp_path):
 
 
 @NODE
+def test_a_refused_start_says_why_inside_the_open_sheet(env, tmp_path):
+    o = run_scenario("refused", fixtures(env, tmp_path))
+    msg = "No AI checker is available: X."
+    assert o["errors"] == [] and o["open"] is True and o["now"] == msg and o["later"] == msg and o["reopened"] == ""
+
+
+@NODE
 def test_resume_stop_and_redo_flows(env, tmp_path):
     fx = fixtures(env, tmp_path)
     r = run_scenario("resume", fx)

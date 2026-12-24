@@ -63,6 +63,10 @@ kbpipe/mac/make_app.sh
 
 Run it **once from Terminal**. It builds **CarRec Pipeline.app** in `~/Applications` (`--dest DIR` to put it elsewhere) and, so the panel can outlive a click on the app, it also writes `~/Library/LaunchAgents/com.carrec.kbpipe-panel.plist` and registers it with macOS. That job starts nothing at login (`RunAtLoad` and `KeepAlive` are off). macOS may show a "Background Items Added" notice and list it under Login Items; that is expected. Drag the app to the Dock, or right-click its Dock icon, Options, Keep in Dock.
 
+**Where the AI keys come from.** The job (`kbpipe/mac/panel_job.sh`) asks your interactive zsh for `GEMINI_API_KEY` and `GROQ_API_KEY`, so export them in `~/.zshrc`. It gives that about 6 seconds, keeps the values only in the panel's environment (never a file, the log or a command line), and adds `~/.local/bin` to `PATH` for the `claude` command. A key it does not find is named in the log and the panel starts anyway. **After changing a key, close the panel ("Close panel program") and open it again.** If you built the app before this, run `make_app.sh` once more while the panel is closed.
+
+**No saving without working checks.** `update` (also `--resume` and `--quick`), `run` and the panel refuse to start when no `verify` backend is usable (`--no-verify` is your own choice and still starts). A check works when the AI says match, mismatch, or that the source does not state the field (a page that could not be read does not count). If fewer than `verify_min_completed` (0.8) of the cells picked for checking have a working check, or none has a match or mismatch, nothing is saved: the specs step is marked paused (usage limit) or failed, its folder is kept as `..._stopped_<time>`, and `--resume` runs it again. The audit and the review layers apply the same share.
+
 The app only starts that job: clicking it opens the panel in your browser, reusing a panel that is already running, otherwise starting it. The panel's output goes to `~/Library/Logs/kbpipe-panel.log`.
 
 `make_app.sh --remove` deletes the app and the plist. It refuses while the panel or a kbpipe run is going (close the panel with "Close panel program" first). If you move the repo, run `make_app.sh` again while the panel is closed, because the repo path is baked into the app and the plist. Running it while the panel or a run is going builds the app but leaves the registration as it was.
@@ -253,6 +257,7 @@ Defaults are in `kbpipe/config.py`. To override, create `kbpipe.config.json` in 
 | `min_seconds_between_requests` | 4 | Politeness delay per site. |
 | `audit_per_stratum` | 25 | Audit sample per (field type × source class). |
 | `verify_bar` | 0.95 | Accuracy bar. |
+| `verify_min_completed` | 0.8 | Share of picked checks that must work (the AI answered) before anything is saved. |
 | `llm` | Gemini first, Groq fallback | Backends per role. See below. |
 | `model_aliases` | {} | Listing name → KB name, for models the sites spell differently. |
 

@@ -8,6 +8,7 @@ Keys come from environment variables only. Every call is logged (backend, model,
 import base64
 import json
 import os
+import shutil
 import subprocess
 import time
 import urllib.error
@@ -20,6 +21,68 @@ class LLMError(Exception):
 
 class QuotaExhausted(LLMError):
     pass
+
+
+def key_env(spec):
+    """The environment variable a backend takes its key from ('' when none is configured)."""
+    return spec.get("key_env") or ("GEMINI_API_KEY" if spec.get("kind") == "gemini" else "")
+
+
+def _bad_key_chars(value):
+    return any(c.isspace() or not c.isprintable() for c in value)
+
+
+def mask(cfg, text):
+    """`text` with every configured key value removed, also in the escaped forms an error message may carry it."""
+    for env in {key_env(s) for s in cfg["llm"]["backends"].values()} - {""}:
+        v = os.environ.get(env, "")
+        if not v.strip():
+            continue
+        forms = {v, v.strip(), repr(v)[1:-1], repr(v.encode("utf-8", "replace"))[2:-1], json.dumps(v)[1:-1]}
+        for f in sorted(forms, key=len, reverse=True):
+            text = text.replace(f, "***")
+    return text
+
+
+def unusable(spec):
+    """Why this backend cannot be used, or None when it can. Never contains a key value."""
+    kind = spec.get("kind")
+    if kind in ("gemini", "openai"):
+        env = key_env(spec)
+        if not env:
+            return "no key_env is configured"
+        value = os.environ.get(env, "")
+        if not value.strip():
+            return "%s is not set" % env
+        return "%s holds a space or a control character" % env if _bad_key_chars(value) else None
+    if kind == "claude_cli":
+        return None if shutil.which("claude") else "the claude command is not on PATH"
+    return None if kind in ("mock", "ollama") else "unknown backend kind %r" % kind
+
+
+def checker_problem(cfg, role="verify"):
+    """(error, warning) for a role before a run starts: error when none of its backends is usable, warning when only some are."""
+    names = cfg["llm"][role]
+    names = [names] if isinstance(names, str) else names
+    good, why, unset = [], [], []
+    for n in names:
+        spec = cfg["llm"]["backends"][n]
+        w = unusable(spec)
+        if w is None:
+            good.append(n)
+        elif w == "%s is not set" % key_env(spec):
+            unset.append(key_env(spec))
+        else:
+            why.append(w)
+    unset = list(dict.fromkeys(unset))
+    reasons = ["%s %s not set" % (" and ".join(unset), "are" if len(unset) > 1 else "is")] if unset else []
+    reasons = "; ".join(reasons + list(dict.fromkeys(why)))
+    if not good:
+        fix = "Set them in ~/.zshrc" if len(unset) > 1 else ("Set it in ~/.zshrc" if unset else "Fix this")
+        return "No AI checker is available: %s. %s, then close and reopen the panel." % (reasons or "none is configured", fix), None
+    if reasons:
+        return None, "only %s can check this run: %s" % (", ".join(good), reasons)
+    return None, None
 
 
 class Backend:
@@ -105,12 +168,17 @@ class Backend:
                 time.sleep(10 * (attempt + 1))
         raise LLMError("%s failed: %s" % (self.name, last_err))
 
+    def _key(self):
+        """The key, or an LLMError naming the variable: an empty or malformed key is never put in a request."""
+        why = unusable(self.spec)
+        if why:
+            raise LLMError("%s: environment variable %s" % (self.name, why) if key_env(self.spec) else "%s: %s" % (self.name, why))
+        return os.environ[key_env(self.spec)]
+
     def _call(self, prompt, images, json_mode):
         s = self.spec
         if self.kind == "gemini":
-            key = os.environ.get(s.get("key_env", "GEMINI_API_KEY"))
-            if not key:
-                raise LLMError("environment variable %s is not set" % s.get("key_env"))
+            key = self._key()
             parts = [{"text": prompt}]
             for p in images:
                 with open(p, "rb") as f:
@@ -127,7 +195,7 @@ class Backend:
             u = out.get("usageMetadata", {})
             return text, {"in": u.get("promptTokenCount"), "out": u.get("candidatesTokenCount")}
         if self.kind == "openai":
-            key = os.environ.get(s.get("key_env", ""), "")
+            key = self._key()
             content = [{"type": "text", "text": prompt}]
             for p in images:
                 with open(p, "rb") as f:
@@ -149,7 +217,6 @@ class Backend:
         if self.kind == "claude_cli":
             # Images: the CLI may only Read files under its working directory, so copy them into a private temp folder
             # and run there; the prompt names them by their short file names.
-            import shutil
             import tempfile
             work = None
             try:
@@ -241,6 +308,10 @@ def get(cfg, role, run_dir=None, exclude=()):
     names = [n for n in names if n not in ex and cfg["llm"]["backends"][n].get("model") not in ex]
     if not names:
         raise LLMError("no backend left for role %s after excluding %s" % (role, sorted(ex)))
+    # a backend whose key is missing or malformed is left out, so that running out of quota on the others is reported as quota.
+    # With none left they all stay: the error then names the variable.
+    names = [n for n in names if cfg["llm"]["backends"][n]["kind"] not in ("gemini", "openai")
+             or not unusable(cfg["llm"]["backends"][n])] or names
     os.makedirs(cfg["cache_dir"], exist_ok=True)
     return Chain([Backend(n, cfg["llm"]["backends"][n], calls_log=os.path.join(run_dir, "llm_calls.jsonl") if run_dir else None,
                           state_path=os.path.join(cfg["cache_dir"], "llm_budget.json")) for n in names])

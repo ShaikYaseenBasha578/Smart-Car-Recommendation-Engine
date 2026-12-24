@@ -143,7 +143,7 @@ cat > "$PLIST" <<PLISTEOF
 <plist version="1.0"><dict>
   <key>Label</key><string>$LABEL</string>
   <key>ProgramArguments</key><array>
-    <string>$(xml "$ROOT/bin/kbpipe")</string><string>panel</string><string>--no-open</string><string>--port</string><string>8765</string>
+    <string>$(xml "$ROOT/kbpipe/mac/panel_job.sh")</string><string>--port</string><string>8765</string>
   </array>
   <key>WorkingDirectory</key><string>$(xml "$ROOT")</string>
   <key>EnvironmentVariables</key><dict>

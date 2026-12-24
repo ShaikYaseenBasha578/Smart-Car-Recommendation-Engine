@@ -47,6 +47,7 @@ DEFAULTS = {
     "verify_batch_min": 30,
     "verify_bar": 0.95,
     "verify_stop_min_n": 20,
+    "verify_min_completed": 0.8,        # a write needs a working check (match, mismatch or "not stated") for this share of the picked cells
     "audit_per_stratum": 25,
     "human_sheet_n": 30,
     "planted_errors": 20,

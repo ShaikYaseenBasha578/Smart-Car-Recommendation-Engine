@@ -4,7 +4,7 @@ import json
 import os
 import sys
 
-from . import audit, config, kb, pipeline, report, review, reviews, runlock
+from . import audit, config, kb, llm, pipeline, report, review, reviews, runlock
 
 
 def main(argv=None):
@@ -85,6 +85,13 @@ def _dispatch(args, cfg, ap):
                                      "quick": args.quick, "redo": args.redo, "label": args.label, "no_verify": args.no_verify},
                                echo=lambda line: print(line, flush=True))
         return rc
+    if args.cmd == "run" and not args.no_verify:
+        err, warn = llm.checker_problem(cfg)
+        if err:
+            print("error: %s" % err)
+            return 2
+        if warn:
+            print("warning: %s" % warn)
     if args.cmd == "run" and args.resume_audit:
         R = audit.run(cfg, scope=args.audit if args.audit in ("full", "changed") else "changed", resume=args.resume_audit,
                       echo=lambda line: print(line, flush=True))

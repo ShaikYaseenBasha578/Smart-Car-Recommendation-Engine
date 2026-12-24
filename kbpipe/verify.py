@@ -36,6 +36,17 @@ Reply with one JSON object and nothing else:
 {{"verdict": "match|mismatch|not_found", "source_value": "<what the source says, or empty>", "evidence": "<one line copied exactly from the source content, or empty>"}}"""
 
 
+NOT_STATED = "the source does not state this field"
+
+
+def worked(row):
+    """Did this check work: a match, a mismatch, or the AI's answer that the source does not state the field. A page that could
+    not be read and a verifier_error did not. Rows written before `answered` existed are judged by their note."""
+    if row["verdict"] in ("match", "mismatch"):
+        return True
+    return row["verdict"] == "unreachable" and bool(row.get("answered", NOT_STATED in (row.get("note") or "")))
+
+
 # ---------- independent source readers (generic JSON walkers; no field mapping) ----------
 def _json_blobs(page):
     m = re.search(r'<script[^>]*id="initial-state"[^>]*>(.*?)</script>', page, re.S)
@@ -230,7 +241,7 @@ def check_cell(cell, cfg, fetcher, backends, legacy_lookup=None):
     f = cell["field_name"]
     res = {"variant_id": cell["variant_id"], "car": cell["full_name"], "field": f, "group": cell["group"],
            "kb_value": cell["value"], "source_class": cell["cls"], "source": cell["source"], "source_ref": cell["source_url"],
-           "verdict": None, "source_value": "", "evidence": "", "note": "", "verifier": None}
+           "verdict": None, "source_value": "", "evidence": "", "note": "", "verifier": None, "answered": False}
     images, kind = [], "structured data from the web page"
     if cell["cls"] == "brochure":
         try:
@@ -268,7 +279,7 @@ def check_cell(cell, cfg, fetcher, backends, legacy_lookup=None):
     except llm.QuotaExhausted:
         raise
     except Exception as e:
-        res.update(verdict="verifier_error", note="no usable reply: %s" % str(e)[:160])
+        res.update(verdict="verifier_error", note="no usable reply: %s" % llm.mask(cfg, str(e))[:160])      # mask first: a cut could split a key
         return res
     v = str(reply.get("verdict", "")).strip().lower()
     res["source_value"] = str(reply.get("source_value", ""))[:200]
@@ -276,21 +287,21 @@ def check_cell(cell, cfg, fetcher, backends, legacy_lookup=None):
     if v not in ("match", "mismatch", "not_found"):
         res.update(verdict="verifier_error", note="unexpected verdict %r" % v)
     elif v == "not_found":
-        res.update(verdict="unreachable", note=(res["note"] + "; " if res["note"] else "") + "the source does not state this field")
+        res.update(verdict="unreachable", answered=True, note=(res["note"] + "; " if res["note"] else "") + NOT_STATED)
     else:
         ev = re.sub(r"\s+", " ", res["evidence"]).strip().lower()
         hay = re.sub(r"\s+", " ", content or "").lower()
         if not images and (not ev or ev not in hay):
             res.update(verdict="verifier_error", note="quoted evidence is not in the source text")
         else:
-            res["verdict"] = v
+            res.update(verdict=v, answered=True)
     return res
 
 
 def run(cells, cfg, fetcher, backends, out_dir, log, legacy_lookup=None, batch="", with_cached=False):
     """Verify cells and append to results.jsonl. Returns the verdict dicts written in this call.
     A cached verdict is reused only when it was given for the same value now being checked (rows store it as kb_value); a changed
-    value, or a cached row with no value, is checked again. With with_cached=True the reused rows of these cells are returned too,
+    value, a cached row with no value, or a cached verifier_error (no answer at all) is checked again. With with_cached=True the reused rows of these cells are returned too,
     so a caller judging accuracy counts them (a resumed run cannot skip its gate by finding every cell cached)."""
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "results.jsonl")
@@ -306,11 +317,13 @@ def run(cells, cfg, fetcher, backends, out_dir, log, legacy_lookup=None, batch="
         with open(path, "a") as f:
             for i, cell in enumerate(cells):
                 old = done.get((cell["variant_id"], cell["field_name"]))
-                if old is not None and "kb_value" in old and old["kb_value"] is not None and str(old["kb_value"]) == str(cell["value"]):
+                if old is not None and old.get("verdict") != "verifier_error" and "kb_value" in old and old["kb_value"] is not None and str(old["kb_value"]) == str(cell["value"]):
                     cached.append(old)
                     continue
                 r = check_cell(cell, cfg, fetcher, backends, legacy_lookup)
                 r["batch"] = batch
+                if r.get("note"):
+                    r["note"] = llm.mask(cfg, r["note"])
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
                 f.flush()
                 out.append(r)
@@ -388,6 +401,8 @@ def planted(cells, verdicts, n, cfg, fetcher, backends, out_dir, log, legacy_loo
                 continue
             r = check_cell(dict(c, value=wrong), cfg, fetcher, backends, legacy_lookup)
             r["true_value"], r["planted_value"] = c["value"], wrong
+            if r.get("note"):
+                r["note"] = llm.mask(cfg, r["note"])
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
             out.append(r)
     caught = sum(r["verdict"] == "mismatch" for r in out)

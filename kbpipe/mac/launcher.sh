@@ -17,7 +17,8 @@ PORT="${KBPIPE_PORT:-8765}"
 LOG="${KBPIPE_LOG:-$HOME/Library/Logs/kbpipe-panel.log}"
 OPEN_CMD="${KBPIPE_OPEN:-open}"
 ALERT_CMD="${KBPIPE_ALERT:-}"
-WAIT="${KBPIPE_WAIT:-10}"
+# The job may spend about 6 s reading ~/.zshrc before the panel starts.
+WAIT="${KBPIPE_WAIT:-20}"
 TITLE_MARKER='<title>CarRec data pipeline</title>'
 
 alert() {

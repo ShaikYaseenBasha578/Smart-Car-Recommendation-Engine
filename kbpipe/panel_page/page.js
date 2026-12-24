@@ -467,7 +467,7 @@ function openSheet(p){
   var r=document.querySelector("input[name=preset][value="+(p||"look")+"]");r.checked=true;
   $("o-max").value="";$("o-label").value="";$("o-nopr").checked=false;$("o-noverify").checked=false;
   Array.prototype.forEach.call($("o-skip").querySelectorAll("input"),function(c){c.checked=false});
-  fillWhen();refreshGo();$("sheet").showModal();r.focus()}
+  st.sheetErr="";fillWhen();refreshGo();$("sheet").showModal();r.focus()}
 $("sheet-no").addEventListener("click",function(){$("sheet").close()});
 function refreshGo(){
   var pr=preset(),w=pr!=="look",g=$("go");
@@ -476,13 +476,13 @@ function refreshGo(){
   var s=st.status,why="";
   if(s){if(s.lock||s.child_alive)why="A run is going ("+((s.lock&&s.lock.label)||"started from this panel")+"). Wait for it or stop it from the Pipeline view.";
     else if(s.kb_busy)why="The database is busy: "+s.kb_busy}
-  g.disabled=!!why||!s;$("why").textContent=why}
-document.querySelectorAll("input[name=preset]").forEach(function(r){r.addEventListener("change",refreshGo)});
+  g.disabled=!!why||!s;$("why").textContent=why||st.sheetErr||""}
+document.querySelectorAll("input[name=preset]").forEach(function(r){r.addEventListener("change",function(){st.sheetErr="";refreshGo()})});
 
 /* starting, stopping, resuming */
-function post(path,body){showErr("");return api("POST",path,body).then(function(r){
+function post(path,body){showErr("");st.sheetErr="";return api("POST",path,body).then(function(r){
   if(r.status===428){confirmDialog(path,body,r.body);return}
-  if(r.status!==200){showErr(r.body.error||("Request failed ("+r.status+")"));return}
+  if(r.status!==200){var m=r.body.error||("Request failed ("+r.status+")");showErr(m);if($("sheet").open){st.sheetErr=m;refreshGo()}return}   /* the open sheet covers the banner */
   if($("sheet").open)$("sheet").close();
   var what=path==="/api/start"?"Run started":(path==="/api/resume"?"Resuming":"Redoing the export");
   var so=null;if(path==="/api/start"){var pr=body.preset,o=body.options||{};so={quick:pr!=="full",no_write:pr==="look",skip_stages:o.skip_stages||[]}}
