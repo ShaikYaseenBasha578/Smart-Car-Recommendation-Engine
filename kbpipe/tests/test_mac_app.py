@@ -1,6 +1,7 @@
 """CarRec Pipeline.app: make_app.sh builds the bundle, launcher.sh opens or starts the panel.
 Fake commands and fake servers on free ports only; never port 8765, never a real kbpipe."""
 import http.server
+import json
 import os
 import plistlib
 import shutil
@@ -127,7 +128,7 @@ def fake_repo(tmp_path, name="my repo"):
     repo = tmp_path / name
     (repo / "kbpipe" / "mac").mkdir(parents=True)
     (repo / "bin").mkdir()
-    for n in ("make_app.sh", "launcher.sh"):
+    for n in ("make_app.sh", "launcher.sh", "panel_job.sh"):
         shutil.copy(MAC / n, repo / "kbpipe" / "mac" / n)
     (repo / "kbpipe" / "panel_page").mkdir()
     shutil.copytree(REPO / "kbpipe" / "panel_page" / "icons", repo / "kbpipe" / "panel_page" / "icons")
@@ -169,7 +170,7 @@ def test_make_app_builds_bundle(tmp_path):
     assert "Keep in Dock" in r.stdout
     plist = plistlib.loads((tmp_path / "agents" / "com.carrec.kbpipe-panel.plist").read_bytes())
     assert plist["Label"] == "com.carrec.kbpipe-panel"
-    assert plist["ProgramArguments"] == [str(repo.resolve() / "bin" / "kbpipe"), "panel", "--no-open", "--port", "8765"]
+    assert plist["ProgramArguments"] == [str(repo.resolve() / "kbpipe" / "mac" / "panel_job.sh"), "--port", "8765"]
     assert plist["WorkingDirectory"] == str(repo.resolve())
     assert plist["RunAtLoad"] is False and plist["KeepAlive"] is False and plist["AbandonProcessGroup"] is True
     assert plist["EnvironmentVariables"]["PYTHONUNBUFFERED"] == "1"
@@ -387,3 +388,92 @@ def test_no_kickstart_k_and_tests_never_run_launchctl():
     calls = [l for l in me.splitlines() if l.lstrip().startswith(("r = subprocess.run([str(repo", "cmd = [str(repo"))]
     assert len(calls) == 2 and all("--no-register" in l and "--agents-dir" in l for l in calls)
     assert not [l for l in me.splitlines() if l.lstrip().startswith("subprocess.") and "launch" + "ctl" in l]
+
+
+# ------------------------------------------------------------------ panel_job.sh, the LaunchAgent's program
+SPECIAL = 'fake k$y "q" \'s\' \\ back`tick` ;&|*'
+JOB_KBPIPE = """#!%(py)s
+import json, os, sys
+json.dump({"pid": os.getpid(), "argv": sys.argv[1:], "path": os.environ.get("PATH"),
+           "gemini": os.environ.get("GEMINI_API_KEY"), "groq": os.environ.get("GROQ_API_KEY")},
+          open(os.environ["FAKE_SEEN"], "w"))
+"""
+
+
+def sq(v):
+    return "'" + v.replace("'", "'\\''") + "'"
+
+
+def job(tmp_path, zshrc, **extra):
+    """Run panel_job.sh of a fake repo: the real /bin/zsh reads `zshrc` from a temporary ZDOTDIR. Returns (proc, seen, out, secs)."""
+    repo = fake_repo(tmp_path)
+    install = repo / "bin" / "kbpipe"
+    install.write_text(JOB_KBPIPE % {"py": sys.executable})
+    zdot = tmp_path / "zdot"
+    zdot.mkdir()
+    (zdot / ".zshrc").write_text(zshrc)
+    env = {"HOME": str(tmp_path / "home"), "ZDOTDIR": str(zdot), "PATH": "/usr/bin:/bin", "FAKE_SEEN": str(tmp_path / "seen.json"),
+           "KBPIPE_APP_TEST": "1"}
+    env.update(extra)
+    t0 = time.time()
+    p = subprocess.Popen([str(repo / "kbpipe/mac/panel_job.sh"), "--port", "12345"], env=env, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    out, _ = p.communicate(timeout=40)
+    secs = time.time() - t0
+    assert p.returncode == 0, out
+    return p, json.loads((tmp_path / "seen.json").read_text()), out, secs
+
+
+def test_job_reads_the_keys_past_noisy_output_and_execs(tmp_path):
+    rc = ("echo hello from zshrc; printf 'no newline'; echo err >&2; printf 'GEMINI_API_KEY=wrong\\n'\n"
+          "export GEMINI_API_KEY=%s\nexport GROQ_API_KEY=fake-groq-123\nexport OTHER_SECRET=fake-other\n" % sq(SPECIAL))
+    p, seen, out, _ = job(tmp_path, rc)
+    assert seen["gemini"] == SPECIAL and seen["groq"] == "fake-groq-123"
+    assert seen["pid"] == p.pid                                   # exec: launchd keeps tracking the panel
+    assert seen["argv"] == ["panel", "--no-open", "--port", "12345"]
+    assert seen["path"].split(":")[-1] == str(tmp_path / "home" / ".local" / "bin") and "/usr/bin" in seen["path"].split(":")
+    assert "fake" not in out and "hello" not in out and "not found" not in out
+
+
+def test_job_missing_key_is_logged_by_name_and_the_panel_starts(tmp_path):
+    _, seen, out, _ = job(tmp_path, "export GROQ_API_KEY=fake-groq-123\n")
+    assert seen["gemini"] is None and seen["groq"] == "fake-groq-123"
+    assert "GEMINI_API_KEY not found in your Terminal settings" in out and "GROQ_API_KEY" not in out and "fake" not in out
+
+
+def test_job_a_hanging_zshrc_does_not_block_the_panel(tmp_path):
+    _, seen, out, secs = job(tmp_path, "export GEMINI_API_KEY=fake-gem\nsleep 25\n")
+    assert secs < 12 and seen["gemini"] is None and "GEMINI_API_KEY not found" in out and "fake" not in out
+
+
+def test_job_puts_no_key_on_a_command_line(tmp_path):
+    shell = tmp_path / "shell.sh"
+    shell.write_text('#!/bin/bash\nprintf \'%%s\\n\' "$*" > "%s"\nexport GEMINI_API_KEY=fake-gem-777\nexec /bin/zsh "$@"\n' % (tmp_path / "shell.argv"))
+    shell.chmod(0o755)
+    _, seen, out, _ = job(tmp_path, "", KBPIPE_ZSH=str(shell))
+    assert seen["gemini"] == "fake-gem-777" and "fake-gem-777" not in (tmp_path / "shell.argv").read_text() and "fake" not in out
+    assert (tmp_path / "shell.argv").read_text().startswith("-ic ")
+    for f in tmp_path.rglob("*"):
+        if f.is_file() and f.name not in ("seen.json", "shell.sh"):
+            assert b"fake-gem-777" not in f.read_bytes(), f
+
+
+def test_job_shell_cannot_be_replaced_outside_tests(tmp_path):
+    shell = tmp_path / "shell.sh"
+    shell.write_text('#!/bin/bash\ntouch "%s"\n' % (tmp_path / "used"))
+    shell.chmod(0o755)
+    _, seen, _, _ = job(tmp_path, "export GEMINI_API_KEY=fake-gem\n", KBPIPE_ZSH=str(shell), KBPIPE_APP_TEST="")
+    assert not (tmp_path / "used").exists() and seen["gemini"] == "fake-gem"
+
+
+def test_job_is_executable_and_the_launcher_waits_longer():
+    assert os.access(MAC / "panel_job.sh", os.X_OK)
+    assert 'WAIT="${KBPIPE_WAIT:-20}"' in (MAC / "launcher.sh").read_text()
+
+
+def test_job_says_timed_out_only_when_the_wait_ran_out(tmp_path):
+    for name, rc, said in (("quick", "exit 1\n", "Could not read your Terminal settings"), ("slow", "sleep 25\n", "did not answer within 6 seconds")):
+        d = tmp_path / name
+        d.mkdir()
+        _, _, out, _ = job(d, rc)
+        assert said in out and ("did not answer" in out) == (name == "slow"), out

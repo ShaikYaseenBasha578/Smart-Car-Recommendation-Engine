@@ -20,7 +20,7 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from . import kb, runlock, update
+from . import kb, llm, runlock, update
 
 LABEL_RE = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
 PRESETS = {"look": ["--no-write", "--quick"], "weekly": ["--quick"], "full": []}
@@ -1625,8 +1625,16 @@ class Panel:
         if runlock.current(self.cfg) or self.child_alive():
             raise Bad(409, "a kbpipe run is already going")
 
-    def _launch(self, tag, args, writes, body, label=None):
+    def _check_checker(self):
+        """409 with the reason when no AI checker can be used (the child would refuse to start)."""
+        err, _ = llm.checker_problem(self.cfg)
+        if err:
+            raise Bad(409, err)
+
+    def _launch(self, tag, args, writes, body, label=None, checks=True):
         cmdline = "./bin/kbpipe " + " ".join(args)
+        if checks:
+            self._check_checker()
         if writes and body.get("confirm") is not True:
             raise Bad(428, "this run can write the production KB; confirmation needed", command=cmdline, kb_sha1=self.kb_sha(), may_do=may_do(tag),
                       db_path=self.cfg["prod_db"])   # the path from the config only; the KB is not opened
@@ -1637,6 +1645,18 @@ class Panel:
         self._before = set(self.state_folders())
         self.child = self.spawn(args, out_path)
         return {"command": cmdline, "pid": getattr(self.child, "pid", None), "out": out_path, "label": label}
+
+    @staticmethod
+    def _resume_checks(st, redo=()):
+        """Will a run of this update (a new one has options and no stages) still make AI checks? The same question update.run
+        asks; unreadable options mean yes."""
+        o = st.get("opts") if isinstance(st.get("opts"), dict) else {}
+        if o.get("no_verify"):
+            return False
+        try:
+            return update.will_check(st, update.default_stages(), o, redo=redo)
+        except (ValueError, AttributeError, TypeError):
+            return True
 
     def start(self, body):
         if set(body) - {"preset", "options", "confirm"}:
@@ -1670,7 +1690,8 @@ class Panel:
             if os.path.exists(os.path.join(self.runs, lb)):
                 raise Bad(400, "label already used: %s" % lb)
             args += ["--label", lb]
-        return self._launch(preset, args, preset != "look", body, label=lb)
+        new_opts = {"no_verify": "--no-verify" in args, "quick": "--quick" in args, "skip_stages": sk or []}
+        return self._launch(preset, args, preset != "look", body, label=lb, checks=self._resume_checks({"opts": new_opts}))
 
     def resume(self, body):
         if set(body) - {"label", "confirm"}:
@@ -1682,7 +1703,8 @@ class Panel:
         if st is None:
             raise Bad(404, "no such update")
         args = ["update", "--resume", "--label", label]
-        return self._launch("resume", args, not (st.get("opts") or {}).get("no_write"), body, label=label)  # --no-pr still writes the KB
+        return self._launch("resume", args, not (st.get("opts") or {}).get("no_write"), body, label=label,  # --no-pr still writes the KB
+                            checks=self._resume_checks(st))
 
     def redo_export(self, body):
         if set(body) - {"label", "confirm"}:
@@ -1693,7 +1715,8 @@ class Panel:
             raise Bad(404, "no such update")
         o = st.get("opts") or {}
         args = ["update", "--resume", "--redo", "export", "--label", label]
-        return self._launch("redo_export", args, not o.get("no_write"), body, label=label)   # --resume also runs every stage not done: it can write the KB even with --no-pr
+        return self._launch("redo_export", args, not o.get("no_write"), body, label=label,   # --resume also runs every stage not done: it can write the KB even with --no-pr
+                            checks=self._resume_checks(st, redo=("export",)))
 
     def stop(self):
         _, label = self.active()

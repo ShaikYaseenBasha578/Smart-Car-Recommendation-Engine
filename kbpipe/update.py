@@ -128,6 +128,20 @@ def latest_update_dir(cfg):
     return os.path.join(runs, c[-1]) if c else None
 
 
+CHECK_STAGES = ("specs", "text", "saved", "audit")   # "reviews" (stage 4) is numbers only: no model is asked
+
+
+def will_check(state, stages, opts, only=(), redo=()):
+    """True when a run of `state` ({} for a new run) will still run a stage that uses AI checks."""
+    skip = resolve(opts.get("skip_stages"), stages, "--skip-stages")
+    for s in stages:
+        if s.name not in CHECK_STAGES or (only and s.name not in only) or s.name in skip or (opts.get("quick") and s.quick_skip):
+            continue
+        if s.name in redo or (state.get("stages", {}).get(s.name) or {}).get("status") != DONE:
+            return True
+    return False
+
+
 def resume_command(state):
     return "./bin/kbpipe update --resume --label %s" % state["label"]
 
@@ -235,6 +249,17 @@ def _run(cfg, opts, stages, echo, sha_fn, update_dir_out):
     except ValueError as e:
         echo("error: %s" % e)
         return None, 2
+    def refused(state):
+        """True (and says why) when this run needs AI checks and none can be made. Called before anything is created or changed."""
+        if opts.get("no_verify") or not will_check(state, stages, opts, only, redo):
+            return False
+        err, warn = llm.checker_problem(cfg)
+        if err:
+            echo("error: %s" % err)
+        elif warn:
+            echo("warning: %s" % warn)
+        return bool(err)
+
     runs = cfg["runs_dir"]
     if opts.get("resume"):
         update_dir = os.path.join(runs, opts["label"]) if opts.get("label") else latest_update_dir(cfg)
@@ -250,6 +275,8 @@ def _run(cfg, opts, stages, echo, sha_fn, update_dir_out):
                 base[k] = v
         opts = dict(opts, **{k: base.get(k) for k in ("no_write", "quick", "no_pr", "no_verify", "max_models", "skip_stages")})
         skip = resolve(opts.get("skip_stages"), stages, "--skip-stages")
+        if refused(state):
+            return None, 2
         state["opts"] = {k: opts.get(k) for k in ("no_write", "quick", "no_pr", "no_verify", "max_models", "skip_stages")}
         state.setdefault("resumes", []).append({"at": utc(), "kb_sha1": sha_fn()})
     else:
@@ -261,6 +288,8 @@ def _run(cfg, opts, stages, echo, sha_fn, update_dir_out):
                 return None, 2
             n += 1
             update_dir = "%s_%d" % (base, n)
+        if refused({}):
+            return None, 2
         os.makedirs(update_dir, exist_ok=True)
         state = {"version": 1, "label": os.path.basename(update_dir), "created": utc(), "kb_sha1_start": sha_fn(),
                  "opts": {k: opts.get(k) for k in ("no_write", "quick", "no_pr", "no_verify", "max_models", "skip_stages")},

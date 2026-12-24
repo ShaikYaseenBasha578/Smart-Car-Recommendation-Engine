@@ -31,6 +31,13 @@ def make_kb(path):
     return path
 
 
+@pytest.fixture(autouse=True)
+def fake_keys(monkeypatch):
+    """A run needs a usable checker. Fake keys for every test, so no test depends on (or uses) the keys of the shell that runs it."""
+    monkeypatch.setenv("GEMINI_API_KEY", "test-fake-gemini")
+    monkeypatch.setenv("GROQ_API_KEY", "test-fake-groq")
+
+
 @pytest.fixture
 def cfg(tmp_path):
     c = config.load(path=str(tmp_path / "none.json"))

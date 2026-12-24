@@ -135,6 +135,11 @@ def carwale_missing(p):
 make_engine = lambda cfg, run_dir, log=None: RT.Engine(cfg, run_dir, log=log)    # tests replace this with fake backends
 
 
+def checks_short(cfg, due, answered):
+    """True when claims were due a check and too few of them got one."""
+    return bool(due) and answered < cfg["verify_min_completed"] * due
+
+
 def carwale_items(cw, cfg):
     """The most recent written reviews, newest first, capped (reviews.carwale_max_reviews); id as text."""
     rc = cfg["reviews"]
@@ -404,6 +409,7 @@ def run(cfg, only=None, max_models=None, no_write=False, label=None, no_text=Fal
         summary.append(S)
         log("model", "%d of %d \u00b7 %s" % (idx + 1, len(models), key))
         notes = {}
+        skipped = {}        # source -> scores sampled for the re-check and not asked yet
         fl = lambda src: (lambda s, f, d: flags.add(m["make"], m["model"], s, f, d))
         if text_off and engine and not no_text:
             R["not_reached"] = [("%s %s" % (x["make"], x["model"])) for x in models[idx:]]
@@ -415,6 +421,9 @@ def run(cfg, only=None, max_models=None, no_write=False, label=None, no_text=Fal
             if ac:
                 p = ac["parsed"]
                 S["ac"] = (p["overall"] if p["overall"] is not None else p["ld_overall"], p["published_on"])
+                if engine and RT.sampled(cfg["seed"], key, "numbers-autocar", nfrac):
+                    sc = [("overall", p["overall"] if p["overall"] is not None else p["ld_overall"])] + [(l, p["aspects"][l]) for l in AC.ASPECTS]
+                    skipped["autocar"] = [(l, v, RT._fmt(v), 0.01) for l, v in sc if v is not None]
                 if engine and not text_off:
                     try:
                         verify = verify_all or RT.sampled(cfg["seed"], key, "autocar", rc["verify_fraction"])
@@ -423,9 +432,8 @@ def run(cfg, only=None, max_models=None, no_write=False, label=None, no_text=Fal
                             n["_method"] = "llm writer %s; checked by %s" % (info["writer_model"], info["checker_model"] or "not sampled")
                         S["notes_kept"], S["notes_dropped"], S["text"] = info["kept"], info["dropped"], info["status"]
                         tally("autocar", info)
-                        if RT.sampled(cfg["seed"], key, "numbers-autocar", nfrac):
-                            sc = [("overall", p["overall"] if p["overall"] is not None else p["ld_overall"])] + [(l, p["aspects"][l]) for l in AC.ASPECTS]
-                            numbers("autocar", m, ac["score_text"], [(l, v, RT._fmt(v), 0.01) for l, v in sc if v is not None], key)
+                        if "autocar" in skipped:
+                            numbers("autocar", m, ac["score_text"], skipped.pop("autocar"), key)
                     except RT.TextStop as e:
                         S["text"] = "text stopped: %s" % e
                         stop_text(e, key)
@@ -445,6 +453,9 @@ def run(cfg, only=None, max_models=None, no_write=False, label=None, no_text=Fal
                 ops_m = rating_ops(m, cw)
                 ops += ops_m
                 rows += [("owner_rating", m["make"], m["model"], o["aspect"], o["score"], o["scale_max"], o["rating_count"], "current", o["url"]) for o in ops_m]
+                if engine and rc.get("themes_enabled", True) and RT.sampled(cfg["seed"], key, "numbers-carwale", nfrac):
+                    skipped["carwale"] = [("overall", p["overall"], RT._fmt(p["overall"]), 0.051)] + [
+                        (l, p["aspects"][l], "%.2f" % p["aspects"][l], 0.051) for l in CW.ASPECTS if p["aspects"].get(l) is not None]
                 if engine and not text_off and rc.get("themes_enabled", True):
                     items = carwale_items(cw, cfg)
                     try:
@@ -457,9 +468,8 @@ def run(cfg, only=None, max_models=None, no_write=False, label=None, no_text=Fal
                         S["themes_kept"], S["themes_dropped"] = info["kept"], info["dropped"]
                         tally("carwale", info)
                         S["text"] = (S["text"] + "; " if S["text"] else "") + info["status"]
-                        if RT.sampled(cfg["seed"], key, "numbers-carwale", nfrac):
-                            sc = [("overall", p["overall"], RT._fmt(p["overall"]), 0.051)] + [(l, p["aspects"][l], "%.2f" % p["aspects"][l], 0.051) for l in CW.ASPECTS if p["aspects"].get(l) is not None]
-                            numbers("carwale", m, cw["score_text"], sc, key)
+                        if "carwale" in skipped:
+                            numbers("carwale", m, cw["score_text"], skipped.pop("carwale"), key)
                     except RT.TextStop as e:
                         S["text"] = (S["text"] + "; " if S["text"] else "") + "text stopped: %s" % e
                         stop_text(e, key)
@@ -468,6 +478,9 @@ def run(cfg, only=None, max_models=None, no_write=False, label=None, no_text=Fal
                         flags.add(m["make"], m["model"], "carwale", "TEXT_FAILED", e)
         elif on_cw:
             log("carwale", "%s: current rows are younger than %d days, not re-read" % (key, rc["refresh_days"]))
+        for src, sc in skipped.items():          # sampled, but text stopped or failed before the re-check was asked
+            if not engine.write_only:
+                engine.due["numbers"][src] = engine.due["numbers"].get(src, 0) + len(sc)
     conn.close()
     # verifier bar per source: below it that source's TEXT is not written (numbers still are)
     for src, t in R["text"].items():
@@ -476,6 +489,8 @@ def run(cfg, only=None, max_models=None, no_write=False, label=None, no_text=Fal
             if t["accuracy"] < rc["verify_bar"]:
                 t["withheld"] = True
                 log("verify", "%s text below the %.0f%% bar (%d of %d): text not written" % (src, 100 * rc["verify_bar"], t["ok"], t["verified"]))
+    if engine:
+        _withhold_unchecked_text(cfg, engine, R, log)
     for o in ops:
         if o["op"] == "assessment" and R["text"].get("autocar", {}).get("withheld"):
             o["note"] = o["quote"] = None
@@ -508,6 +523,12 @@ def run(cfg, only=None, max_models=None, no_write=False, label=None, no_text=Fal
                     t["below_bar"] = True
                     log("verify", "%s numbers re-check %d of %d = %.1f%%, below the %.0f%% bar (plan section 5: that source is not written)" % (
                         src, t["ok"], t["checked"], 100 * t["accuracy"], 100 * rc["numbers_bar"]))
+        for src, due in engine.due["numbers"].items():
+            answered = engine.answered["numbers"].get(src, 0)
+            if checks_short(cfg, due, answered):
+                t = R["numbers_check"].setdefault(src, {"checked": 0, "ok": 0, "models": 0})
+                t["below_bar"], t["incomplete"] = True, "only %d of %d re-checks worked" % (answered, due)
+                log("verify", "%s numbers: only %d of %d checks worked: that source is not written" % (src, answered, due))
         drop_ops = {"autocar": "assessment", "carwale": "owner_rating"}
         for src, t in R["numbers_check"].items():
             if t.get("below_bar"):
@@ -529,6 +550,15 @@ def run(cfg, only=None, max_models=None, no_write=False, label=None, no_text=Fal
     _summary(cfg, run_dir, R, summary, flags, rc, len(ops))
     log("done", os.path.join(run_dir, "RUN_SUMMARY.md"))
     return R
+
+
+def _withhold_unchecked_text(cfg, engine, R, log):
+    for src, due in engine.due["text"].items():
+        answered = engine.answered["text"].get(src, 0)
+        if checks_short(cfg, due, answered):
+            t = R["text"].setdefault(src, {"verified": 0, "ok": 0, "unchecked": 0})
+            t["withheld"], t["incomplete"] = True, "only %d of %d checks worked" % (answered, due)
+            log("verify", "%s text: only %d of %d checks worked: text not written" % (src, answered, due))
 
 
 def _stage_and_write(cfg, cs, run_dir, before, tables_in_prod, no_write, R, log):
@@ -578,7 +608,7 @@ def _summary(cfg, run_dir, R, summary, flags, rc, nops):
             S["notes_kept"], S["notes_dropped"], S["themes_kept"], S["themes_dropped"], S["text"] or "-"))
     L += ["", "## Text verification (source: run.json, text_audit.jsonl)", ""]
     for src, t in sorted(R.get("text", {}).items()):
-        L.append("- %s: %d of %d checked claims supported%s%s" % (src, t["ok"], t["verified"], " (withheld: below bar)" if t.get("withheld") else "",
+        L.append("- %s: %d of %d checked claims supported%s%s" % (src, t["ok"], t["verified"], " (withheld: %s)" % t.get("incomplete", "below bar") if t.get("withheld") else "",
                                                                   ", %d kept without a check (not sampled)" % t["unchecked"] if t.get("unchecked") else ""))
     if not R.get("text"):
         L.append("- no text extraction ran")
@@ -591,6 +621,8 @@ def _summary(cfg, run_dir, R, summary, flags, rc, nops):
     if R.get("text_stopped"):
         L.append("- **text stopped** (%(role)s out: %(why)s) at %(at)s. %(n)d models not reached; rerun with the same command to resume from the cache." % dict(R["text_stopped"], n=len(R.get("not_reached") or [])))
     for src, t in sorted((R.get("numbers_check") or {}).items()):
+        if t.get("incomplete"):
+            L.append("- numbers re-check %s: %s, source numbers withheld" % (src, t["incomplete"]))
         if t["checked"]:
             L.append("- numbers re-check %s: %d of %d scores confirmed on the page (%d models)%s" % (src, t["ok"], t["checked"], t["models"], " BELOW BAR, source numbers withheld" if t.get("below_bar") else ""))
     L += ["", "## Counts", "", "- change-set ops: %d (changeset.json)" % nops, "- LLM calls made: %s (%s; llm_calls.jsonl); cache hits: writer %s, checker %s" % (R.get("llm_calls", 0), "writer %s, checker %s" % ((R.get("llm") or {}).get("writer_calls", 0), (R.get("llm") or {}).get("checker_calls", 0)), (R.get("llm") or {}).get("writer_cache_hits", 0), (R.get("llm") or {}).get("checker_cache_hits", 0)),
@@ -728,6 +760,9 @@ def import_saved(cfg, folder, no_write=True, label=None, ask=None, verify_all=Tr
     t = R["text"].get("teambhp_saved")
     if t and t["verified"] and t["ok"] / t["verified"] < cfg["reviews"]["verify_bar"]:
         t["withheld"] = True
+        ops = []
+    _withhold_unchecked_text(cfg, engine, R, log)
+    if R["text"].get("teambhp_saved", {}).get("withheld"):
         ops = []
     cs = {"run": run_id, "ts": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"), "observations": {}, "ops": ops}
     with open(os.path.join(run_dir, "changeset.json"), "w") as f:

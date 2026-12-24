@@ -125,6 +125,7 @@ def _run(cfg, full, max_models, only, no_write, no_verify, audit, label, echo, s
             return False
         R["stopped"] = "stopped by you after model %d of %d" % (processed, n_todo)
         R["stopped_by_owner"] = True
+        R.pop("picked_cells", None)
         log("stop", "%s (%s): nothing was staged or written" % (R["stopped"], what))
         R["runtime_seconds"] = round(time.time() - t0, 1)
         conn.close()
@@ -175,6 +176,10 @@ def _run(cfg, full, max_models, only, no_write, no_verify, audit, label, echo, s
         if stop_now("before the last verify batch"):
             return R
         ops_mark = _verify_batch(cfg, P, ops_mark, fetcher, vt, vdir, R, rng, log)
+    missing = _checks_missing(cfg, R, vdir) if vt else None
+    if missing:
+        R["checks_missing"] = missing
+        log("verify", checks_sentence(missing))
     plan.finish(P)
     R["processed"], R["skipped_unchanged"], R["deferred"] = processed, skipped_unchanged, [
         "%s %s" % (d["make"], d["model"]) for d in deferred]
@@ -214,7 +219,7 @@ def _run(cfg, full, max_models, only, no_write, no_verify, audit, label, echo, s
         ok, st = write.stage(cfg, cs, run_dir, before, log)
         R["stage"] = {k: v for k, v in st.items() if k not in ("staging", "before")}
         log("gates", "staging %s: %s" % ("passed" if ok else "FAILED", json.dumps({k: v["ok"] for k, v in st.get("gates", {}).items()})))
-        if ok and not no_write:
+        if ok and not no_write and not missing:
             try:
                 R["write"] = write.promote(cfg, cs, run_dir, st, log)
                 after_db = st["staging"]
@@ -224,16 +229,21 @@ def _run(cfg, full, max_models, only, no_write, no_verify, audit, label, echo, s
             except (kb.Stop, Exception) as e:
                 R["stopped"] = "write stopped: %s" % e
                 log("stop", R["stopped"])
-        elif ok:
+        elif ok and no_write:
             after_db = st["staging"]
             R["stopped"] = "--no-write: staged and gated, the KB was not touched"
+        elif ok:
+            pass        # checks missing: said below
         else:
             R["stopped"] = "gates failed on staging; nothing was merged (%s)" % (st.get("error") or
                            "; ".join("%s: %s" % (k, v["detail"][0]) for k, v in st["gates"].items() if not v["ok"]) or "not idempotent")
     else:
         for k in bundles_meta:
-            bundles_meta[k]["applied"] = True
+            bundles_meta[k]["applied"] = not missing
         log("write", "nothing to write")
+    if missing and not no_write:
+        R["stopped"] = "not saved: " + checks_sentence(missing)
+        log("stop", R["stopped"])
     new_state.update(bundles_meta)
     if not no_write:
         _state(cfg, new_state)
@@ -309,14 +319,26 @@ def _verify_batch(cfg, P, mark, fetcher, vt, vdir, R, rng, log):
         rng.shuffle(rows)
         pick += rows[:max(3, int(round(n * len(rows) / float(len(cells)))))]
     bno = len(R["verify_batches"]) + 1
+    R.setdefault("picked_cells", []).extend([c["variant_id"], c["field_name"], str(c["value"])] for c in pick)
     try:
         res = verify.run(pick, cfg, fetcher, vt, vdir, log, batch="batch%d" % bno, with_cached=True)
     except llm.QuotaExhausted as e:
         log("verify", "batch %d not verified: %s" % (bno, e))
-        R["verify_batches"].append({"batch": bno, "error": str(e)})
-        return mark
+        R["verify_batches"].append({"batch": bno, "picked": len(pick), "error": llm.mask(cfg, str(e))})
+        # the cells answered before the quota ran out still face the per-group accuracy gate
+        keys = {(c["variant_id"], c["field_name"], str(c["value"])) for c in pick}
+        done = [r for r in verify.load(vdir) if (r.get("variant_id"), r.get("field"), str(r.get("kb_value"))) in keys]
+        return _gate_groups(cfg, P, cells, verify.summarise(done), bno, mark, R, log)
     s = verify.summarise(res)
-    R["verify_batches"].append({"batch": bno, "cells_new": len(cells), "sampled": len(res), "overall": s["overall"], "by_group": s["by_group"]})
+    R["verify_batches"].append({"batch": bno, "cells_new": len(cells), "picked": len(pick), "sampled": len(res), "overall": s["overall"],
+                                "by_group": s["by_group"]})
+    mark = _gate_groups(cfg, P, cells, s, bno, mark, R, log)
+    log("verify", "batch %d: %s" % (bno, json.dumps(s["overall"])))
+    return mark
+
+
+def _gate_groups(cfg, P, cells, s, bno, mark, R, log):
+    """Stop every field group whose checked values in this batch are below the bar. Returns the new ops mark."""
     for g, a in s["by_group"].items():
         if a["accuracy"] is not None and (a["match"] + a["mismatch"]) >= cfg["verify_stop_min_n"] and a["accuracy"] < cfg["verify_bar"]:
             R["stopped_groups"][g] = "batch %d: %d of %d matched" % (bno, a["match"], a["match"] + a["mismatch"])
@@ -325,8 +347,38 @@ def _verify_batch(cfg, P, mark, fetcher, vt, vdir, R, rng, log):
             _drop_group(P, [op for op in P["ops"] if "%s|%s|%s" % (op.get("make"), op.get("model"), op.get("variant", op.get("name"))) in keys],
                         g, R["stopped_groups"][g])
             mark = len(P["ops"])
-    log("verify", "batch %d: %s" % (bno, json.dumps(s["overall"])))
     return mark
+
+
+def _checks_missing(cfg, R, vdir):
+    """{"picked", "completed", "reason"} when too few of the checks of the picked cells worked (verify.worked), or none gave a
+    match or mismatch; else None. A run that passes after a batch ended on quota records the same counts in R["checks_quota"].
+    Read from results.jsonl, so the cells checked before a batch ran out of quota still count."""
+    picked = R.pop("picked_cells", [])
+    if not picked:
+        return None
+    rows = {(r.get("variant_id"), r.get("field"), str(r.get("kb_value"))): r for r in verify.load(vdir)}
+    got = [rows.get(tuple(p)) for p in picked]
+    judged = any(r and r["verdict"] in ("match", "mismatch") for r in got)
+    completed = sum(1 for r in got if r and verify.worked(r)) if judged else 0
+    quota = any("error" in b for b in R["verify_batches"])
+    if judged and completed >= cfg["verify_min_completed"] * len(picked):
+        if quota:
+            R["checks_quota"] = {"picked": len(picked), "completed": completed, "reason": "usage limit"}
+        return None
+    if quota:
+        reason = "usage limit"
+    else:
+        notes = [r.get("note") for r in got if r and r["verdict"] == "verifier_error"] or \
+                [r.get("note") for r in got if r and r["verdict"] == "unreachable" and not verify.worked(r)]
+        notes = [n for n in notes if n]
+        reason = max(set(notes), key=notes.count) if notes else "no usable answer"
+        reason = " ".join(llm.mask(cfg, reason).split())[:80]
+    return {"picked": len(picked), "completed": completed, "reason": reason}
+
+
+def checks_sentence(m):
+    return "only %d of %d AI checks worked (%s)" % (m["completed"], m["picked"], m["reason"])
 
 
 def _drop_group(P, ops, group, why):

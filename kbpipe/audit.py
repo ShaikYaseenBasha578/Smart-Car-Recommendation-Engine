@@ -89,7 +89,7 @@ def run(cfg, scope="changed", run_dir=None, label=None, resume=None, db=None, li
     R = {"run_dir": run_dir, "scope": scope, "resumed": bool(resume), "cells": 0, "checked_now": 0, "already_done": 0,
          "stopped_on_limit": None, "stopped": None}
     vdir = os.path.join(run_dir, "verify")
-    done_before = {(r["variant_id"], r["field"]) for r in verify.load(vdir)}
+    done_before = {(r["variant_id"], r["field"]) for r in verify.load(vdir) if r.get("verdict") != "verifier_error"}
     src_db = _db_for(cfg, run_dir, db)
     aconn = kb.ro(src_db)
     pop = verify.population(aconn, only_run_methods=(scope == "changed"))
@@ -121,6 +121,8 @@ def run(cfg, scope="changed", run_dir=None, label=None, resume=None, db=None, li
         R["fetch"], R["robots_blocked"] = fetcher.stats, sorted({u for u, w in getattr(fetcher, "blocks", []) if w == "robots"})
     rows = [r for r in verify.load(vdir) if r.get("batch") == "audit"]
     R["verify"] = verify.summarise(rows)
+    latest = {(r["variant_id"], r["field"]): r for r in rows}
+    R["worked"] = sum(1 for c in cells if (c["variant_id"], c["field_name"]) in latest and verify.worked(latest[(c["variant_id"], c["field_name"])]))
     R["finished"] = fetch.now_iso()
     with open(os.path.join(run_dir, "audit_result.json"), "w") as f:
         json.dump(R, f, indent=1, default=str)

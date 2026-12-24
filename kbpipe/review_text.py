@@ -141,6 +141,8 @@ class Engine:
         self.stats = {"writer_calls": 0, "checker_calls": 0, "writer_cache_hits": 0, "checker_cache_hits": 0}
         self.cap = self.rc["max_llm_calls"]
         self.audit, self.numbers, self.stopped = [], [], {}
+        # per source: claims that were due a check, and claims the checker actually answered
+        self.due, self.answered = {"text": {}, "numbers": {}}, {"text": {}, "numbers": {}}
         self._fails = {}
         self.write_only = False        # warm the writer cache without asking the checker (nothing is kept; the checks run later)
         self.run_dir = run_dir
@@ -196,6 +198,9 @@ class Engine:
         os.replace(p + ".tmp", p)
         return data, model, False
 
+    def _count(self, table, kind, source, n):
+        table[kind][source] = table[kind].get(source, 0) + n
+
     def _log(self, rec):
         self.audit.append(rec)
 
@@ -247,6 +252,7 @@ class Engine:
         if verify and cand:
             claims = [{"id": str(i), "aspect": a, "claim": cand[a]["note"]} for i, a in enumerate(sorted(cand))]
             order = {c["id"]: c["aspect"] for c in claims}
+            self._count(self.due, "text", "autocar", len(claims))
             try:
                 res, info["checker_model"], _ = self._call("checker", ("autocar", key, chash, PROMPT_V["ac_check"], claims),
                                                            autocar_check_prompt(blob, claims), "autocar_check %s" % key)
@@ -267,6 +273,7 @@ class Engine:
                     rec["drop_reason"], rec["verdict"] = "checker returned no verdict (not counted in the supported rate)", None
                 else:
                     info["checked"] += 1
+                    self._count(self.answered, "text", "autocar", 1)
                     rec["verdict"], rec["supporting_line"] = r.get("verdict"), r.get("supporting_line")
                     line_ok = in_text(r.get("supporting_line"), blob)
                     rec["line_found_in_page_text"] = line_ok
@@ -406,6 +413,7 @@ class Engine:
             return [], info
         if verify and cand:
             res_by, why_failed = {}, None
+            self._count(self.due, "text", source_tag, len(cand))
             for grp in self._groups(cand, byid):
                 used = sorted({i for n in grp for i in cand[n]["ids"]})
                 text = "\n".join("[%s] %s" % (i, byid[i]["text"]) for i in used)
@@ -420,6 +428,8 @@ class Engine:
                 for r in res.get("results") or []:
                     k = _cid(r.get("id"))
                     if k.isdigit() and int(k) < len(grp):
+                        if grp[int(k)] not in res_by:
+                            self._count(self.answered, "text", source_tag, 1)
                         res_by[grp[int(k)]] = r
             if why_failed and not res_by:
                 info["status"] = "checker failed: %s" % why_failed
@@ -475,6 +485,7 @@ class Engine:
         if self.write_only:
             return 0, 0
         claims = [{"id": str(i), "label": l, "shown": shown, "value": v, "tol": tol} for i, (l, v, shown, tol) in enumerate(scores)]
+        self._count(self.due, "numbers", source, len(claims))
         try:
             res, model, _ = self._call("checker", (source, key, _sha(evidence), PROMPT_V["num_check"], [(c["label"], c["shown"]) for c in claims]),
                                        numbers_check_prompt(evidence, claims), "%s_numbers %s" % (source, key))
@@ -482,6 +493,7 @@ class Engine:
             flags_add(source, "NUMBERS_CHECK_FAILED", str(e))
             return 0, 0
         got = {_cid(r.get("id")): r for r in res.get("results") or []}
+        self._count(self.answered, "numbers", source, sum(1 for c in claims if c["id"] in got))
         ok = 0
         for c in claims:
             r = got.get(c["id"]) or {}
