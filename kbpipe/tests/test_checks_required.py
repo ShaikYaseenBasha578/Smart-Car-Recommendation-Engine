@@ -275,6 +275,7 @@ def _audit_stage(cfg, tmp_path, monkeypatch, verdicts):
     monkeypatch.setattr(llm, "get", lambda cfg_, role, run_dir=None, **k: object())
     monkeypatch.setattr(verify, "check_cell", lambda c, *a, **k: _row(c, verdicts[c["variant_id"] - 1]))
     monkeypatch.setattr(audit, "changed_pids", lambda *d: {c["pid"] for c in cells})
+    monkeypatch.setattr(audit, "own_pids", lambda dirs, db, logged: (logged, []))       # no real rows behind these cells
     monkeypatch.setattr(audit.fetch, "Fetcher", lambda *a, **k: FETCHER)
     cfg.update(audit_per_stratum=100, planted_errors=0)
     ctx = update.Ctx(cfg, str(tmp_path), opts(no_write=True), {"label": "u", "stages": {}, "created": "x", "current_db": db},

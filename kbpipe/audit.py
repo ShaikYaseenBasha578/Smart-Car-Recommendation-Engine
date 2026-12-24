@@ -15,15 +15,17 @@ from datetime import datetime, timezone
 from . import fetch, kb, llm, report, verify
 
 
-def _links_lookup(folder):
-    """kb_variant_id -> [cardekho_url, carwale_url] from <folder>/links.tsv (legacy cells have no URL of their own)."""
-    p = os.path.join(folder, "links.tsv") if folder else None
+def _links_lookup(folders):
+    """kb_variant_id -> [cardekho_url, carwale_url] from the links.tsv of a folder, or of a list of folders where the later one
+    wins (legacy cells have no URL of their own)."""
     by = {}
-    if p and os.path.exists(p):
-        with open(p, newline="") as f:
-            for r in csv.DictReader(f, delimiter="\t"):
-                if r.get("kb_variant_id") not in (None, ""):
-                    by[r["kb_variant_id"]] = [r.get("cardekho_url", ""), r.get("carwale_url", "")]
+    for folder in [folders] if isinstance(folders, str) else folders or []:
+        p = os.path.join(folder, "links.tsv")
+        if os.path.exists(p):
+            with open(p, newline="") as f:
+                for r in csv.DictReader(f, delimiter="\t"):
+                    if r.get("kb_variant_id") not in (None, ""):
+                        by[r["kb_variant_id"]] = [r.get("cardekho_url", ""), r.get("carwale_url", "")]
     return lambda cell: by.get(cell["variant_id"], [])
 
 
@@ -40,6 +42,33 @@ def changed_pids(*run_dirs):
                     if len(t) >= 3 and t[0] == "field_provenance" and t[2] == "insert":
                         out.add(int(t[1]))
     return out
+
+
+def saved_pids(run_dir, conn):
+    """Of the field_provenance ids in a run's apply_log.tsv, those that are that run's own rows in `conn`: decided_at equals the
+    folder's change-set time. The log is written from the staging copy, before the save, so an id alone proves nothing.
+    None: it cannot be told."""
+    logged = changed_pids(run_dir)
+    if not logged:
+        return set()
+    try:
+        with open(os.path.join(run_dir, "changeset.json")) as f:
+            ts = json.load(f)["ts"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return {i for i in logged if conn.execute("select 1 from field_provenance where id=? and decided_at=?", (i, ts)).fetchone()}
+
+
+def own_pids(run_dirs, db, logged):
+    """(the `logged` ids that are some attempt's own rows in `db`, names of the attempts where that cannot be told)."""
+    got, unknown = set(), []
+    conn = kb.ro(db)
+    for d in run_dirs:
+        mine = saved_pids(d, conn)
+        unknown += [os.path.basename(d)] if mine is None else []
+        got |= mine or set()
+    conn.close()
+    return got & logged, unknown
 
 
 def _db_for(cfg, run_dir, db):
@@ -119,8 +148,12 @@ def run(cfg, scope="changed", run_dir=None, label=None, resume=None, db=None, li
             except llm.QuotaExhausted as e:
                 R["stopped_on_limit"] = str(e)
         R["fetch"], R["robots_blocked"] = fetcher.stats, sorted({u for u, w in getattr(fetcher, "blocks", []) if w == "robots"})
-    rows = [r for r in verify.load(vdir) if r.get("batch") == "audit"]
+    now = {(c["variant_id"], c["field_name"], str(c["value"])) for c in cells}     # a resumed folder can hold older answers
+    rows = [r for r in verify.load(vdir) if r.get("batch") == "audit"
+            and (r.get("variant_id"), r.get("field"), str(r.get("kb_value"))) in now]
     R["verify"] = verify.summarise(rows)
+    R["overruled"] = verify.overruled(rows)
+    R["rejected"] = list({(r["variant_id"], r["field"]): r for r in rows if r["verdict"] == "mismatch"}.values())
     latest = {(r["variant_id"], r["field"]): r for r in rows}
     R["worked"] = sum(1 for c in cells if (c["variant_id"], c["field_name"]) in latest and verify.worked(latest[(c["variant_id"], c["field_name"])]))
     R["finished"] = fetch.now_iso()

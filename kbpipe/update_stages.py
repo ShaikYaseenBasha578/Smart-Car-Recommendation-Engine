@@ -5,13 +5,15 @@ import json
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
+import tempfile
 import time
 from datetime import datetime, timezone
 
 from . import audit as audit_mod
 from . import fields as F
-from . import kb, pipeline, reviews, verify
+from . import kb, pipeline, report, reviews, verify
 from .update import DONE, FAILED, LIMIT, SKIPPED, STAGE_STOPPED, STOPPED
 
 LIMIT_WORDS = re.compile(r"quota|usage limit|rate limit|budget|exhaust|out of", re.I)
@@ -43,6 +45,10 @@ def _robots_warning(R):
     b = _blocked(R)
     return ["robots.txt disallows %d address(es) this stage needs; nothing was fetched or written for them, and no other identity was tried: %s" % (
         len(b), ", ".join(b[:3]) + (" ..." if len(b) > 3 else ""))] if b else []
+
+
+def _holds_warning(R):
+    return [R["holds_warning"]] if R.get("holds_warning") else []
 
 
 def _not_saved_warnings(cfg, R):
@@ -216,16 +222,20 @@ def specs(ctx):
     data = {"run": R["run"], "ops": (R.get("stage") or {}).get("ops", 0), "wrote": bool(R.get("write")),
             "new_models": (R.get("discovery") or {}).get("NEW_MODEL", 0), "review_items": R.get("review_items", 0), "robots_blocked": blocked}
     data.update(_kind_data(R))
+    data["review_items"] += sum(len(items) for d, items in _step_items(ctx, "specs") if d != folder)
     ctx.set_current_db(_staging(R, ctx))
     if dead:
         return {"status": FAILED, "run_dir": folder, "data": data, "warnings": _robots_warning(R),
                 "result": "robots.txt disallows every brand page of %s for this tool's identity; nothing was read or written for it" % ", ".join(dead)}
     if st:
         return {"status": st[0], "run_dir": folder, "data": data, "result": st[1][:300], "warnings": _robots_warning(R)}
-    warn = _robots_warning(R)
+    warn = _robots_warning(R) + _holds_warning(R)
     if R.get("checks_quota"):
         warn = ["the AI usage limit was reached while checking; %s%s" % (
             pipeline.checks_sentence(R["checks_quota"]), ", and the run saved" if R.get("write") else "")] + warn
+    if R.get("unchecked_groups"):
+        warn = ["not checked, so not saved%s: %s" % (
+            "" if ctx.no_write else " (these models are read again next run)", report.unchecked_sentence(R["unchecked_groups"]))] + warn
     if missing:       # look-only: recorded and said, not a failure
         said = "%s; a run that saves would not save" % pipeline.checks_sentence(missing)
         data["checks_missing"] = missing
@@ -252,9 +262,8 @@ def blank_heavy(db, threshold, limit):
 
 def brochures(ctx):
     up = ctx.cfg.get("update", {})
-    new = []
-    d = _read_json(os.path.join(ctx.sub_dir("specs"), "discovery.json"), [])
-    new = sorted({it["model"] for it in d if it.get("kind") == "NEW_MODEL"})
+    new = sorted({it["model"] for d in ctx.attempt_dirs("specs") for it in _read_json(os.path.join(d, "discovery.json"), [])
+                  if it.get("kind") == "NEW_MODEL"})
     sparse = blank_heavy(ctx.current_db if ctx.no_write else _copy_prod(ctx, "blank_scan.db"), up.get("blank_threshold", 0.5), up.get("brochure_blank_models", 10))
     models = new + [m for m, _ in sparse if m not in new]
     if not models:
@@ -270,11 +279,12 @@ def brochures(ctx):
     data.update(_kind_data(R))
     ctx.set_current_db(_staging(R, ctx))
     st = _fold(R, ctx, "brochures")
+    warn = _holds_warning(R) or None          # none: no warnings entry at all
     if limited:
-        return {"status": LIMIT, "run_dir": folder, "data": data, "result": "brochure layer stopped on an LLM limit after %d of %d model(s) (%s)" % (len(bro) - len(limited), len(models), bro[limited[0]]["status"][:120])}
+        return {"status": LIMIT, "run_dir": folder, "data": data, "warnings": warn, "result": "brochure layer stopped on an LLM limit after %d of %d model(s) (%s)" % (len(bro) - len(limited), len(models), bro[limited[0]]["status"][:120])}
     if st:
-        return {"status": st[0], "run_dir": folder, "data": data, "result": st[1][:300]}
-    return {"status": DONE, "run_dir": folder, "data": data, "result": "brochures read for %d model(s) (%d not yet in the KB, %d with many blank cells); %d cell value(s) read and confirmed by the checker. %s" % (len(models), len(new), len(models) - len(new), kept, res)}
+        return {"status": st[0], "run_dir": folder, "data": data, "result": st[1][:300], "warnings": warn}
+    return {"status": DONE, "run_dir": folder, "data": data, "warnings": warn, "result": "brochures read for %d model(s) (%d not yet in the KB, %d with many blank cells); %d cell value(s) read and confirmed by the checker. %s" % (len(models), len(new), len(models) - len(new), kept, res)}
 
 
 def _copy_prod(ctx, name):
@@ -353,21 +363,54 @@ def saved_pages(ctx):
 
 
 # ------------------------------------------------------------------ 7
+def _audit_folder(ctx):
+    """The newest audit folder of this update, or None. Found on disk: a killed stage recorded none."""
+    found = ctx.attempt_dirs("audit")
+    if not found:
+        return None
+    folder = found[-1]
+    os.makedirs(os.path.join(folder, "verify"), exist_ok=True)     # an attempt that died before its first answer starts fresh
+    return folder
+
+
+def _audit_rejections(run_dir, rows):
+    """The audit's rejections that stand (after the re-check by code), one per car and field; written to rejections.tsv."""
+    one = lambda t: " ".join(str(t or "").split())
+    out = [{"car": one(r.get("car")), "field": r["field"], "value": r.get("kb_value"), "quote": one(r.get("evidence")),
+            "link": one(r.get("source_ref"))} for r in rows]
+    path = os.path.join(run_dir, "rejections.tsv")
+    if out:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("car\tfield\tour value\tquoted line\tlink\n")
+            for r in out:
+                f.write("%s\t%s\t%s\t%s\t%s\n" % (r["car"], r["field"], r["value"], r["quote"], r["link"]))
+    return out, (path if out else None)
+
+
 def audit(ctx):
     if ctx.opts.get("no_verify"):
         return {"status": SKIPPED, "result": "--no-verify: no verifier calls, so nothing to audit"}
-    dirs = [ctx.sub_dir(n) for n in ("specs", "brochures", "reviews", "text", "saved")]
-    pids = audit_mod.changed_pids(*dirs)
+    dirs = [d for n in ("specs", "brochures", "reviews", "text", "saved") for d in ctx.attempt_dirs(n)]
+    pids, unknown, db = audit_mod.changed_pids(*dirs), [], None
+    if pids:                              # only the rows the database says are these attempts' own count
+        db = ctx.current_db if ctx.no_write and ctx.current_db != ctx.cfg["prod_db"] else _copy_prod(ctx, "audit_kb.db")
+        pids, unknown = audit_mod.own_pids(dirs, db, pids)
+    said = ["cannot tell whether %s saved (no change-set time), so its rows are not audited" % ", ".join(unknown)] if unknown else []
     if not pids:
-        return {"status": DONE, "result": "nothing was added to the KB's evidence in this update, so there is nothing to audit", "data": {"cells": 0}}
-    prev = ctx.entry("audit").get("data") or {}
-    resume = prev.get("run_dir") if ctx.entry("audit").get("status") in (LIMIT, FAILED) and prev.get("run_dir") else None
-    db = ctx.current_db if ctx.no_write else None
-    R = audit_mod.run(ctx.cfg, scope="changed", label=ctx.sub_label("audit"), resume=resume, db=db or _copy_prod(ctx, "audit_kb.db"),
-                      links_dir=ctx.sub_dir("specs"), pids=pids, echo=ctx.echo)
+        return {"status": DONE, "result": "nothing was added to the KB's evidence in this update, so there is nothing to audit",
+                "data": {"cells": 0}, "warnings": said}
+    resume = _audit_folder(ctx) if ctx.entry("audit").get("earlier_status") in (LIMIT, FAILED, "running") else None
+    R = audit_mod.run(ctx.cfg, scope="changed", label=ctx.sub_label("audit"), resume=resume, db=db,
+                      links_dir=ctx.attempt_dirs("specs"), pids=pids, echo=ctx.echo)
     ov = (R.get("verify") or {}).get("overall") or {}
     data = {"run_dir": R["run_dir"], "cells": R["cells"], "checked_now": R["checked_now"], "overall": ov, "by_group": (R.get("verify") or {}).get("by_group")}
-    warn = _robots_warning(R)
+    warn = said + _robots_warning(R)
+    data["rejections"], data["rejections_file"] = _audit_rejections(R["run_dir"], R["rejected"])
+    data["overruled"] = R["overruled"]
+    if data["rejections"]:
+        warn.append("the audit rejected %d value(s); nothing in the KB was changed. %s. All of them: %s" % (
+            len(data["rejections"]), "; ".join('%s, %s = %s, quoted "%s" (%s)' % (r["car"], r["field"], r["value"], r["quote"], r["link"])
+                                               for r in data["rejections"][:3]), data["rejections_file"]))
     if R.get("stopped_on_limit"):
         return {"status": LIMIT, "run_dir": R["run_dir"], "data": data, "warnings": warn,
                 "result": "audit stopped on a limit after %d of %d cells (%s); resume continues from results.jsonl" % (R["already_done"] + R["checked_now"], R["cells"], R["stopped_on_limit"][:100])}
@@ -410,18 +453,75 @@ def images(ctx):
                 len(out["need_human"]), len(out["no_candidate"]), len(out["no_brochure"]))}
 
 
-def _tsv_count(path, col):
-    out = {}
+def _tsv_count(paths, col):
+    """Count `col` over one step's attempts, newest first: a cell (the first four columns) a later attempt states is not counted
+    again from an earlier one."""
+    out, seen = {}, set()
+    for path in paths:
+        here = set()
+        try:
+            with open(path) as f:
+                hdr = next(f).rstrip("\n").split("\t")
+                i = hdr.index(col)
+                for line in f:
+                    t = line.rstrip("\n").split("\t")
+                    if len(t) > i and tuple(t[:4]) not in seen:
+                        out[t[i]] = out.get(t[i], 0) + 1
+                        here.add(tuple(t[:4]))
+        except (OSError, ValueError, StopIteration):
+            pass
+        seen |= here
+    return out
+
+
+def _step_items(ctx, name):
+    """[(folder, review items)] of every attempt of a step that left a pending.json, oldest first. The latest gives all its items;
+    an earlier one only what still waits: not decided, not left to the next run (a later attempt is that run) and not stated
+    again by a later one."""
+    key = lambda i: json.dumps([i.get(k) for k in ("kind", "make", "model", "field", "title", "causes")], default=str)
+    out, later = [], set()
+    for d in reversed(ctx.attempt_dirs(name)):
+        pend = _read_json(os.path.join(d, "pending.json"))
+        if pend is None:
+            continue
+        items = pend.get("items") or []
+        if out:
+            done = _read_json(os.path.join(d, "review_done.json"), {})
+            items = [i for i in items if i.get("id") not in done and i.get("default") != "next run" and key(i) not in later]
+        later |= {key(i) for i in pend.get("items") or []}
+        out.append((d, items))
+    return out[::-1]
+
+
+def _saved_states(ctx, dirs):
+    """{folder: True / False / None (cannot tell)} for the attempts whose apply_log lists evidence rows: are those rows in the KB?
+    Read from a copy."""
+    dirs = [d for d in dirs if audit_mod.changed_pids(d)]
+    if not dirs:
+        return {}
     try:
-        with open(path) as f:
-            hdr = next(f).rstrip("\n").split("\t")
-            i = hdr.index(col)
-            for line in f:
-                t = line.rstrip("\n").split("\t")
-                if len(t) > i:
-                    out[t[i]] = out.get(t[i], 0) + 1
-    except (OSError, ValueError, StopIteration):
-        pass
+        with tempfile.TemporaryDirectory(dir=ctx.update_dir) as tmp:
+            copy = os.path.join(tmp, "summary_kb.db")
+            kb.copy_for_read(ctx.cfg["prod_db"], copy)
+            conn = kb.ro(copy)
+            got = {d: audit_mod.saved_pids(d, conn) for d in dirs}
+            conn.close()
+    except (kb.Stop, OSError, sqlite3.Error):
+        return dict.fromkeys(dirs)
+    return {d: None if v is None else bool(v) for d, v in got.items()}
+
+
+def _set_aside_items(ctx, name):
+    """[(folder, items)] of the step's `_stopped_` attempts with held items that still wait: nothing there was saved, but their
+    tick boxes count."""
+    runs, rx = ctx.cfg["runs_dir"], re.compile(re.escape(ctx.sub_label(name)) + r"(?:_\d+)?_stopped_")
+    out = []
+    for d in sorted(os.path.join(runs, n) for n in (os.listdir(runs) if os.path.isdir(runs) else []) if rx.match(n)):
+        done = _read_json(os.path.join(d, "review_done.json"), {})
+        items = [i for i in (_read_json(os.path.join(d, "pending.json"), {}) or {}).get("items") or []
+                 if i.get("causes") and i.get("ops") and i.get("id") not in done]
+        if items:
+            out.append((d, items))
     return out
 
 
@@ -453,15 +553,40 @@ def summary(ctx):
     # what was added
     L += ["## What changed in the KB", ""]
     any_run = False
-    for n in ("specs", "brochures", "reviews", "text", "saved"):
-        d = ctx.sub_dir(n)
+    attempts = [(n, d) for n in ("specs", "brochures", "reviews", "text", "saved") for d in ctx.attempt_dirs(n)]
+    states = {} if ctx.no_write else _saved_states(ctx, [d for _, d in attempts])
+    for n, d in attempts:
         rj = _read_json(os.path.join(d, "run.json"))
-        if not rj:
+        killed = os.path.join(d, pipeline.SAVING)
+        cs_path = os.path.join(d, "changeset.json")
+        if not rj and d not in states and not os.path.exists(killed):
             continue
         any_run = True
-        cb, ca = rj.get("coverage_before"), rj.get("coverage_after")
-        cs_path = os.path.join(d, "changeset.json")
         csd = _read_json(cs_path, {}) or {}  # parsed once per stage (it can be tens of MB)
+        # did it save? The KB's rows say; with none to look for, only a recorded write (or nothing to write) is certain
+        why = str((rj or {}).get("stopped") or "")
+        if ctx.no_write:
+            saved = True
+        elif d in states:        # an unreadable KB or change-set says nothing: a recorded write then counts
+            saved = True if states[d] is None and (rj or {}).get("write") else states[d]
+        elif rj and (rj.get("write") or not csd.get("ops") or not why):     # a run that did not save says why
+            saved = True
+        else:
+            saved = False if why.startswith("gates failed") else None
+        if not saved:
+            src = os.path.join(d, "run.json") if rj else cs_path
+            L.append("- **%s** (source: `%s`): %s: %s." % (
+                n, rel(src), "not saved" if saved is False else "cannot tell whether it was saved",
+                why.replace("not saved: ", "") or ("its rows could not be checked against the KB" if saved is None else
+                                                   "its rows are not in the KB" if rj else "it was killed before the save finished")))
+            continue
+        if not rj:
+            k = op_kinds(csd)
+            L.append("- **%s** (source: `%s`): this attempt stopped while saving and left no run.json. Its change-set: %d blank cell(s) "
+                     "filled, %d stored value(s) changed, %d confirmed by fresh evidence, %d other." % (
+                         n, rel(killed), k["filled"], k["changed"], k["confirmed"], k["other"]))
+            continue
+        cb, ca = rj.get("coverage_before"), rj.get("coverage_after")
         observations = csd.get("observations") or {}
         cs = _cs_counts(csd)
         pre = "`%s`" % rel(os.path.join(d, "run.json"))
@@ -494,6 +619,15 @@ def summary(ctx):
             ov.get("mismatch", 0), ov.get("unreachable", 0), ov.get("verifier_error", 0)))
     else:
         L.append("- Audit: %s" % (ctx.entry("audit").get("result") or "not run"))
+    if a.get("overruled"):
+        L.append("- Code overruled %d rejection(s) of the AI: the line it quoted states our value." % a["overruled"])
+    rej = a.get("rejections") or []
+    if rej:
+        cut = lambda t: str(t).replace("|", "/")
+        L += ["", "### Rejected by the audit (%d; the KB was not changed)" % len(rej), "", "| Car | Field | Our value | Quoted line | Link |",
+              "|---|---|---|---|---|"]
+        L += ["| %s | %s | %s | %s | %s |" % tuple(cut(r[k]) for k in ("car", "field", "value", "quote", "link")) for r in rej[:20]]
+        L += ["", "All %d: `%s`" % (len(rej), rel(a.get("rejections_file"))), ""]
     for n in ("reviews", "text"):
         d = ctx.data(n)
         for src, t in (d.get("numbers_check") or {}).items():
@@ -523,7 +657,7 @@ def summary(ctx):
     L += ["## Withheld and why", ""]
     flags = {}
     for n in ("specs", "brochures"):
-        for k, v in _tsv_count(os.path.join(ctx.sub_dir(n), "flags.tsv"), "why").items():
+        for k, v in _tsv_count([os.path.join(d, "flags.tsv") for d in reversed(ctx.attempt_dirs(n))], "why").items():
             flags[k] = flags.get(k, 0) + v
     if flags:
         L.append("- Cells left blank (source: `flags.tsv` of the specs and brochure runs): %s." % ", ".join("%s %d" % kv for kv in sorted(flags.items(), key=lambda kv: -kv[1])[:8]))
@@ -531,13 +665,13 @@ def summary(ctx):
         L.append("- No flags file yet.")
     items = ctx.data("specs").get("review_items")
     L += ["", "## What needs you", ""]
-    revs = [n for n in ("specs", "brochures", "reviews", "text", "saved") if os.path.exists(os.path.join(ctx.sub_dir(n), "pending.json"))]
-    for n in revs:
-        pend = _read_json(os.path.join(ctx.sub_dir(n), "pending.json"), {})
-        mdf = [f for f in os.listdir(ctx.sub_dir(n)) if f.startswith("REVIEW_")]
-        if mdf:
-            L.append("- %s: %d review item(s) in `%s` (source: `%s`). Tick them, then run `kbpipe apply-review <file>` and `%s`." % (
-                n, len(pend.get("items") or []), rel(os.path.join(ctx.sub_dir(n), mdf[0])), rel(os.path.join(ctx.sub_dir(n), "pending.json")), "./bin/kbpipe update --resume --redo export --label %s" % ctx.label))
+    revs = [(n, d, items, d == got[-1][0]) for n in ("specs", "brochures", "reviews", "text", "saved")
+            for got in [_step_items(ctx, n)] for d, items in got]
+    for n, d, items, latest in revs:
+        mdf = [f for f in os.listdir(d) if f.startswith("REVIEW_")]
+        if mdf and (latest or items):
+            L.append("- %s: %d review item(s)%s in `%s` (source: `%s`). Tick them, then run `kbpipe apply-review <file>` and `%s`." % (
+                n, len(items), "" if latest else " still waiting from an earlier attempt", rel(os.path.join(d, mdf[0])), rel(os.path.join(d, "pending.json")), "./bin/kbpipe update --resume --redo export --label %s" % ctx.label))
     im = ctx.data("images")
     if im.get("need_human"):
         L.append("- Photos: %d model(s) have brochure pictures to choose from. Open `%s`, set \"choice\" to 1, 2 or 3 in `%s` (leave null to keep the placeholder), "
@@ -545,7 +679,12 @@ def summary(ctx):
                      len(im["need_human"]), rel(im["contact_sheet"]), rel(im["picks"]), im["picks"]))
     if im.get("no_brochure") or im.get("no_candidate"):
         L.append("- Photos: no brochure picture for %s; they keep the placeholder." % ", ".join((im.get("no_brochure") or []) + (im.get("no_candidate") or [])))
-    if not revs and not im.get("need_human"):
+    aside = [(n, d, items) for n in ("specs", "brochures") for d, items in _set_aside_items(ctx, n)]
+    for n, d, items in aside:
+        for mdf in [f for f in os.listdir(d) if f.startswith("REVIEW_")]:
+            L.append("- %s: %d review item(s) still waiting from a set-aside attempt in `%s` (source: `%s`). Tick them, then run "
+                     "`kbpipe apply-review <file>`." % (n, len(items), rel(os.path.join(d, mdf)), rel(os.path.join(d, "pending.json"))))
+    if not revs and not aside and not im.get("need_human"):
         L.append("- No review file was produced yet.")
     L += ["", "## Pull request", ""]
     pr = ctx.data("pr")
